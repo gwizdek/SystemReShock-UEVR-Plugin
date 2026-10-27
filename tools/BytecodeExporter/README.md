@@ -56,6 +56,39 @@ Object references inside property values are written by `UAssetAPI` as a bare pa
 adds an `Object` key next to each one with the resolved name: the full path for an import such as a
 material, the export name for an object in the same package.
 
+## Reading the output as text
+
+The JSON is exact but long: one statement can take forty lines. Two Python scripts in this folder
+print the same data in a short form. They need Python 3 and nothing else.
+
+| Script | Input | Output |
+|---|---|---|
+| `bytecode_to_text.py` | export folders or `.bytecode` files | One block per function with its parameters and flags, then one line per statement: its offset and the statement as pseudo-code, for example `  695: this.CurrentEquippedWeapon.Activate(HackerPawn, CallFunc_Activate_Result)`. |
+| `properties_to_text.py` | export folders | The component tree with each template's edited properties, the variables with their default values, and the inherited defaults, each as `name = value`. |
+
+```powershell
+python tools\BytecodeExporter\bytecode_to_text.py <export folder> [--out functions.txt]
+python tools\BytecodeExporter\properties_to_text.py <export folder> [--out properties.txt]
+```
+
+Both scripts write to standard output, or with `--out` to a UTF-8 file.
+`scripts\export-bytecode.ps1 <name> -Text` exports the asset and then writes `functions.txt` and
+`properties.txt` into the output folder.
+
+How to read the pseudo-code:
+
+- `goto 358` and `if not (...) goto 358` jump to the statement with offset 358.
+- `push_flow 830` and `pop_flow` are the Blueprint execution stack. `pop_flow` goes on at the offset
+  that was pushed last. A sequence node or a branch inside a loop compiles to these.
+- `this.X` is a variable of the object, `default.X` a class default, `frame.X` a variable on the
+  persistent frame of the event graph.
+- A call to a function with the function's own name is the call to the parent version (`Super`).
+- An event such as `ReceiveTick` only stores its parameters and calls
+  `ExecuteUbergraph_<Class>(<offset>)`. The code of the event starts at that offset in the
+  `ExecuteUbergraph_` function.
+- An instruction without a rule in the script prints as `{Kind {...json...}}`. Add a rule to
+  `EXPRESSIONS` or `STATEMENTS` in `bytecode_to_text.py` when one shows up.
+
 ## Where the data comes from
 
 - Functions are `FunctionExport` objects whose outer is the `BlueprintGeneratedClass` export (the

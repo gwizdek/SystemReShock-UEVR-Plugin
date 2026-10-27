@@ -21,8 +21,16 @@
 .PARAMETER Rebuild
     Build the exporter even when its EXE already exists.
 
+.PARAMETER Text
+    Also write functions.txt (the bytecode as pseudo-code) and properties.txt
+    (components, variables and defaults as name = value) into the output
+    folder. Needs Python on the PATH.
+
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\export-bytecode.ps1 PAWN_Hopper
+
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File scripts\export-bytecode.ps1 WEAPON_GrenadeManager -Text
 #>
 [CmdletBinding()]
 param(
@@ -30,7 +38,8 @@ param(
     [string]$Asset,
     [string]$AssetsRoot,
     [string]$OutDir,
-    [switch]$Rebuild
+    [switch]$Rebuild,
+    [switch]$Text
 )
 
 $ErrorActionPreference = 'Stop'
@@ -62,6 +71,15 @@ function Get-Exporter([string]$root, [bool]$rebuild) {
     return $exe
 }
 
+function Write-TextFiles([string]$root, [string]$exportDir) {
+    $tools = Join-Path $root 'tools\BytecodeExporter'
+    & python (Join-Path $tools 'bytecode_to_text.py') $exportDir --out (Join-Path $exportDir 'functions.txt')
+    if ($LASTEXITCODE -ne 0) { throw "bytecode_to_text.py failed with exit code $LASTEXITCODE" }
+    & python (Join-Path $tools 'properties_to_text.py') $exportDir --out (Join-Path $exportDir 'properties.txt')
+    if ($LASTEXITCODE -ne 0) { throw "properties_to_text.py failed with exit code $LASTEXITCODE" }
+    Write-Host "Wrote functions.txt and properties.txt to $exportDir"
+}
+
 $assetPath = Resolve-Asset $Asset $AssetsRoot
 $exe = Get-Exporter $repoRoot $Rebuild.IsPresent
 
@@ -70,3 +88,11 @@ if ($OutDir) { $arguments += @('--out', $OutDir) }
 
 & $exe @arguments
 if ($LASTEXITCODE -ne 0) { throw "BytecodeExporter failed with exit code $LASTEXITCODE" }
+
+if ($Text) {
+    $exportDir = $OutDir
+    if (-not $exportDir) {
+        $exportDir = Join-Path (Split-Path -Parent $assetPath) ([System.IO.Path]::GetFileNameWithoutExtension($assetPath))
+    }
+    Write-TextFiles $repoRoot $exportDir
+}

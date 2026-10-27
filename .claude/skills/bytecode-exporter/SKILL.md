@@ -26,6 +26,9 @@ Arguments: `$ARGUMENTS`
    or a full path to a `.uasset` file. The script builds the exporter first when its EXE is
    missing. Pass `-Rebuild` when the user changed the exporter's source.
    Pass `-OutDir <folder>` only when the user asks for another output folder.
+   Pass `-Text` when the user wants to read what the functions do. It also writes
+   `functions.txt` (the bytecode as pseudo-code) and `properties.txt` (components, variables and
+   defaults as `name = value`) into the output folder. Read those files rather than the JSON.
 
 2. If the script reports several assets with that name, show the list and ask the user which
    one they mean. Then run the script again with that full path.
@@ -38,7 +41,8 @@ Arguments: `$ARGUMENTS`
 5. On success, report in two or three lines: the output folder, the counts the exporter
    printed (bytecode files, variables, components, widgets, enums), and the file names a reader
    usually starts with: `ExecuteUbergraph_<Asset>.bytecode`, `variables.json`, `components.json`,
-   `widgets.json` for a widget Blueprint, `enums.json` for an enum.
+   `widgets.json` for a widget Blueprint, `enums.json` for an enum. With `-Text`, name
+   `functions.txt` and `properties.txt` first.
 
 ## Rules
 
