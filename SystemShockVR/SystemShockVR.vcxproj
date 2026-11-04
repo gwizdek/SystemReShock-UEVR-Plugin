@@ -206,6 +206,7 @@
     <ClInclude Include="virtual_call.hpp" />
     <ClInclude Include="vr_throwable_profiles.hpp" />
     <ClInclude Include="vr_throwable_tuning.hpp" />
+    <ClInclude Include="vr_minimap.hpp" />
     <ClInclude Include="controller_tracking.hpp" />
     <ClInclude Include="openxr_locate_hook.hpp" />
     <ClInclude Include="openxr_minimal.hpp" />
@@ -330,6 +331,7 @@
     <ClCompile Include="virtual_call.cpp" />
     <ClCompile Include="vr_throwable_profiles.cpp" />
     <ClCompile Include="vr_throwable_tuning.cpp" />
+    <ClCompile Include="vr_minimap.cpp" />
     <ClCompile Include="controller_tracking.cpp" />
     <ClCompile Include="openxr_locate_hook.cpp" />
     <ClCompile Include="openxr_runtime_module.cpp" />

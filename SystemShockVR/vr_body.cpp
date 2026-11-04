@@ -24,6 +24,7 @@
 #include "BridgeSDK/_BP_VRMovementComponent_classes.hpp"
 
 #include "vr_body.hpp"
+#include "vr_minimap.hpp"
 #include "vr_plugin_shared.hpp"
 #include "vr_settings.hpp"
 #include "plugin_utils.hpp"
@@ -371,6 +372,8 @@ void VRBody::hide_vr_body() {
 
 
 void VRBody::initialize_minimap(UWIDGET_PlayerHUD_C* neural_hud) {
+    VRMinimap::apply(g_vr_body, neural_hud);
+
     // Setting WidgetComponent like this causes masive UObject creation when looking at the Minimap
     //g_vr_body->MinimapWidgetComponent()->SetWidget(neural_hud->WIDGET_Minimap);
 

@@ -1,0 +1,109 @@
+#include "uevr/API.hpp"
+
+#include "SDK/Engine_classes.hpp"
+#include "SDK/UMG_classes.hpp"
+#include "SDK/WIDGET_Minimap_classes.hpp"
+#include "SDK/PAWN_Hacker_Implant_classes.hpp"
+#include "SDK/COMP_VoxelScanner_classes.hpp"
+
+#include "vr_minimap.hpp"
+
+using namespace uevr;
+using namespace SDK;
+
+namespace {
+
+// Twice the game's 2500 cm: the minimap shows twice the distance.
+constexpr float kOrthoWidth = 5000.f;
+// With the doubled ortho width, a texel of a 1024 capture covers 4.9 cm, as the game's 512 does.
+constexpr int32 kCaptureSize = 1024;
+// The widget's layout size and the size it is drawn at: one widget pixel per capture texel.
+constexpr float kLayoutSize = 256.f;
+constexpr float kDrawSize = 1024.f;
+// The height of the minimap on the wrist, in cm: twice the VR body's 256 px x 0.03.
+constexpr float kWorldHeight = 15.36f;
+
+void apply_ortho_width(UWIDGET_Minimap_C* minimap) {
+    minimap->MinimapOrthoWidth = kOrthoWidth;
+}
+
+// Scales the fixed-pixel layout up to the draw size, from the top-left corner.
+void apply_layout_scale(UWIDGET_Minimap_C* minimap) {
+    const float scale = kDrawSize / kLayoutSize;
+    minimap->PANEL_Mainpanel->SetRenderTransformPivot({ 0.f, 0.f });
+    minimap->PANEL_Mainpanel->SetRenderScale({ scale, scale });
+}
+
+// Draws the widget at kDrawSize and makes it kWorldHeight tall, keeping its bottom edge in place.
+// With the pivot in the centre (0.5, 0.5), the centre moves along the widget's up axis by half the
+// change in height.
+void apply_component_size(UWidgetComponent* component) {
+    const FVector2D draw_size = component->GetDrawSize();
+    if (draw_size.X == kDrawSize) {
+        return;
+    }
+    const FVector scale = component->RelativeScale3D;
+    const float old_height = draw_size.Y * scale.Z;
+    const FVector up = UKismetMathLibrary::GetUpVector(component->RelativeRotation);
+    const FVector location = component->RelativeLocation + up * ((kWorldHeight - old_height) * 0.5f);
+    const float new_scale = kWorldHeight / kDrawSize;
+
+    component->SetDrawSize({ kDrawSize, kDrawSize });
+    component->SetRelativeScale3D({ scale.X, new_scale, new_scale });
+    component->K2_SetRelativeLocation(location, false, nullptr, true);
+}
+
+UTextureRenderTarget2D* capture_target(UWIDGET_PlayerHUD_C* neural_hud) {
+    APAWN_Hacker_Implant_C* player = neural_hud->Player;
+    if (player == nullptr || player->COMP_VoxelScanner == nullptr) {
+        return nullptr;
+    }
+    return player->COMP_VoxelScanner->PrimaryRenderTarget;
+}
+
+// The engine has no Blueprint function that resizes a render target in this build. The native
+// code of CanvasRenderTarget2D.UpdateResource only makes a virtual UpdateResource() call on the
+// object it gets (in the Steam exe: P_FINISH, then jmp [vtable+2D0h]). Called on a plain
+// TextureRenderTarget2D, it runs that class's UpdateResource, which rebuilds the texture at
+// SizeX x SizeY.
+void apply_capture_size(UTextureRenderTarget2D* target) {
+    if (target->SizeX == kCaptureSize && target->SizeY == kCaptureSize) {
+        return;
+    }
+    static UFunction* update_resource = UCanvasRenderTarget2D::StaticClass()->GetFunction("CanvasRenderTarget2D", "UpdateResource");
+    if (update_resource == nullptr) {
+        API::get()->log_error("[vr_minimap][apply_capture_size] CanvasRenderTarget2D.UpdateResource not found");
+        return;
+    }
+    target->SizeX = kCaptureSize;
+    target->SizeY = kCaptureSize;
+    target->ProcessEvent(update_resource, nullptr);
+    API::get()->log_warn("[vr_minimap][apply_capture_size] %s resized to %d x %d", target->GetName().c_str(), kCaptureSize, kCaptureSize);
+}
+
+}
+
+void VRMinimap::apply(A_BP_VRBody_C* vr_body, UWIDGET_PlayerHUD_C* neural_hud) {
+    try {
+        UWIDGET_Minimap_C* minimap = neural_hud != nullptr ? neural_hud->WIDGET_Minimap : nullptr;
+        UWidgetComponent* component = vr_body != nullptr ? vr_body->MinimapWidgetComponent() : nullptr;
+        if (minimap == nullptr || component == nullptr) {
+            API::get()->log_error("[vr_minimap][apply] Missing minimap widget or component (widget=0x%p component=0x%p)", minimap, component);
+            return;
+        }
+        apply_ortho_width(minimap);
+        apply_layout_scale(minimap);
+        apply_component_size(component);
+
+        UTextureRenderTarget2D* target = capture_target(neural_hud);
+        if (target == nullptr) {
+            API::get()->log_error("[vr_minimap][apply] Voxel scanner render target not found");
+            return;
+        }
+        apply_capture_size(target);
+        API::get()->log_warn("[vr_minimap][apply] Ortho width %.0f, draw size %.0f, capture %d", kOrthoWidth, kDrawSize, kCaptureSize);
+    }
+    catch (...) {
+        API::get()->log_error("[vr_minimap][apply] Exception");
+    }
+}
