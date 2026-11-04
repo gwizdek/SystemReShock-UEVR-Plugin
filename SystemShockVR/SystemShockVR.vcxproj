@@ -207,6 +207,7 @@
     <ClInclude Include="vr_throwable_profiles.hpp" />
     <ClInclude Include="vr_throwable_tuning.hpp" />
     <ClInclude Include="vr_minimap.hpp" />
+    <ClInclude Include="vr_wrist_vitals.hpp" />
     <ClInclude Include="world_ui.hpp" />
     <ClInclude Include="world_ui_layer.hpp" />
     <ClInclude Include="controller_tracking.hpp" />
@@ -334,6 +335,7 @@
     <ClCompile Include="vr_throwable_profiles.cpp" />
     <ClCompile Include="vr_throwable_tuning.cpp" />
     <ClCompile Include="vr_minimap.cpp" />
+    <ClCompile Include="vr_wrist_vitals.cpp" />
     <ClCompile Include="world_ui.cpp" />
     <ClCompile Include="world_ui_layer.cpp" />
     <ClCompile Include="controller_tracking.cpp" />

@@ -90,6 +90,7 @@
 #include "vr_throwable.hpp"
 #include "vr_throwable_tuning.hpp"
 #include "vr_minimap.hpp"
+#include "vr_wrist_vitals.hpp"
 #include "world_ui.hpp"
 
 #include <windows.h>
@@ -360,6 +361,9 @@ void UEVRPlugin::on_pre_engine_tick(API::UGameEngine* engine, float delta) {
         VRHandMotion::sample(g_vr_body, delta);
         if (m_game_state.get() == GAME_STATE_CITADEL_STATION) {
             VRThrowable::handle_tick(throw_context());
+            if (PluginUtils::is_a<APAWN_Hacker_Implant_C>(m_pawn.get())) {
+                VRWristVitals::update(static_cast<APAWN_Hacker_Implant_C*>(m_pawn.get()));
+            }
         }
         handle_cyberspace_look_pivot(vr);
         VRAvatar::update_aim(vr, delta);
@@ -1552,6 +1556,7 @@ void UEVRPlugin::handle_level_change() {
             VRThrowable::reset();
             VRHandMotion::reset();
             VRMinimap::reset();
+            VRWristVitals::reset();
             WorldUi::reset();
 
             // A level change may have unloaded and reloaded the mod's Blueprint classes,

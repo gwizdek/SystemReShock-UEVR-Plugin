@@ -35,6 +35,13 @@ extern SDK::A_BP_VRBody_C* g_vr_body;
 using namespace uevr;
 using namespace SDK;
 
+namespace {
+// The data reader's place on MediaReaderSocket of the VR body mesh, so the wrist rings' screen
+// faces the player. Set by hand in the running game.
+constexpr FVector kMediaReaderLocation{ -0.32f, -1.39f, -0.51f };
+constexpr FRotator kMediaReaderRotation{ 0.f, 0.f, -24.64f };
+}
+
 // disables / enables collisions on close to body meshes to prevent unwanted collisions with the widget interation component trace
 void VRBody::set_player_response_to_collision_channel(ECollisionChannel channel, ECollisionResponse response) {
     if (!UKismetSystemLibrary::IsValid(g_vr_body)) {
@@ -173,6 +180,9 @@ A_BP_VRBody_C* VRBody::initialize_vr_body(APAWN_Hacker_Simple_C* pawn) {
             EAttachmentRule::SnapToTarget,
             EAttachmentRule::KeepWorld,
             true
+        );
+        static_cast<APAWN_Hacker_Implant_C*>(pawn)->MediaReaderMesh->K2_SetRelativeLocationAndRotation(
+            kMediaReaderLocation, kMediaReaderRotation, false, nullptr, true
         );
 
         API::get()->log_warn("[vr_body][initialize_vr_body] Attached Media Reader");

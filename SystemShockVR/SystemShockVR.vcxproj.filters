@@ -192,6 +192,9 @@
     <ClInclude Include="vr_minimap.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="vr_wrist_vitals.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="world_ui.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -558,6 +561,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="vr_minimap.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="vr_wrist_vitals.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="world_ui.cpp">
