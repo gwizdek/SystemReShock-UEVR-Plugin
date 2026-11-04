@@ -47,7 +47,7 @@ under `Resources/` for its PNGs and the scripts that make them:
 | `ButtonAtlas` | `ButtonAtlasGen/` | `Resources/ButtonAtlas/` | The VR controller button atlas | `documentation/menu-icons.md` |
 | `CyberHud` | `CyberHudGen/` | `Resources/CyberHud/` | The cyberspace HUD materials and textures | `documentation/hud-materials-in-vr.md` |
 | `WorldUi` | `WorldUiGen/` | none | The post-process material that draws up to 12 widget components after DLSS | `documentation/world-ui-panels.md` |
-| `WristVitals` | `WristVitalsGen/` | `Resources/WristVitals/` | The health and energy ring flipbooks for the wrist device and their material in three blend modes; the plugin uses the translucent one | `Resources/WristVitals/README.md` |
+| `WristVitals` | `WristVitalsGen/` | `Resources/WristVitals/` | The health and energy ring flipbooks for the wrist device and their material, which also plays the reader's own flipbook in the inner ring | `Resources/WristVitals/README.md` |
 
 `AssetGen/` holds the commandlet and what the generators share: the asset and material helpers
 and the dummy of the game's tint collection, which is made before any generator runs.
