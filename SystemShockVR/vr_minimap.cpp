@@ -13,9 +13,9 @@ using namespace SDK;
 
 namespace {
 
-// Twice the game's 2500 cm: the minimap shows twice the distance.
-constexpr float kOrthoWidth = 5000.f;
-// With the doubled ortho width, a texel of a 1024 capture covers 4.9 cm, as the game's 512 does.
+// The game uses 2500 cm. 8000 shows 3.2 times the distance.
+constexpr float kOrthoWidth = 8000.f;
+// At that ortho width a texel of a 1024 capture covers 7.8 cm; one of the game's 512 covers 4.9 cm.
 constexpr int32 kCaptureSize = 1024;
 // The widget's layout size and the size it is drawn at: one widget pixel per capture texel.
 constexpr float kLayoutSize = 256.f;

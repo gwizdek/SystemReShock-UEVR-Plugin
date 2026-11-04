@@ -4,7 +4,7 @@
 
 #include "BridgeSDK/_BP_VRBody_classes.hpp"
 
-// The wrist minimap shows twice the game's distance, at twice the game's size on the wrist and
+// The wrist minimap shows 3.2 times the game's distance, at twice the game's size on the wrist and
 // with a capture of twice the resolution.
 //
 // The game's WIDGET_Minimap sets the voxel scanner capture's OrthoWidth from its
