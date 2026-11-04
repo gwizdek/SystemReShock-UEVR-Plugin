@@ -5,7 +5,7 @@
 #include "BridgeSDK/_BP_VRBody_classes.hpp"
 
 // The wrist minimap shows 3.2 times the game's distance, at twice the game's size on the wrist and
-// with a capture of twice the resolution.
+// with a capture of twice the resolution. It is drawn after DLSS by the world UI layer (WorldUi).
 //
 // The game's WIDGET_Minimap sets the voxel scanner capture's OrthoWidth from its
 // MinimapOrthoWidth every tick and captures into RT_Minimap, which MAT_UI_Minimap samples
@@ -17,10 +17,4 @@ public:
     // Call after the VR body's MinimapWidgetComponent shows the neural HUD's minimap. Each
     // setting is applied only once per object, so a second call changes nothing.
     static void apply(SDK::A_BP_VRBody_C* vr_body, SDK::UWIDGET_PlayerHUD_C* neural_hud);
-
-    // Forgets the minimap's slot in the world UI layer (WorldUi). Call at a level change.
-    static void reset();
-    // A checkbox that switches between drawing the minimap after DLSS in the world UI layer and
-    // the widget in the scene.
-    static void draw_debug();
 };

@@ -3,8 +3,8 @@
 A widget component in the world, such as the minimap on the wrist, is part of the scene. DLSS
 renders it at the lower render resolution and rebuilds it over several frames. Widget materials
 are translucent and write no motion vectors, so a panel that moves with the hand smears, and its
-text is soft. The world UI layer draws widget components after DLSS instead. The minimap is the
-only panel that uses it today.
+text is soft. The world UI layer draws widget components after DLSS instead. It draws the wrist
+minimap and the item selector's ten hotbar slots, 11 of its 12 slots.
 
 ## How it works
 
@@ -40,8 +40,10 @@ no longer drawn in the scene:
 
 The component's own material is not used, so its tint (`SetTintColorAndOpacity`), its two-sided
 setting and any replacement material have no effect. `WorldUi::set_tint` sets a tint for the
-slot instead. The layer draws in the colours after tonemapping, so a tint that suits the widget in
-the scene may look different here.
+component instead. The layer draws in the colours after tonemapping, with no exposure or bloom
+after it, so a widget looks dimmer than in the scene. A tint below 1 makes it darker, and a tint
+above 1 brightens it. The item selector draws its slots with tint 1.6 and the hovered slot with
+2.0 (`vr_item_selector.cpp`); the minimap keeps tint 1.
 
 ## Material parameters
 
@@ -73,7 +75,7 @@ They can be changed on the live material instance with the UEVR MCP tools.
 | The material | `tools\AssetGen\Source\AssetGen\Private\WorldUiGen\WorldUiGen.cpp`, generator `WorldUi` (`GenerateAssets.ps1 -Only WorldUi`) |
 | One layer: create, add, remove, update | `SystemShockVR\world_ui_layer.cpp` (`WorldUiLayer`) |
 | The shared layer every client uses | `SystemShockVR\world_ui.cpp` (`WorldUi`) |
-| The minimap as a client | `SystemShockVR\vr_minimap.cpp` (`VRMinimap`) |
+| The clients | `SystemShockVR\vr_minimap.cpp` (`VRMinimap`), `SystemShockVR\vr_item_selector.cpp` (`VRItemSelector`) |
 
 The number of slots, 12, is set twice: `WorldUiSlots` in the generator and `WorldUiLayer::kSlots`
 in the plugin. Change both together.
@@ -81,10 +83,14 @@ in the plugin. Change both together.
 ### Using it for a widget component
 
 A client calls `WorldUi::add(component, host)` once the component shows its widget, with the
-player pawn as the host. It returns the slot, or -1 when the component stays in the scene. The
-client keeps the slot for `WorldUi::remove` and `WorldUi::set_tint`. The plugin calls
-`WorldUi::update`, `WorldUi::begin_frame` and `WorldUi::reset` for all clients; a client only
-forgets its slot at a level change.
+player pawn as the host. It returns false when the component stays in the scene: the layer is
+switched off in the debug section, all slots are in use, or the material is missing. The
+component itself is the handle for `WorldUi::remove` and `WorldUi::set_tint`. The plugin calls
+`WorldUi::update`, `WorldUi::begin_frame` and `WorldUi::reset` for all clients.
+
+`WorldUi` remembers every added component and its tint. At a level change `WorldUi::reset`
+forgets them, and the clients add their new components again. A component that no longer exists
+is dropped.
 
 The layer follows the component: its position, size (`DrawSize` and scale), pivot, render target
 and visibility (`IsVisible` and `bHiddenInGame`). Hiding the component hides its panel.
@@ -108,8 +114,8 @@ for the frame and before the view is rendered, once per frame (`WorldUi::begin_f
 and render target. It switches the post-process component off while no slot is visible, so the
 pass costs nothing then.
 
-The ImGui window's debug section has a checkbox, "Minimap after DLSS (post-process panel)". It
-moves the minimap between the layer and the game's widget in the scene, for comparison.
+The ImGui window's debug section has a checkbox, "World UI after DLSS (post-process layer)". It
+moves every component between the layer and the scene, for comparison.
 
 When the material is missing from the Core pak, `create` logs `[plugin_utils][load_object] Not
 found` and every component stays in the scene.

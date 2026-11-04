@@ -6,8 +6,6 @@
 #include "SDK/PAWN_Hacker_Implant_classes.hpp"
 #include "SDK/COMP_VoxelScanner_classes.hpp"
 
-#include "imgui/imgui.h"
-
 #include "vr_minimap.hpp"
 #include "world_ui.hpp"
 
@@ -25,19 +23,6 @@ constexpr float kLayoutSize = 256.f;
 constexpr float kDrawSize = 1024.f;
 // The height of the minimap on the wrist, in cm: twice the VR body's 256 px x 0.03.
 constexpr float kWorldHeight = 15.36f;
-
-// False draws the widget in the scene, as the game does, for comparison.
-bool s_use_panel = true;
-// The minimap's slot in the shared world UI layer, or -1.
-int s_slot{ -1 };
-// What the last apply used, for adding the minimap again from draw_debug. The layer lives on the
-// player pawn, which a plugin hot swap keeps.
-UWidgetComponent* s_component{ nullptr };
-AActor* s_host{ nullptr };
-
-bool exists(UObject* object) {
-    return object != nullptr && API::UObjectHook::exists(reinterpret_cast<API::UObject*>(object));
-}
 
 void apply_ortho_width(UWIDGET_Minimap_C* minimap) {
     minimap->MinimapOrthoWidth = kOrthoWidth;
@@ -67,22 +52,6 @@ void apply_component_size(UWidgetComponent* component) {
     component->SetDrawSize({ kDrawSize, kDrawSize });
     component->SetRelativeScale3D({ scale.X, new_scale, new_scale });
     component->K2_SetRelativeLocation(location, false, nullptr, true);
-}
-
-void attach_panel(UWidgetComponent* component, UWIDGET_PlayerHUD_C* neural_hud) {
-    if (s_slot >= 0 && component != s_component) {
-        WorldUi::remove(s_slot);
-        s_slot = -1;
-    }
-    s_component = component;
-    s_host = neural_hud->Player;
-    if (s_host == nullptr) {
-        API::get()->log_error("[vr_minimap][attach_panel] Player pawn not found");
-        return;
-    }
-    if (s_use_panel) {
-        s_slot = WorldUi::add(s_component, s_host);
-    }
 }
 
 UTextureRenderTarget2D* capture_target(UWIDGET_PlayerHUD_C* neural_hud) {
@@ -126,7 +95,8 @@ void VRMinimap::apply(A_BP_VRBody_C* vr_body, UWIDGET_PlayerHUD_C* neural_hud) {
         apply_ortho_width(minimap);
         apply_layout_scale(minimap);
         apply_component_size(component);
-        attach_panel(component, neural_hud);
+        // The world UI layer lives on the player pawn, which a plugin hot swap keeps.
+        WorldUi::add(component, neural_hud->Player);
 
         UTextureRenderTarget2D* target = capture_target(neural_hud);
         if (target == nullptr) {
@@ -138,25 +108,5 @@ void VRMinimap::apply(A_BP_VRBody_C* vr_body, UWIDGET_PlayerHUD_C* neural_hud) {
     }
     catch (...) {
         API::get()->log_error("[vr_minimap][apply] Exception");
-    }
-}
-
-void VRMinimap::reset() {
-    s_slot = -1;
-    s_component = nullptr;
-    s_host = nullptr;
-}
-
-void VRMinimap::draw_debug() {
-    if (!ImGui::Checkbox("Minimap after DLSS (post-process panel)", &s_use_panel)) {
-        return;
-    }
-    if (!s_use_panel) {
-        WorldUi::remove(s_slot);
-        s_slot = -1;
-        return;
-    }
-    if (exists(s_component) && exists(s_host)) {
-        s_slot = WorldUi::add(s_component, s_host);
     }
 }

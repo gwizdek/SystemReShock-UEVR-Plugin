@@ -1546,7 +1546,6 @@ void UEVRPlugin::handle_level_change() {
             VRGameOptions::apply();
             VRThrowable::reset();
             VRHandMotion::reset();
-            VRMinimap::reset();
             WorldUi::reset();
 
             // A level change may have unloaded and reloaded the mod's Blueprint classes,
@@ -2077,7 +2076,7 @@ void UEVRPlugin::internal_frame() {
         else {
             draw_debug_section();
             VRThrowableTuning::draw();
-            VRMinimap::draw_debug();
+            WorldUi::draw_debug();
         }
     }
     ImGui::End();

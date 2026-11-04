@@ -146,6 +146,16 @@ void WorldUiLayer::remove(int slot) {
     release(slot, true);
 }
 
+int WorldUiLayer::find(const UWidgetComponent* component) const {
+    if (component == nullptr) {
+        return -1;
+    }
+    for (int i = 0; i < kSlots; ++i) {
+        if (m_slots[i].component == component) return i;
+    }
+    return -1;
+}
+
 void WorldUiLayer::set_tint(int slot, const FLinearColor& tint) {
     if (slot < 0 || slot >= kSlots) {
         return;

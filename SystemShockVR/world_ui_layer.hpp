@@ -38,6 +38,8 @@ public:
     int add(SDK::UWidgetComponent* component);
     // Puts the slot's component back into the scene and frees the slot.
     void remove(int slot);
+    // The component's slot, or -1.
+    int find(const SDK::UWidgetComponent* component) const;
     // Multiplies the slot's colour by tint.RGB and its opacity by tint.A. White by default.
     void set_tint(int slot, const SDK::FLinearColor& tint);
     // Copies each visible slot's plane, render target and opacity to the material. Call after the

@@ -6,10 +6,27 @@
 
 #include "vr_item_selector.hpp"
 #include "vr_plugin_shared.hpp"
+#include "world_ui.hpp"
 
 extern SDK::A_BP_VRBody_C* g_vr_body;
 
 using namespace uevr;
+
+namespace {
+
+// The slots are drawn after DLSS by the world UI layer, in the colours after tonemapping. In the
+// scene, exposure and bloom brightened them and their hover highlight; these tints make up for it.
+constexpr SDK::FLinearColor kSlotTint{ 1.6f, 1.6f, 1.6f, 1.f };
+constexpr SDK::FLinearColor kHoveredSlotTint{ 2.0f, 2.0f, 2.0f, 1.f };
+
+void reset_slot_tints() {
+    if (g_vr_body == nullptr) return;
+    for (int i = 0; i < 10; i++) {
+        WorldUi::set_tint(g_vr_body->ItemSelectorRight()->HotbarSlots()[i], kSlotTint);
+    }
+}
+
+}
 
 void VRItemSelector::initialize(SDK::UWIDGET_PlayerHUD_C* neural_hud) {
     try {
@@ -43,6 +60,10 @@ void VRItemSelector::initialize(SDK::UWIDGET_PlayerHUD_C* neural_hud) {
             hotbar_slots[i]->SetTintColorAndOpacity(color);
 
             neural_hud->HotbarSlots[i]->UpdateHotbarSlot();
+
+            // Drawn after DLSS by the world UI layer, on the player pawn.
+            WorldUi::add(hotbar_slots[i], neural_hud->Player);
+            WorldUi::set_tint(hotbar_slots[i], kSlotTint);
 
             set_visibility(false);
         }
@@ -83,6 +104,10 @@ void VRItemSelector::set_current_quick_slot() {
                 static_cast<SDK::UWIDGET_HotbarSlot_C*>(prev_widget)->SetIsCurrentQuickSlot(false);
             }
         }
+
+        // the widget's own highlight is weak after DLSS, so the hovered slot is also drawn brighter
+        WorldUi::set_tint(VRItemSelector::m_highlighted_widget_component.prev_value, kSlotTint);
+        WorldUi::set_tint(VRItemSelector::m_highlighted_widget_component.value, kHoveredSlotTint);
     }
     //API::get()->log_warn("[vrbody][highlight_quick_slot] End");
 }
@@ -101,6 +126,7 @@ void VRItemSelector::activate_current_quick_slot() {
         }
     }
     // The next press starts clean; unselect_all_hotbar_slots removes the highlight on press anyway.
+    reset_slot_tints();
     m_highlighted_widget_component.reset(nullptr);
 }
 
@@ -118,6 +144,7 @@ void VRItemSelector::unselect_all_hotbar_slots(SDK::UWIDGET_PlayerHUD_C* neural_
         for (int i = 0; i < 10; i++) {
             neural_hud->HotbarSlots[i]->SetIsCurrentQuickSlot(false);
         }
+        reset_slot_tints();
     }
     catch (...) {
         API::get()->log_error("[vrbody][unselect_all_hotbar_slots] Exception");
