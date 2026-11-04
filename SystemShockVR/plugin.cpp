@@ -1055,7 +1055,11 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
             }
         }
 
-        // Left Trigger
+        // Left Trigger: holding it shows the expanded minimap. The game's ADS binding must not see
+        // it; auto ADS calls the aim input events itself.
+        VRMinimap::set_expanded(m_gamepad_left_trigger.is_pressed() || m_gamepad_left_trigger.is_held());
+        m_gamepad_left_trigger.mute_state(state);
+
         if (m_gamepad_left_trigger.is_pressed()) {
             // attach laser pointer to an empty hand (only if both hands are empty)
             //if (g_vr_body->IsEmptyHanded()) {
@@ -1546,6 +1550,7 @@ void UEVRPlugin::handle_level_change() {
             VRGameOptions::apply();
             VRThrowable::reset();
             VRHandMotion::reset();
+            VRMinimap::reset();
             WorldUi::reset();
 
             // A level change may have unloaded and reloaded the mod's Blueprint classes,

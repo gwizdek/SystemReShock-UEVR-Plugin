@@ -87,7 +87,7 @@ You can leave me a tip here: https://ko-fi.com/gwizdek
 | Right Trigger | Fire weapon / Throw grenade / Enable laser pointer (empty hand) |
 | Right Thumb (hold / release) | Select hotbar item |
 | Right Grip | Pick up highlighted item / Pointing pose |
-| Left Trigger | Aim (useful for handling automatic weapons) |
+| Left Trigger (hold) | Show the large minimap: twice the size, showing a wider area |
 | Left Grip | Pick up highlighted item / Loot corpse / Pointing pose |
 | Left Thumb (hold) | Run |
 | Left Thumb (press and hold 1s while holding the left motion controller close to your left ear) | Enter the VR Menu to adjust player height (the setting can't be stored yet). Press again to exit the menu. |

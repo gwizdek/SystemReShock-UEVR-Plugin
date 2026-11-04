@@ -14,18 +14,34 @@ using namespace SDK;
 
 namespace {
 
-// The game uses 2500 cm. 8000 shows 3.2 times the distance.
-constexpr float kOrthoWidth = 8000.f;
-// At that ortho width a texel of a 1024 capture covers 7.8 cm; one of the game's 512 covers 4.9 cm.
+// The game's ortho width, 2500 cm, shown in the compact view. The expanded view's 8000 shows 3.2
+// times the distance.
+constexpr float kCompactOrthoWidth = 2500.f;
+constexpr float kExpandedOrthoWidth = 8000.f;
+// At 8000 a texel of a 1024 capture covers 7.8 cm; one of the game's 512 at 2500 covers 4.9 cm.
 constexpr int32 kCaptureSize = 1024;
 // The widget's layout size and the size it is drawn at: one widget pixel per capture texel.
 constexpr float kLayoutSize = 256.f;
 constexpr float kDrawSize = 1024.f;
-// The height of the minimap on the wrist, in cm: twice the VR body's 256 px x 0.03.
-constexpr float kWorldHeight = 15.36f;
+// The expanded minimap's height on the wrist, in cm: twice the VR body's 256 px x 0.03.
+constexpr float kExpandedHeight = 15.36f;
 
-void apply_ortho_width(UWIDGET_Minimap_C* minimap) {
-    minimap->MinimapOrthoWidth = kOrthoWidth;
+// Where the component sits, how large it is drawn and how far the map reaches.
+struct MinimapView {
+    FVector location{};
+    float scale{ 0.f };
+    float ortho_width{ 0.f };
+};
+
+UWidgetComponent* s_component{ nullptr };
+UWIDGET_Minimap_C* s_minimap{ nullptr };
+MinimapView s_compact{};
+MinimapView s_expanded{};
+// -1 until the first set_expanded after apply, then 0 or 1.
+int s_expanded_state{ -1 };
+
+bool exists(UObject* object) {
+    return object != nullptr && API::UObjectHook::exists(reinterpret_cast<API::UObject*>(object));
 }
 
 // Scales the fixed-pixel layout up to the draw size, from the top-left corner.
@@ -35,23 +51,27 @@ void apply_layout_scale(UWIDGET_Minimap_C* minimap) {
     minimap->PANEL_Mainpanel->SetRenderScale({ scale, scale });
 }
 
-// Draws the widget at kDrawSize and makes it kWorldHeight tall, keeping its bottom edge in place.
-// With the pivot in the centre (0.5, 0.5), the centre moves along the widget's up axis by half the
-// change in height.
-void apply_component_size(UWidgetComponent* component) {
+// Both views from the component's own placement in _BP_VRBody: the compact view keeps its place
+// and size, the expanded view is kExpandedHeight tall with the bottom edge in the same place. With
+// the pivot in the centre (0.5, 0.5), the centre moves along the widget's up axis by half the change
+// in height. Returns false when the component was already changed, so its placement is not the
+// Blueprint's any more.
+bool measure_views(UWidgetComponent* component) {
     const FVector2D draw_size = component->GetDrawSize();
     if (draw_size.X == kDrawSize) {
-        return;
+        return false;
     }
-    const FVector scale = component->RelativeScale3D;
-    const float old_height = draw_size.Y * scale.Z;
+    const float height = draw_size.Y * component->RelativeScale3D.Z;
     const FVector up = UKismetMathLibrary::GetUpVector(component->RelativeRotation);
-    const FVector location = component->RelativeLocation + up * ((kWorldHeight - old_height) * 0.5f);
-    const float new_scale = kWorldHeight / kDrawSize;
+    s_compact = { component->RelativeLocation, height / kDrawSize, kCompactOrthoWidth };
+    s_expanded = { component->RelativeLocation + up * ((kExpandedHeight - height) * 0.5f), kExpandedHeight / kDrawSize, kExpandedOrthoWidth };
+    return true;
+}
 
-    component->SetDrawSize({ kDrawSize, kDrawSize });
-    component->SetRelativeScale3D({ scale.X, new_scale, new_scale });
-    component->K2_SetRelativeLocation(location, false, nullptr, true);
+void apply_view(const MinimapView& view) {
+    s_component->SetRelativeScale3D({ s_component->RelativeScale3D.X, view.scale, view.scale });
+    s_component->K2_SetRelativeLocation(view.location, false, nullptr, true);
+    s_minimap->MinimapOrthoWidth = view.ortho_width;
 }
 
 UTextureRenderTarget2D* capture_target(UWIDGET_PlayerHUD_C* neural_hud) {
@@ -92,9 +112,16 @@ void VRMinimap::apply(A_BP_VRBody_C* vr_body, UWIDGET_PlayerHUD_C* neural_hud) {
             API::get()->log_error("[vr_minimap][apply] Missing minimap widget or component (widget=0x%p component=0x%p)", minimap, component);
             return;
         }
-        apply_ortho_width(minimap);
+        if (component != s_component && !measure_views(component)) {
+            API::get()->log_error("[vr_minimap][apply] %s was changed before, its views are unknown", component->GetName().c_str());
+            return;
+        }
+        s_component = component;
+        s_minimap = minimap;
+        s_expanded_state = -1;
+        component->SetDrawSize({ kDrawSize, kDrawSize });
         apply_layout_scale(minimap);
-        apply_component_size(component);
+        set_expanded(false);
         // The world UI layer lives on the player pawn, which a plugin hot swap keeps.
         WorldUi::add(component, neural_hud->Player);
 
@@ -104,9 +131,28 @@ void VRMinimap::apply(A_BP_VRBody_C* vr_body, UWIDGET_PlayerHUD_C* neural_hud) {
             return;
         }
         apply_capture_size(target);
-        API::get()->log_warn("[vr_minimap][apply] Ortho width %.0f, draw size %.0f, capture %d", kOrthoWidth, kDrawSize, kCaptureSize);
+        API::get()->log_warn("[vr_minimap][apply] Draw size %.0f, capture %d, ortho width %.0f / %.0f", kDrawSize, kCaptureSize, kCompactOrthoWidth, kExpandedOrthoWidth);
     }
     catch (...) {
         API::get()->log_error("[vr_minimap][apply] Exception");
     }
+}
+
+void VRMinimap::set_expanded(bool expanded) {
+    const int state = expanded ? 1 : 0;
+    if (state == s_expanded_state || s_component == nullptr) {
+        return;
+    }
+    if (!exists(s_component) || !exists(s_minimap)) {
+        reset();
+        return;
+    }
+    s_expanded_state = state;
+    apply_view(expanded ? s_expanded : s_compact);
+}
+
+void VRMinimap::reset() {
+    s_component = nullptr;
+    s_minimap = nullptr;
+    s_expanded_state = -1;
 }

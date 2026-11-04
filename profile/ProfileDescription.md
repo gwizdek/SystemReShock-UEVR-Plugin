@@ -32,7 +32,7 @@
 * **Right Trigger** - Fire weapon / Throw grenade / Enable laser pointer (empty hand)
 * **Right Thumb (hold / release)** - Select hotbar item
 * **Right Grip** - Pickup highlighted item / Pointing pose
-* **Left Trigger** - Aim (useful for handling automatic weapons)
+* **Left Trigger (hold)** - Show the large minimap: twice the size, showing a wider area
 * **Left Grip** - Pickup highlighted item / Loot corpse / Holster consumabe in left hand gesture / Pointing pose
 * **Left Thumb (hold)** - Run
 * **Left Thumb (press while holding left motion controller close to left ear)** - Calibrate VR view
