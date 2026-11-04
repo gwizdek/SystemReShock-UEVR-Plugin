@@ -18,11 +18,9 @@ public:
     // setting is applied only once per object, so a second call changes nothing.
     static void apply(SDK::A_BP_VRBody_C* vr_body, SDK::UWIDGET_PlayerHUD_C* neural_hud);
 
-    // The minimap is drawn after DLSS by the world UI post-process material (WorldUiPanel).
-    // Call once per view, after the hands have moved for the frame.
-    static void update_panel();
-    // Drops the panel's objects. Call at a level change, before they are destroyed.
+    // Forgets the minimap's slot in the world UI layer (WorldUi). Call at a level change.
     static void reset();
-    // A checkbox that switches between the post-process panel and the widget in the scene.
+    // A checkbox that switches between drawing the minimap after DLSS in the world UI layer and
+    // the widget in the scene.
     static void draw_debug();
 };

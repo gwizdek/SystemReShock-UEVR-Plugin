@@ -3,92 +3,123 @@
 A widget component in the world, such as the minimap on the wrist, is part of the scene. DLSS
 renders it at the lower render resolution and rebuilds it over several frames. Widget materials
 are translucent and write no motion vectors, so a panel that moves with the hand smears, and its
-text is soft. A world UI panel draws the widget after DLSS instead. The minimap is the only panel
-that uses it today.
+text is soft. The world UI layer draws widget components after DLSS instead. The minimap is the
+only panel that uses it today.
 
 ## How it works
 
-The panel is drawn by a post-process material, `/Game/Mods/UI/WorldUi/MAT_PP_WorldUiPanel` in
-the Core pak. Its blend location is `BL_AfterTonemapping`, which runs after the temporal upscaler
-at output resolution. The material runs once for each eye view, with that eye's camera.
+One post-process material, `/Game/Mods/UI/WorldUi/MAT_PP_WorldUiLayer` in the Core pak, draws up
+to 12 panels. Its blend location is `BL_AfterTonemapping`, which runs after the temporal upscaler
+at output resolution. The material runs once for each eye view, with that eye's camera, and draws
+all panels in that one pass. The cost is one full-screen pass per eye, however many panels are in
+the layer.
 
-For each pixel, the material builds the eye ray, intersects it with the panel's plane, samples
-the widget component's render target at the hit point and blends it over the image. Where the
-scene is closer to the camera than the panel, the panel is hidden, so a hand in front of the
-panel covers it.
+For each pixel, the material builds the eye ray once. For every visible panel it intersects the
+ray with the panel's plane and samples the widget component's render target at the hit point.
+It drops a hit where the scene is closer to the camera than the panel, so a hand in front of a
+panel covers it. It then sorts the remaining hits by distance and blends them over the image from
+far to near, so overlapping panels cover each other correctly.
 
 The ray is built from the `ScreenPosition` node's `ViewportUV` and the view's `ScreenToWorld`
 matrix, and the scene distance from the `SceneDepth` scene texture. The `WorldPosition` node
 cannot be used: after DLSS the pass runs at output resolution, but the view's `SvPosition`
 transforms still describe the render resolution, so `WorldPosition` gives every pixel the ray of
-another pixel. The panel then looks skewed, moves with the head and has wrong stereo. With DLSS
-off the two resolutions are the same and `WorldPosition` works. `ViewportUV` is measured in the
-pass's own output viewport, and `ScreenToWorld` does not depend on resolution.
+another pixel. A panel then looks skewed, moves with the head and has wrong stereo. With DLSS off
+the two resolutions are the same and `WorldPosition` works. `ViewportUV` is measured in the pass's
+own output viewport, and `ScreenToWorld` does not depend on resolution.
 
 The view matrices carry the upscaler's sub-pixel jitter. The material adds
 `TemporalAAJitter` times `JitterScale` to the screen position to remove it.
 
-The widget component keeps drawing its widget into its own render target, but it is no longer
-drawn in the scene:
+A widget component in the layer keeps drawing its widget into its own render target, but it is
+no longer drawn in the scene:
 
 - `SetVisibleInSceneCaptureOnly(true)` keeps it out of the main view. No scene capture shows it.
 - `TickWhenOffscreen` is set, so the component keeps updating its render target although no
   view draws it.
 
+The component's own material is not used, so its tint (`SetTintColorAndOpacity`), its two-sided
+setting and any replacement material have no effect. `WorldUi::set_tint` sets a tint for the
+slot instead. The layer draws in the colours after tonemapping, so a tint that suits the widget in
+the scene may look different here.
+
 ## Material parameters
 
-| Parameter | Default | Set by | Meaning |
-|---|---|---|---|
-| `PanelTexture` | engine default texture | plugin | The widget component's render target (`GetRenderTarget`). |
-| `PanelOrigin` | 0 | plugin, every view | The panel's centre in world space. |
-| `PanelAxisX` | 0 | plugin, every view | From the centre to the panel's right edge, as seen from the front. |
-| `PanelAxisY` | 0 | plugin, every view | From the centre to the panel's top edge. |
-| `Opacity` | 0 | plugin | 1 while the component is visible and not hidden in game, else 0. |
-| `DepthBias` | 1 | material | How far, in cm, the scene may be in front of the panel before it hides the panel. |
-| `JitterScale` | 1 | material | How much of the upscaler's jitter the ray removes. Try 0 or -1 if the panel shimmers. |
-| `PanelGamma` | 1/2.2 | material | The render target is sampled as linear colour; this encodes it again for the image after tonemapping. |
-| `PanelBrightness` | 1 | material | A multiplier on the panel's colour. |
+The parameters of slot N (0 to 11):
 
-With the default zero axes and opacity, the material draws nothing. `DepthBias`, `JitterScale`,
-`PanelGamma` and `PanelBrightness` can be changed on the live material instance with the UEVR MCP
-tools.
+| Parameter | Default | Meaning |
+|---|---|---|
+| `PanelNTexture` | engine default texture | The widget component's render target (`GetRenderTarget`). |
+| `PanelNOrigin` | 0 | The panel's centre in world space. |
+| `PanelNAxisX` | 0 | From the centre to the panel's right edge, as seen from the front. |
+| `PanelNAxisY` | 0 | From the centre to the panel's top edge. |
+| `PanelNTint` | (1, 1, 1, 0) | RGB multiplies the panel's colour, A is its opacity. 0 skips the slot. |
+
+The plugin sets all of them. The layer-wide parameters keep their defaults:
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `DepthBias` | 1 | How far, in cm, the scene may be in front of a panel before it hides the panel. |
+| `JitterScale` | 1 | How much of the upscaler's jitter the ray removes. Try 0 or -1 if a panel shimmers. |
+| `PanelGamma` | 1/2.2 | The render targets are sampled as linear colour; this encodes them again for the image after tonemapping. |
+| `PanelBrightness` | 1 | A multiplier on every panel's colour. |
+
+They can be changed on the live material instance with the UEVR MCP tools.
 
 ## Source
 
 | Part | File |
 |---|---|
 | The material | `tools\AssetGen\Source\AssetGen\Private\WorldUiGen\WorldUiGen.cpp`, generator `WorldUi` (`GenerateAssets.ps1 -Only WorldUi`) |
-| One panel: attach, update, detach | `SystemShockVR\world_ui_panel.cpp` (`WorldUiPanel`) |
-| The minimap's panel | `SystemShockVR\vr_minimap.cpp` (`VRMinimap`) |
+| One layer: create, add, remove, update | `SystemShockVR\world_ui_layer.cpp` (`WorldUiLayer`) |
+| The shared layer every client uses | `SystemShockVR\world_ui.cpp` (`WorldUi`) |
+| The minimap as a client | `SystemShockVR\vr_minimap.cpp` (`VRMinimap`) |
 
-`WorldUiPanel::attach` creates a dynamic instance of the material and an unbound
-`PostProcessComponent` on a host actor, adds the instance to the component's blendables
-(`AddOrUpdateBlendable`) and takes the widget component out of the scene. The minimap's host is
-the player pawn. An unbound component applies to every view. The player pawn's `PlayerCamera`
-cannot hold the material: it is not active in VR, and the view does not use its post-process
-settings.
+The number of slots, 12, is set twice: `WorldUiSlots` in the generator and `WorldUiLayer::kSlots`
+in the plugin. Change both together.
 
-Before it adds a component, `attach` destroys every post-process component on the host that
-holds an instance of the panel material. A component left there by the plugin build before a hot
-swap would otherwise keep drawing its last plane. The pawn outlives a hot swap, so the next
+### Using it for a widget component
+
+A client calls `WorldUi::add(component, host)` once the component shows its widget, with the
+player pawn as the host. It returns the slot, or -1 when the component stays in the scene. The
+client keeps the slot for `WorldUi::remove` and `WorldUi::set_tint`. The plugin calls
+`WorldUi::update`, `WorldUi::begin_frame` and `WorldUi::reset` for all clients; a client only
+forgets its slot at a level change.
+
+The layer follows the component: its position, size (`DrawSize` and scale), pivot, render target
+and visibility (`IsVisible` and `bHiddenInGame`). Hiding the component hides its panel.
+
+### What the layer does
+
+`WorldUiLayer::create` creates a dynamic instance of the material and an unbound
+`PostProcessComponent` on the host actor, and adds the instance to the component's blendables
+(`AddOrUpdateBlendable`). An unbound component applies to every view. The player pawn's
+`PlayerCamera` cannot hold the material: it is not active in VR, and the view does not use its
+post-process settings.
+
+Before it adds its component, `create` destroys every post-process component on the host that
+holds an instance of the layer material. A component left there by the plugin build before a hot
+swap would otherwise keep drawing its last planes. The pawn outlives a hot swap, so the next
 build finds it.
 
-`WorldUiPanel::update` runs in `on_post_calculate_stereo_view_offset`, after the hands have
-moved for the frame and before the view is rendered. It copies the component's centre, axes,
-render target and visibility to the material. The panel's pivot must be its centre (0.5, 0.5).
+`WorldUiLayer::update` runs in `on_post_calculate_stereo_view_offset`, after the hands have moved
+for the frame and before the view is rendered, once per frame (`WorldUi::begin_frame` in
+`on_pre_engine_tick` marks a new frame). For each visible slot it writes the panel's centre, axes
+and render target. It switches the post-process component off while no slot is visible, so the
+pass costs nothing then.
 
 The ImGui window's debug section has a checkbox, "Minimap after DLSS (post-process panel)". It
-switches the minimap between the panel and the game's widget in the scene, for comparison.
+moves the minimap between the layer and the game's widget in the scene, for comparison.
 
-When the material is missing from the Core pak, `attach` logs
-`[plugin_utils][load_object] Not found` and the minimap stays in the scene.
+When the material is missing from the Core pak, `create` logs `[plugin_utils][load_object] Not
+found` and every component stays in the scene.
 
 ## Limits
 
-- Each panel is a full-screen pass for each eye. The cost is small, but it grows with the number
-  of panels.
-- The scene depth is at render resolution, so the edge where an object covers the panel is a
-  little jagged.
+- The layer is one full-screen pass per eye while any panel is visible. Each visible panel adds a
+  few instructions per pixel and one texture sample where it is hit.
+- The scene depth is at render resolution, so the edge where an object covers a panel is a little
+  jagged.
 - Translucent objects write no depth and cannot cover a panel.
-- The panel is as sharp as UEVR's eye render target, not as sharp as an OpenXR quad layer, which
+- A panel is as sharp as UEVR's eye render target, not as sharp as an OpenXR quad layer, which
   the compositor samples at display resolution.

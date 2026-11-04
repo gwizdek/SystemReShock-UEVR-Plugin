@@ -90,6 +90,7 @@
 #include "vr_throwable.hpp"
 #include "vr_throwable_tuning.hpp"
 #include "vr_minimap.hpp"
+#include "world_ui.hpp"
 
 #include <windows.h>
 #include <chrono>
@@ -325,6 +326,7 @@ void UEVRPlugin::on_xinput_get_state(uint32_t* retval, uint32_t user_index, XINP
 
 void UEVRPlugin::on_pre_engine_tick(API::UGameEngine* engine, float delta) {
     PLUGIN_LOG_ONCE("Pre Engine Tick: %f", delta);
+    WorldUi::begin_frame();
     try {
         const UEVR_VRData* vr = API::get()->param()->vr;
         if (!vr->is_runtime_ready())
@@ -485,7 +487,7 @@ void UEVRPlugin::on_post_calculate_stereo_view_offset(UEVR_StereoRenderingDevice
         VRAvatar::set_world_to_meters(world_to_meters);
         VRSnapTurn::after_view_offset();
         VRMFD::save_view_rotation(rotation);
-        VRMinimap::update_panel();
+        WorldUi::update();
     }
     catch (...) {
         API::get()->log_error("[plugin][on_post_calculate_stereo_view_offset] Exception");
@@ -1545,6 +1547,7 @@ void UEVRPlugin::handle_level_change() {
             VRThrowable::reset();
             VRHandMotion::reset();
             VRMinimap::reset();
+            WorldUi::reset();
 
             // A level change may have unloaded and reloaded the mod's Blueprint classes,
             // also from a hot-reloaded pak. Drop every cached class, property and function

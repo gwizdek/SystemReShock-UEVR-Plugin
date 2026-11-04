@@ -46,7 +46,7 @@ under `Resources/` for its PNGs and the scripts that make them:
 | `HudIcon` | `HudIconGen/` | `Resources/HudIcon/` | The HUD email icon | `documentation/hud-materials-in-vr.md` |
 | `ButtonAtlas` | `ButtonAtlasGen/` | `Resources/ButtonAtlas/` | The VR controller button atlas | `documentation/menu-icons.md` |
 | `CyberHud` | `CyberHudGen/` | `Resources/CyberHud/` | The cyberspace HUD materials and textures | `documentation/hud-materials-in-vr.md` |
-| `WorldUi` | `WorldUiGen/` | none | The post-process material that draws a widget component after DLSS | `documentation/world-ui-panels.md` |
+| `WorldUi` | `WorldUiGen/` | none | The post-process material that draws up to 12 widget components after DLSS | `documentation/world-ui-panels.md` |
 
 `AssetGen/` holds the commandlet and what the generators share: the asset and material helpers
 and the dummy of the game's tint collection, which is made before any generator runs.

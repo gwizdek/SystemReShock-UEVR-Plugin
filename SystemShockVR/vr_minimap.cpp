@@ -9,7 +9,7 @@
 #include "imgui/imgui.h"
 
 #include "vr_minimap.hpp"
-#include "world_ui_panel.hpp"
+#include "world_ui.hpp"
 
 using namespace uevr;
 using namespace SDK;
@@ -26,11 +26,12 @@ constexpr float kDrawSize = 1024.f;
 // The height of the minimap on the wrist, in cm: twice the VR body's 256 px x 0.03.
 constexpr float kWorldHeight = 15.36f;
 
-WorldUiPanel s_panel;
 // False draws the widget in the scene, as the game does, for comparison.
 bool s_use_panel = true;
-// What the last apply used, for switching the panel on again from draw_debug. The panel lives on
-// the player pawn, which a plugin hot swap keeps.
+// The minimap's slot in the shared world UI layer, or -1.
+int s_slot{ -1 };
+// What the last apply used, for adding the minimap again from draw_debug. The layer lives on the
+// player pawn, which a plugin hot swap keeps.
 UWidgetComponent* s_component{ nullptr };
 AActor* s_host{ nullptr };
 
@@ -69,6 +70,10 @@ void apply_component_size(UWidgetComponent* component) {
 }
 
 void attach_panel(UWidgetComponent* component, UWIDGET_PlayerHUD_C* neural_hud) {
+    if (s_slot >= 0 && component != s_component) {
+        WorldUi::remove(s_slot);
+        s_slot = -1;
+    }
     s_component = component;
     s_host = neural_hud->Player;
     if (s_host == nullptr) {
@@ -76,7 +81,7 @@ void attach_panel(UWidgetComponent* component, UWIDGET_PlayerHUD_C* neural_hud) 
         return;
     }
     if (s_use_panel) {
-        s_panel.attach(s_component, s_host);
+        s_slot = WorldUi::add(s_component, s_host);
     }
 }
 
@@ -136,12 +141,8 @@ void VRMinimap::apply(A_BP_VRBody_C* vr_body, UWIDGET_PlayerHUD_C* neural_hud) {
     }
 }
 
-void VRMinimap::update_panel() {
-    s_panel.update();
-}
-
 void VRMinimap::reset() {
-    s_panel.forget();
+    s_slot = -1;
     s_component = nullptr;
     s_host = nullptr;
 }
@@ -151,10 +152,11 @@ void VRMinimap::draw_debug() {
         return;
     }
     if (!s_use_panel) {
-        s_panel.detach();
+        WorldUi::remove(s_slot);
+        s_slot = -1;
         return;
     }
     if (exists(s_component) && exists(s_host)) {
-        s_panel.attach(s_component, s_host);
+        s_slot = WorldUi::add(s_component, s_host);
     }
 }

@@ -192,7 +192,10 @@
     <ClInclude Include="vr_minimap.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="world_ui_panel.hpp">
+    <ClInclude Include="world_ui.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="world_ui_layer.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="controller_tracking.hpp">
@@ -557,7 +560,10 @@
     <ClCompile Include="vr_minimap.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="world_ui_panel.cpp">
+    <ClCompile Include="world_ui.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="world_ui_layer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="controller_tracking.cpp">

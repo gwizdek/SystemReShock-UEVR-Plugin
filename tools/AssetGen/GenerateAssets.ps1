@@ -10,7 +10,7 @@ project, then runs the ModAssetGen commandlet. It runs these generators, in this
   HudIcon      the HUD email icon (documentation\hud-materials-in-vr.md)
   ButtonAtlas  the VR controller button atlas (documentation\menu-icons.md)
   CyberHud     the cyberspace HUD (documentation\hud-materials-in-vr.md)
-  WorldUi      the world UI panel post-process material (documentation\world-ui-panels.md)
+  WorldUi      the world UI layer post-process material (documentation\world-ui-panels.md)
 
 Assets that already exist are kept unless -Overwrite is given. Close the Unreal editor
 before running this. Logs go to Intermediate\Generate\ next to this script.
