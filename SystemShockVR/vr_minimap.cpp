@@ -29,6 +29,12 @@ constexpr float kDrawSize = 1024.f;
 constexpr float kExpandedHeight = 15.36f;
 // How long the change between the two views takes.
 constexpr float kTransitionSeconds = 0.1f;
+// MAT_UI_Minimap draws its frame over the first 0.9 of the map mesh in both directions, so the
+// frame's centre is at 0.45 while the capture's centre, where the player is, is at 0.5. The
+// capture is shifted by the difference, as a share of the capture's width.
+constexpr float kFrameCentreShift = 0.05f;
+// The far plane of the engine's own ortho capture projection: WORLD_MAX / 8.
+constexpr float kCaptureFarPlane = 2097152.f / 8.f;
 
 // Where the component sits, how large it is drawn and how far the map reaches.
 struct MinimapView {
@@ -112,11 +118,38 @@ void apply_icon_range(float ortho_width) {
     set_billboard_range(s_scanner->SecondaryLevelActor, range);
 }
 
+FPlane make_plane(float x, float y, float z, float w) {
+    FPlane plane{};
+    plane.X = x;
+    plane.Y = y;
+    plane.Z = z;
+    plane.W = w;
+    return plane;
+}
+
+// The scanner moves the capture onto the player every frame, so the capture cannot be moved to
+// put the player in the frame's centre. Instead it gets the engine's own ortho projection
+// (FReversedZOrthoMatrix with the near plane at 0) plus a shift of the image: left and up by
+// kFrameCentreShift of its width, which is twice that in clip space. OrthoWidth stays as the game
+// sets it, since the scanner sizes the map icons from it.
+void apply_capture_projection(float ortho_width) {
+    if (!exists(s_scanner) || !exists(s_scanner->PrimarySceneCaptureComponent)) return;
+    USceneCaptureComponent2D* capture = s_scanner->PrimarySceneCaptureComponent;
+    const float inverse_half_width = 2.f / ortho_width;
+    const float shift = 2.f * kFrameCentreShift;
+    capture->CustomProjectionMatrix.XPlane = make_plane(inverse_half_width, 0.f, 0.f, 0.f);
+    capture->CustomProjectionMatrix.YPlane = make_plane(0.f, inverse_half_width, 0.f, 0.f);
+    capture->CustomProjectionMatrix.ZPlane = make_plane(0.f, 0.f, -1.f / kCaptureFarPlane, 0.f);
+    capture->CustomProjectionMatrix.WPlane = make_plane(-shift, shift, 1.f, 1.f);
+    capture->bUseCustomProjectionMatrix = true;
+}
+
 void apply_view(const MinimapView& view) {
     s_component->SetRelativeScale3D({ s_component->RelativeScale3D.X, view.scale, view.scale });
     s_component->K2_SetRelativeLocation(view.location, false, nullptr, true);
     s_minimap->MinimapOrthoWidth = view.ortho_width;
     apply_icon_range(view.ortho_width);
+    apply_capture_projection(view.ortho_width);
 }
 
 UTextureRenderTarget2D* capture_target(UWIDGET_PlayerHUD_C* neural_hud) {

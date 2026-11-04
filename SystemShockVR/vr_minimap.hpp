@@ -10,6 +10,8 @@
 // centimetre, so the compact view is a cut-out of the expanded one. The change between them is a
 // 0.1 s animation of place, size and ortho width. Both draw the widget at
 // 1024 px from a 1024 px capture, and the world UI layer (WorldUi) draws it after DLSS.
+// The capture is shifted so the player is in the centre of the map's frame, which the game's
+// material draws off the centre of the map.
 //
 // The game's WIDGET_Minimap sets the voxel scanner capture's OrthoWidth from its
 // MinimapOrthoWidth every tick and captures into RT_Minimap, which MAT_UI_Minimap samples
