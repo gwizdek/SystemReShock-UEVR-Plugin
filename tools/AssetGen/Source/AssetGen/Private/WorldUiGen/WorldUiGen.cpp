@@ -139,28 +139,10 @@ UMaterialExpressionComponentMask* WorldUiMask(UMaterial* Material, UMaterialExpr
     return Expression;
 }
 
-// The engine exports the StaticClass of neither UMaterialExpressionSceneTexture,
-// UMaterialExpressionScreenPosition nor UMaterialExpressionTextureObjectParameter, so these nodes
-// are made from their class found by name.
-UMaterialExpression* WorldUiNewByName(UMaterial* Material, const TCHAR* ClassName, int32 X, int32 Y)
-{
-    UClass* Class = FindObject<UClass>(ANY_PACKAGE, ClassName);
-    if (Class == nullptr)
-    {
-        UE_LOG(LogAssetGen, Error, TEXT("Class %s not found"), ClassName);
-        return nullptr;
-    }
-    auto* Expression = NewObject<UMaterialExpression>(Material, Class);
-    Expression->MaterialExpressionEditorX = X;
-    Expression->MaterialExpressionEditorY = Y;
-    Material->Expressions.Add(Expression);
-    return Expression;
-}
-
 // A scene texture, masked to R (depth) or RGB (colour).
 UMaterialExpression* WorldUiSceneTexture(UMaterial* Material, ESceneTextureId Id, bool bColor, int32 X, int32 Y)
 {
-    auto* Scene = static_cast<UMaterialExpressionSceneTexture*>(WorldUiNewByName(Material, TEXT("MaterialExpressionSceneTexture"), X, Y));
+    auto* Scene = static_cast<UMaterialExpressionSceneTexture*>(AddByName(Material, TEXT("MaterialExpressionSceneTexture"), X, Y));
     if (Scene == nullptr) return nullptr;
     Scene->SceneTextureId = Id;
     return WorldUiMask(Material, Scene, true, bColor, bColor, X + 200, Y);
@@ -169,7 +151,7 @@ UMaterialExpression* WorldUiSceneTexture(UMaterial* Material, ESceneTextureId Id
 // The inputs every slot shares: the camera, the pixel, the scene and the layer-wide parameters.
 bool WorldUiAddSharedInputs(UMaterial* Material, UMaterialExpressionCustom* Custom)
 {
-    UMaterialExpression* ScreenPosition = WorldUiNewByName(Material, TEXT("MaterialExpressionScreenPosition"), -1700, -900);
+    UMaterialExpression* ScreenPosition = AddByName(Material, TEXT("MaterialExpressionScreenPosition"), -1700, -900);
     UMaterialExpression* Depth = WorldUiSceneTexture(Material, PPI_SceneDepth, false, -1700, -800);
     UMaterialExpression* Scene = WorldUiSceneTexture(Material, PPI_PostProcessInput0, true, -1700, -700);
     if (ScreenPosition == nullptr || Depth == nullptr || Scene == nullptr) return false;
@@ -191,7 +173,7 @@ bool WorldUiAddSlotInputs(UMaterial* Material, UMaterialExpressionCustom* Custom
 {
     const FString Prefix = FString::Printf(TEXT("Panel%d"), Slot);
     const int32 Y = Slot * 700;
-    auto* Texture = static_cast<UMaterialExpressionTextureObjectParameter*>(WorldUiNewByName(Material, TEXT("MaterialExpressionTextureObjectParameter"), -1300, Y));
+    auto* Texture = static_cast<UMaterialExpressionTextureObjectParameter*>(AddByName(Material, TEXT("MaterialExpressionTextureObjectParameter"), -1300, Y));
     if (Texture == nullptr) return false;
     Texture->ParameterName = *(Prefix + TEXT("Texture"));
     Texture->Texture = DefaultTexture;

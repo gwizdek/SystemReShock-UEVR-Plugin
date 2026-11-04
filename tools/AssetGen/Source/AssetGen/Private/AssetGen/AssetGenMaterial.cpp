@@ -40,7 +40,7 @@ bool ReadPng(const TCHAR* RelativeFile, TArray<uint8>& OutBgra, int32& OutWidth,
 }
 } // namespace
 
-UTexture2D* AssetGenMaterial::MakeTexture(const FString& PackagePath, const TCHAR* PngRelative, const TArray<int32>& ChunkIds)
+UTexture2D* AssetGenMaterial::MakeTexture(const FString& PackagePath, const TCHAR* PngRelative, const TArray<int32>& ChunkIds, bool bMipmaps)
 {
     TArray<uint8> Pixels;
     int32 Width = 0;
@@ -52,8 +52,8 @@ UTexture2D* AssetGenMaterial::MakeTexture(const FString& PackagePath, const TCHA
     auto* Texture = NewObject<UTexture2D>(Package, *AssetGenAsset::NameOf(PackagePath), RF_Public | RF_Standalone);
     Texture->Source.Init(Width, Height, 1, 1, TSF_BGRA8, Pixels.GetData());
     Texture->CompressionSettings = TC_EditorIcon;
-    Texture->LODGroup = TEXTUREGROUP_UI;
-    Texture->MipGenSettings = TMGS_NoMipmaps;
+    Texture->LODGroup = bMipmaps ? TEXTUREGROUP_World : TEXTUREGROUP_UI;
+    Texture->MipGenSettings = bMipmaps ? TMGS_SimpleAverage : TMGS_NoMipmaps;
     Texture->NeverStream = true;
     Texture->PostEditChange();
     return AssetGenAsset::Save(Texture, ChunkIds) ? Texture : nullptr;
@@ -67,6 +67,21 @@ UMaterial* AssetGenMaterial::NewUiMaterial(const FString& PackagePath)
     Material->MaterialDomain = MD_UI;
     Material->BlendMode = BLEND_Translucent;
     return Material;
+}
+
+UMaterialExpression* AssetGenMaterial::AddByName(UMaterial* Material, const TCHAR* ClassName, int32 X, int32 Y)
+{
+    UClass* Class = FindObject<UClass>(ANY_PACKAGE, ClassName);
+    if (Class == nullptr)
+    {
+        UE_LOG(LogAssetGen, Error, TEXT("Class %s not found"), ClassName);
+        return nullptr;
+    }
+    auto* Expression = NewObject<UMaterialExpression>(Material, Class);
+    Expression->MaterialExpressionEditorX = X;
+    Expression->MaterialExpressionEditorY = Y;
+    Material->Expressions.Add(Expression);
+    return Expression;
 }
 
 bool AssetGenMaterial::Save(UMaterial* Material, const TArray<int32>& ChunkIds)

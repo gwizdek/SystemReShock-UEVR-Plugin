@@ -24,8 +24,10 @@ constexpr int32 OutB = 3;
 constexpr int32 OutA = 4;
 
 // A PNG from the generator plugin's folder as a texture asset with the game's HUD texture
-// settings: uncompressed BGRA8, UI texture group, one mip. Chunk ids as AssetGenAsset::Save.
-UTexture2D* MakeTexture(const FString& PackagePath, const TCHAR* PngRelative, const TArray<int32>& ChunkIds);
+// settings: uncompressed BGRA8, UI texture group, one mip. bMipmaps gives it a full mip chain
+// in the world texture group instead, for a texture on a mesh in the scene. Chunk ids as
+// AssetGenAsset::Save.
+UTexture2D* MakeTexture(const FString& PackagePath, const TCHAR* PngRelative, const TArray<int32>& ChunkIds, bool bMipmaps = false);
 
 // A new, empty UI-domain translucent material in a new package. Add expressions, then Save.
 UMaterial* NewUiMaterial(const FString& PackagePath);
@@ -42,6 +44,11 @@ ExpressionType* Add(UMaterial* Material, int32 X, int32 Y)
     Material->Expressions.Add(Expression);
     return Expression;
 }
+
+// As Add, for the node classes whose StaticClass the engine does not export, such as
+// UMaterialExpressionSceneTexture, UMaterialExpressionScreenPosition and
+// UMaterialExpressionTextureObjectParameter. The class is found by name; null when it is missing.
+UMaterialExpression* AddByName(UMaterial* Material, const TCHAR* ClassName, int32 X, int32 Y);
 
 UMaterialExpressionMultiply* Multiply(UMaterial* Material, UMaterialExpression* A, int32 OutputA, UMaterialExpression* B, int32 OutputB, int32 X, int32 Y);
 UMaterialExpressionMultiply* MultiplyConst(UMaterial* Material, UMaterialExpression* A, int32 OutputA, float ConstB, int32 X, int32 Y);
