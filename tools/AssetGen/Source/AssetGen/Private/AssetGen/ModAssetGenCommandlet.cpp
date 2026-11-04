@@ -9,6 +9,7 @@
 #include "HudIconGen/HudIconGen.h"
 #include "MenuGen/MenuGen.h"
 #include "Modules/ModuleManager.h"
+#include "WorldUiGen/WorldUiGen.h"
 
 namespace
 {
@@ -26,6 +27,7 @@ TArray<FAssetGenerator> Generators(const FString& ModRoot)
         { TEXT("HudIcon"), &HudIconGen::Generate },
         { TEXT("ButtonAtlas"), &ButtonAtlasGen::Generate },
         { TEXT("CyberHud"), &CyberHudGen::Generate },
+        { TEXT("WorldUi"), &WorldUiGen::Generate },
     };
 }
 
