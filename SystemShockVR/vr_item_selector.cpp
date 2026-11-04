@@ -6,6 +6,7 @@
 
 #include "vr_item_selector.hpp"
 #include "vr_plugin_shared.hpp"
+#include "plugin_utils.hpp"
 #include "world_ui.hpp"
 
 extern SDK::A_BP_VRBody_C* g_vr_body;
@@ -18,6 +19,46 @@ namespace {
 // scene, exposure and bloom brightened them and their hover highlight; these tints make up for it.
 constexpr SDK::FLinearColor kSlotTint{ 1.6f, 1.6f, 1.6f, 1.f };
 constexpr SDK::FLinearColor kHoveredSlotTint{ 2.0f, 2.0f, 2.0f, 1.f };
+
+// The slot widgets are laid out in fixed pixels for the selector components' draw size,
+// kSlotLayoutSize. The components draw them at kSlotDrawSize and shrink by the same factor, so their
+// size in the world stays the same, and the layout is scaled up to fill the larger render target.
+constexpr float kSlotLayoutSize = 160.f;
+constexpr float kSlotDrawSize = 480.f;
+
+void apply_slot_resolution(SDK::UWidgetComponent* component) {
+    const SDK::FVector2D draw_size = component->GetDrawSize();
+    if (draw_size.X == kSlotDrawSize || draw_size.X <= 0.f) return;
+    const float factor = kSlotDrawSize / draw_size.X;
+    const SDK::FVector scale = component->RelativeScale3D;
+    component->SetDrawSize({ kSlotDrawSize, kSlotDrawSize });
+    component->SetRelativeScale3D({ scale.X, scale.Y / factor, scale.Z / factor });
+}
+
+// The item count is anchored to the bottom-right corner. Scaling from the centre would push it out
+// of the slot, so while the layout is scaled it is anchored to the centre, at the same place.
+void set_item_count_anchor(SDK::UWIDGET_HotbarSlot_C* widget, bool centre) {
+    auto* slot = static_cast<SDK::UCanvasPanelSlot*>(widget->TEXT_ItemCount->Slot);
+    if (slot == nullptr || (slot->GetAnchors().Minimum.X == 0.5f) == centre) return;
+    const float anchor = centre ? 0.5f : 1.f;
+    const float shift = (centre ? 0.5f : -0.5f) * kSlotLayoutSize;
+    const SDK::FVector2D position = slot->GetPosition();
+    slot->SetAnchors({ { anchor, anchor }, { anchor, anchor } });
+    slot->SetPosition({ position.X + shift, position.Y + shift });
+}
+
+// The same widgets are also shown in the game's HUD and inventory, which lay them out at their own
+// size, so the layout is scaled only while the selector shows them.
+void set_slot_layout_scaled(SDK::UWidgetComponent* component, bool scaled) {
+    SDK::UUserWidget* user_widget = component->GetWidget();
+    if (user_widget == nullptr || !PluginUtils::is_a<SDK::UWIDGET_HotbarSlot_C>(user_widget)) return;
+    auto* widget = static_cast<SDK::UWIDGET_HotbarSlot_C*>(user_widget);
+    if (widget->WidgetTree == nullptr || widget->WidgetTree->RootWidget == nullptr) return;
+    const float scale = scaled ? kSlotDrawSize / kSlotLayoutSize : 1.f;
+    widget->WidgetTree->RootWidget->SetRenderTransformPivot({ 0.5f, 0.5f });
+    widget->WidgetTree->RootWidget->SetRenderScale({ scale, scale });
+    set_item_count_anchor(widget, scaled);
+}
 
 void reset_slot_tints() {
     if (g_vr_body == nullptr) return;
@@ -49,6 +90,7 @@ void VRItemSelector::initialize(SDK::UWIDGET_PlayerHUD_C* neural_hud) {
         for (int i = 0; i < 10; i++) {
             canvas_panel_slots[i] = (SDK::UCanvasPanelSlot*)neural_hud->HotbarSlots[i]->Slot;
             hotbar_slots[i]->SetWidget(neural_hud->HotbarSlots[i]);
+            apply_slot_resolution(hotbar_slots[i]);
 
             // setup selector's collision channels
             hotbar_slots[i]->SetCollisionResponseToAllChannels(SDK::ECollisionResponse::ECR_Ignore);
@@ -135,6 +177,7 @@ void VRItemSelector::set_visibility(bool visible) {
         if (g_vr_body->ItemSelectorRight()->HotbarSlots()[i] != nullptr) {
             g_vr_body->ItemSelectorRight()->HotbarSlots()[i]->SetVisibility(visible, true);
             g_vr_body->ItemSelectorRight()->HotbarSlots()[i]->SetHiddenInGame(!visible, true);
+            set_slot_layout_scaled(g_vr_body->ItemSelectorRight()->HotbarSlots()[i], visible);
         }
     }
 }
