@@ -202,6 +202,19 @@
     <ClInclude Include="vr_button_atlas_index_patch.hpp" />
     <ClInclude Include="tutorial_head_view.hpp" />
     <ClInclude Include="vr_game_options.hpp" />
+    <ClInclude Include="vr_hand_motion.hpp" />
+    <ClInclude Include="virtual_call.hpp" />
+    <ClInclude Include="vr_throwable_profiles.hpp" />
+    <ClInclude Include="vr_throwable_tuning.hpp" />
+    <ClInclude Include="controller_tracking.hpp" />
+    <ClInclude Include="openxr_locate_hook.hpp" />
+    <ClInclude Include="openxr_minimal.hpp" />
+    <ClInclude Include="openxr_runtime_module.hpp" />
+    <ClInclude Include="vr_hand.hpp" />
+    <ClInclude Include="vr_hand_spin.hpp" />
+    <ClInclude Include="vr_throwable_launch.hpp" />
+    <ClInclude Include="vr_throwable.hpp" />
+    <ClInclude Include="vr_throwable_body_clearance.hpp" />
     <ClInclude Include="framework.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="vr_item_selector.hpp" />
@@ -274,6 +287,17 @@
     <ClCompile Include="SDK\WIDGET_ButtonLegend_Key_functions.cpp" />
     <ClCompile Include="SDK\WIDGET_TargetID_Display_functions.cpp" />
     <ClCompile Include="SDK\WIDGET_VitalBars_functions.cpp" />
+    <ClCompile Include="SDK\ITEM_Base_functions.cpp" />
+    <ClCompile Include="SDK\ITEM_HandheldConsumable_Base_functions.cpp" />
+    <ClCompile Include="SDK\ITEM_HandheldExplosive_Base_functions.cpp" />
+    <ClCompile Include="SDK\ITEM_ExplosiveBase_functions.cpp" />
+    <ClCompile Include="SDK\InventoryBag_functions.cpp" />
+    <ClCompile Include="SDK\InventoryFunctionLibrary_functions.cpp" />
+    <ClCompile Include="SDK\ExplosiveProjectile_Base_functions.cpp" />
+    <ClCompile Include="SDK\GrenadeProjectile_Base_functions.cpp" />
+    <ClCompile Include="SDK\StreamingSaveGameSystem_functions.cpp" />
+    <ClCompile Include="SDK\CH_Hacker_AnimBP_functions.cpp" />
+    <ClCompile Include="SDK\COMP_HackerInventory_functions.cpp" />
     <ClCompile Include="vr_avatar.cpp" />
     <ClCompile Include="vr_lock_on.cpp" />
     <ClCompile Include="cyberspace_hud_layout.cpp" />
@@ -302,6 +326,17 @@
     <ClCompile Include="vr_button_atlas_index_patch.cpp" />
     <ClCompile Include="tutorial_head_view.cpp" />
     <ClCompile Include="vr_game_options.cpp" />
+    <ClCompile Include="vr_hand_motion.cpp" />
+    <ClCompile Include="virtual_call.cpp" />
+    <ClCompile Include="vr_throwable_profiles.cpp" />
+    <ClCompile Include="vr_throwable_tuning.cpp" />
+    <ClCompile Include="controller_tracking.cpp" />
+    <ClCompile Include="openxr_locate_hook.cpp" />
+    <ClCompile Include="openxr_runtime_module.cpp" />
+    <ClCompile Include="vr_hand_spin.cpp" />
+    <ClCompile Include="vr_throwable_launch.cpp" />
+    <ClCompile Include="vr_throwable.cpp" />
+    <ClCompile Include="vr_throwable_body_clearance.cpp" />
     <ClCompile Include="build_version.cpp" />
   </ItemGroup>
   <ItemGroup>

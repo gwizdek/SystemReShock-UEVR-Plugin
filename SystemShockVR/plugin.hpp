@@ -43,6 +43,7 @@ namespace SDK { class U_BP_DebugLog_C; }
 
 class UEVRPlugin;
 extern std::unique_ptr<UEVRPlugin> g_plugin;
+struct ThrowContext;
 
 class UEVRPlugin : public uevr::Plugin {
 
@@ -229,6 +230,9 @@ public:
     void try_melee();
     void try_set_intro_laptop_pointer();
     void handle_crouch();
+    // What VRThrowable needs this call: the world, the Hacker pawn (nullptr for other pawns)
+    // and the VR body.
+    ThrowContext throw_context();
     void handle_head_lamp();
     void apply_head_lamp_settings();
     void set_head_lamp_brightness(float value);

@@ -85,6 +85,10 @@
 #include "vr_button_atlas_index_patch.hpp"
 #include "tutorial_head_view.hpp"
 #include "vr_game_options.hpp"
+#include "vr_hand_motion.hpp"
+#include "controller_tracking.hpp"
+#include "vr_throwable.hpp"
+#include "vr_throwable_tuning.hpp"
 
 #include <windows.h>
 #include <chrono>
@@ -348,6 +352,11 @@ void UEVRPlugin::on_pre_engine_tick(API::UGameEngine* engine, float delta) {
         m_gamepad_left_thumb.add_delta(delta);
 
         handle_deferred_camera_reset(delta);
+        ControllerTracking::update();
+        VRHandMotion::sample(g_vr_body, delta);
+        if (m_game_state.get() == GAME_STATE_CITADEL_STATION) {
+            VRThrowable::handle_tick(throw_context());
+        }
         handle_cyberspace_look_pivot(vr);
         VRAvatar::update_aim(vr, delta);
         MenuAutoRecenter::handle_tick(vr,
@@ -983,6 +992,17 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
 
         }
 
+        // Physical throw: the trigger of the hand holding a grenade arms it while the grip is
+        // held, and releasing the grip throws it. The game must not see that trigger.
+        const ThrowInputResult right_throw = VRThrowable::handle_input(throw_context(), VRHand::Right, {
+            .grip_down = m_gamepad_right_shoulder.is_pressed() || m_gamepad_right_shoulder.is_held(),
+            .grip_released = m_gamepad_right_shoulder.is_released(),
+            .trigger_pressed = m_gamepad_right_trigger.is_pressed(),
+        });
+        if (right_throw.mute_trigger) {
+            m_gamepad_right_trigger.mute_state(state);
+        }
+
         // Right Trigger
         if (m_gamepad_right_trigger.is_pressed()) {
 
@@ -1065,7 +1085,7 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
                 }
             }
         }
-        if (m_gamepad_right_shoulder.is_released()) {
+        if (m_gamepad_right_shoulder.is_released() && !right_throw.grip_release_used) {
             m_is_pulling_gun_out = false;
 
             // toggle holster gesture
@@ -1520,6 +1540,8 @@ void UEVRPlugin::handle_level_change() {
             set_ui_level_name(m_level.get()->GetFullName());
 
             VRGameOptions::apply();
+            VRThrowable::reset();
+            VRHandMotion::reset();
 
             // A level change may have unloaded and reloaded the mod's Blueprint classes,
             // also from a hot-reloaded pak. Drop every cached class, property and function
@@ -2048,6 +2070,7 @@ void UEVRPlugin::internal_frame() {
         }
         else {
             draw_debug_section();
+            VRThrowableTuning::draw();
         }
     }
     ImGui::End();
@@ -2362,6 +2385,16 @@ void UEVRPlugin::handle_cyberspace_look_pivot(const UEVR_VRData* vr) {
     catch (...) {
         API::get()->log_error("[plugin][handle_cyberspace_look_pivot] Exception");
     }
+}
+
+ThrowContext UEVRPlugin::throw_context() {
+    ThrowContext context{};
+    context.world = m_world;
+    if (PluginUtils::is_a<APAWN_Hacker_Simple_C>(m_pawn.get())) {
+        context.pawn = static_cast<APAWN_Hacker_Simple_C*>(m_pawn.get());
+    }
+    context.vr_body = g_vr_body;
+    return context;
 }
 
 void UEVRPlugin::handle_crouch() {
