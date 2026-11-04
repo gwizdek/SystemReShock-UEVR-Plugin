@@ -6,6 +6,9 @@
 // screen of the pawn's MediaReaderMesh, which the VR body carries on the left wrist. The game
 // gives that mesh its model only once the player has the data reader, so the plane is made then.
 //
+// The game's own screen content, the TriOp logo or the incoming-message animation, moves into the
+// inner ring; the reader's screen under the plane stays black.
+//
 // The values are the pawn's health and energy attributes, read from its COMP_AttribManager the way
 // the game's HUD reads them. Frame k of a ring has 24 - k lit segments; see
 // tools/AssetGen/Resources/WristVitals/README.md.
