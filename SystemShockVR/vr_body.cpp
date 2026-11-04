@@ -39,7 +39,7 @@ namespace {
 // The data reader's place on MediaReaderSocket of the VR body mesh, so the wrist rings' screen
 // faces the player. Set by hand in the running game.
 constexpr FVector kMediaReaderLocation{ -0.32f, -1.39f, -0.51f };
-constexpr FRotator kMediaReaderRotation{ 0.f, 0.f, -24.64f };
+constexpr FRotator kMediaReaderRotation{ 5.47f, 2.63f, -24.64f };
 }
 
 // disables / enables collisions on close to body meshes to prevent unwanted collisions with the widget interation component trace
@@ -212,7 +212,11 @@ A_BP_VRBody_C* VRBody::initialize_vr_body(APAWN_Hacker_Simple_C* pawn) {
             vr_body->MinimapWidgetComponent()->SetWidget(neural_hud->WIDGET_Minimap);
             neural_hud->WIDGET_Minimap->RemoveFromViewport();
 
-            vr_body->VitalBarsWidgetComponent()->SetWidget(neural_hud->WIDGET_VitalBars);
+            // The wrist rings (VRWristVitals) show health and energy, so the forearm bar stays
+            // empty and hidden. The HUD's bars still leave the viewport, or the flat HUD would
+            // show them.
+            vr_body->VitalBarsWidgetComponent()->SetVisibility(false, true);
+            vr_body->VitalBarsWidgetComponent()->SetHiddenInGame(true, true);
             neural_hud->WIDGET_VitalBars->RemoveFromViewport();
 
             vr_body->MediaDisplayWidgetComponent()->SetWidget(neural_hud->WIDGET_MediaDisplay);
