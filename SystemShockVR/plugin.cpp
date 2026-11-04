@@ -355,6 +355,7 @@ void UEVRPlugin::on_pre_engine_tick(API::UGameEngine* engine, float delta) {
         m_gamepad_left_thumb.add_delta(delta);
 
         handle_deferred_camera_reset(delta);
+        VRMinimap::update(delta);
         ControllerTracking::update();
         VRHandMotion::sample(g_vr_body, delta);
         if (m_game_state.get() == GAME_STATE_CITADEL_STATION) {

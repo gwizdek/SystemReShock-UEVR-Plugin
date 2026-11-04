@@ -6,6 +6,8 @@
 #include "SDK/PAWN_Hacker_Implant_classes.hpp"
 #include "SDK/COMP_VoxelScanner_classes.hpp"
 
+#include <algorithm>
+
 #include "vr_minimap.hpp"
 #include "world_ui.hpp"
 
@@ -14,10 +16,10 @@ using namespace SDK;
 
 namespace {
 
-// The game's ortho width, 2500 cm, shown in the compact view. The expanded view's 8000 shows 3.2
-// times the distance.
-constexpr float kCompactOrthoWidth = 2500.f;
+// The expanded view's ortho width shows 3.2 times the game's 2500 cm. The compact view is half as
+// tall, so half the ortho width keeps the same map scale: it shows a cut-out of the expanded view.
 constexpr float kExpandedOrthoWidth = 8000.f;
+constexpr float kCompactOrthoWidth = kExpandedOrthoWidth * 0.5f;
 // At 8000 a texel of a 1024 capture covers 7.8 cm; one of the game's 512 at 2500 covers 4.9 cm.
 constexpr int32 kCaptureSize = 1024;
 // The widget's layout size and the size it is drawn at: one widget pixel per capture texel.
@@ -25,6 +27,8 @@ constexpr float kLayoutSize = 256.f;
 constexpr float kDrawSize = 1024.f;
 // The expanded minimap's height on the wrist, in cm: twice the VR body's 256 px x 0.03.
 constexpr float kExpandedHeight = 15.36f;
+// How long the change between the two views takes.
+constexpr float kTransitionSeconds = 0.1f;
 
 // Where the component sits, how large it is drawn and how far the map reaches.
 struct MinimapView {
@@ -35,10 +39,12 @@ struct MinimapView {
 
 UWidgetComponent* s_component{ nullptr };
 UWIDGET_Minimap_C* s_minimap{ nullptr };
+UCOMP_VoxelScanner_C* s_scanner{ nullptr };
 MinimapView s_compact{};
 MinimapView s_expanded{};
-// -1 until the first set_expanded after apply, then 0 or 1.
-int s_expanded_state{ -1 };
+// The view shown, from 0 (compact) to 1 (expanded), and the view it moves to.
+float s_progress{ 0.f };
+float s_target{ 0.f };
 
 bool exists(UObject* object) {
     return object != nullptr && API::UObjectHook::exists(reinterpret_cast<API::UObject*>(object));
@@ -68,10 +74,49 @@ bool measure_views(UWidgetComponent* component) {
     return true;
 }
 
+float lerp(float a, float b, float t) {
+    return a + (b - a) * t;
+}
+
+// Smoothstep: starts and ends slowly.
+MinimapView blend(const MinimapView& a, const MinimapView& b, float t) {
+    const float eased = t * t * (3.f - 2.f * t);
+    return {
+        a.location + (b.location - a.location) * eased,
+        lerp(a.scale, b.scale, eased),
+        lerp(a.ortho_width, b.ortho_width, eased),
+    };
+}
+
+void set_billboard_range(AActor* level_actor, const FVector2D& range) {
+    if (!exists(level_actor)) return;
+    const TArray<UActorComponent*> billboards = level_actor->K2_GetComponentsByClass(UVoxelScannerBillboardComponent::StaticClass());
+    for (int32 i = 0; i < billboards.Num(); ++i) {
+        static_cast<UVoxelScannerBillboardComponent*>(billboards[i])->OrthoWidthRange = range;
+    }
+}
+
+// The map icons, the player cursor among them, get their world size from CURVE_AutomapIconScale at
+// the ortho width's place in BillboardOrthoWidthMin..Max (3000..12000). Scaling that range with the
+// ortho width keeps the place, so an icon covers the same share of the map in both views and keeps
+// its size on the wrist. The scanner hands the range to each new billboard component; the existing
+// ones have their own copy. At the expanded view's ortho width the game's values apply.
+void apply_icon_range(float ortho_width) {
+    if (!exists(s_scanner)) return;
+    const UCOMP_VoxelScanner_C* defaults = UCOMP_VoxelScanner_C::GetDefaultObj();
+    const float factor = ortho_width / kExpandedOrthoWidth;
+    const FVector2D range{ defaults->BillboardOrthoWidthMin * factor, defaults->BillboardOrthoWidthMax * factor };
+    s_scanner->BillboardOrthoWidthMin = range.X;
+    s_scanner->BillboardOrthoWidthMax = range.Y;
+    set_billboard_range(s_scanner->PrimaryLevelActor, range);
+    set_billboard_range(s_scanner->SecondaryLevelActor, range);
+}
+
 void apply_view(const MinimapView& view) {
     s_component->SetRelativeScale3D({ s_component->RelativeScale3D.X, view.scale, view.scale });
     s_component->K2_SetRelativeLocation(view.location, false, nullptr, true);
     s_minimap->MinimapOrthoWidth = view.ortho_width;
+    apply_icon_range(view.ortho_width);
 }
 
 UTextureRenderTarget2D* capture_target(UWIDGET_PlayerHUD_C* neural_hud) {
@@ -118,10 +163,12 @@ void VRMinimap::apply(A_BP_VRBody_C* vr_body, UWIDGET_PlayerHUD_C* neural_hud) {
         }
         s_component = component;
         s_minimap = minimap;
-        s_expanded_state = -1;
+        s_scanner = neural_hud->Player != nullptr ? neural_hud->Player->COMP_VoxelScanner : nullptr;
+        s_progress = 0.f;
+        s_target = 0.f;
         component->SetDrawSize({ kDrawSize, kDrawSize });
         apply_layout_scale(minimap);
-        set_expanded(false);
+        apply_view(s_compact);
         // The world UI layer lives on the player pawn, which a plugin hot swap keeps.
         WorldUi::add(component, neural_hud->Player);
 
@@ -139,20 +186,26 @@ void VRMinimap::apply(A_BP_VRBody_C* vr_body, UWIDGET_PlayerHUD_C* neural_hud) {
 }
 
 void VRMinimap::set_expanded(bool expanded) {
-    const int state = expanded ? 1 : 0;
-    if (state == s_expanded_state || s_component == nullptr) {
+    s_target = expanded ? 1.f : 0.f;
+}
+
+void VRMinimap::update(float delta) {
+    if (s_component == nullptr || s_progress == s_target) {
         return;
     }
     if (!exists(s_component) || !exists(s_minimap)) {
         reset();
         return;
     }
-    s_expanded_state = state;
-    apply_view(expanded ? s_expanded : s_compact);
+    const float step = delta / kTransitionSeconds;
+    s_progress = s_target > s_progress ? std::min(s_progress + step, s_target) : std::max(s_progress - step, s_target);
+    apply_view(blend(s_compact, s_expanded, s_progress));
 }
 
 void VRMinimap::reset() {
     s_component = nullptr;
     s_minimap = nullptr;
-    s_expanded_state = -1;
+    s_scanner = nullptr;
+    s_progress = 0.f;
+    s_target = 0.f;
 }
