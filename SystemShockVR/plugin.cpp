@@ -89,6 +89,7 @@
 #include "controller_tracking.hpp"
 #include "vr_throwable.hpp"
 #include "vr_throwable_tuning.hpp"
+#include "vr_minimap.hpp"
 
 #include <windows.h>
 #include <chrono>
@@ -484,6 +485,7 @@ void UEVRPlugin::on_post_calculate_stereo_view_offset(UEVR_StereoRenderingDevice
         VRAvatar::set_world_to_meters(world_to_meters);
         VRSnapTurn::after_view_offset();
         VRMFD::save_view_rotation(rotation);
+        VRMinimap::update_panel();
     }
     catch (...) {
         API::get()->log_error("[plugin][on_post_calculate_stereo_view_offset] Exception");
@@ -1542,6 +1544,7 @@ void UEVRPlugin::handle_level_change() {
             VRGameOptions::apply();
             VRThrowable::reset();
             VRHandMotion::reset();
+            VRMinimap::reset();
 
             // A level change may have unloaded and reloaded the mod's Blueprint classes,
             // also from a hot-reloaded pak. Drop every cached class, property and function
@@ -2071,6 +2074,7 @@ void UEVRPlugin::internal_frame() {
         else {
             draw_debug_section();
             VRThrowableTuning::draw();
+            VRMinimap::draw_debug();
         }
     }
     ImGui::End();

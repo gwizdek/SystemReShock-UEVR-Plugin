@@ -475,6 +475,24 @@ SDK::UClass* PluginUtils::load_class(const wchar_t* soft_class_path) {
     }
 }
 
+SDK::UObject* PluginUtils::load_object(const wchar_t* object_path) {
+    try {
+        const SDK::FSoftObjectPath path = SDK::UKismetSystemLibrary::MakeSoftObjectPath(object_path);
+        const auto soft_ref = SDK::UKismetSystemLibrary::Conv_SoftObjPathToSoftObjRef(path);
+        SDK::UObject* loaded = SDK::UKismetSystemLibrary::LoadAsset_Blocking(soft_ref);
+        if (loaded == nullptr) {
+            API::get()->log_error("[plugin_utils][load_object] Not found: %ls", object_path);
+            return nullptr;
+        }
+        API::get()->log_warn("[plugin_utils][load_object] Loaded %ls", object_path);
+        return loaded;
+    }
+    catch (...) {
+        API::get()->log_error("[plugin_utils][load_object] Exception loading %ls", object_path);
+        return nullptr;
+    }
+}
+
 SDK::UClass* PluginUtils::load_class_for_bridge(const wchar_t* soft_class_path, bridge::ClassRef& bridge_ref) {
     SDK::UClass* loaded_class = load_class(soft_class_path);
     if (loaded_class == nullptr) {

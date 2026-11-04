@@ -74,6 +74,11 @@ public:
     // Returns nullptr when the path does not resolve.
     static SDK::UClass* load_class(const wchar_t* soft_class_path);
 
+    // Loads an asset by its object path, for example
+    // L"/Game/Mods/UI/WorldUi/MAT_PP_WorldUiPanel.MAT_PP_WorldUiPanel", like load_class.
+    // Returns nullptr when the path does not resolve.
+    static SDK::UObject* load_object(const wchar_t* object_path);
+
     // load_class for a class the BridgeSDK also caches. After the load it compares the
     // loaded class with the bridge cache for the same class and drops every bridge cache
     // when they differ, so a stale pointer from before a reload is never used. Spawn from
