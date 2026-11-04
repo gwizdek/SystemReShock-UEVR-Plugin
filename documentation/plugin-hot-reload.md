@@ -94,14 +94,19 @@ Every function table is the real one, except:
 - the two callback tables, `callbacks` and `sdk->callbacks`, register into the
   loader's lists, which forward to the inner plugin while it is loaded;
 - `functions->remove_callback` removes from those lists;
-- `functions->register_inline_hook` and `sdk->ufunction->hook_ptr` still install
-  the hook, but mark the inner plugin as pinned. The loader has no way to remove
-  such a hook, so it refuses to swap a pinned plugin and logs why. "Reload
-  Plugins" in the UEVR overlay removes those hooks and reloads everything.
+- `functions->register_inline_hook` and `functions->unregister_inline_hook`
+  keep a list of the inner plugin's inline hooks. Before a swap the loader
+  removes the hooks still in the list, then waits 100 ms so no thread is left
+  inside a detour, and only then frees the DLL.
+- `sdk->ufunction->hook_ptr` still installs the hook, but marks the inner plugin
+  as pinned. The loader has no way to remove such a hook, so it refuses to swap
+  a pinned plugin and logs why. "Reload Plugins" in the UEVR overlay removes
+  those hooks and reloads everything.
 
-`SystemReShockVR.dll` uses neither of the two hook functions, so it is never
-pinned. A hook installed through them would pin it until "Reload Plugins" in the UEVR
-overlay; note that such a hook only sees calls that enter the function through
+`SystemReShockVR.dll` installs one inline hook, on the OpenXR runtime's
+`xrLocateSpace` (`openxr_locate_hook.cpp`), and no UFunction hook, so it is never
+pinned. A UFunction hook would pin it until "Reload Plugins" in the UEVR overlay;
+note that such a hook only sees calls that enter the function through
 `ProcessEvent`, not calls from one Blueprint function to another.
 
 ## Build notes
@@ -132,5 +137,7 @@ prefix from the loader's source files.
 - `[plugin][initialize] watching ...` confirms the loader is active.
 - `[inner_plugin][load] loaded ... as ...` after each start and each swap.
 - `[plugin][swap_inner] ... changed, swapping` marks a detected deploy.
-- `[api_proxy][pin] ...` means the inner plugin installed a hook the loader
-  cannot remove; swaps are off until "Reload Plugins" in the overlay.
+- `[api_proxy][remove_inline_hooks] ...` before a swap, when the inner plugin
+  had inline hooks.
+- `[api_proxy][pin] ...` means the inner plugin installed a UFunction hook the
+  loader cannot remove; swaps are off until "Reload Plugins" in the overlay.

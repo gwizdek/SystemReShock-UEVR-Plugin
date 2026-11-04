@@ -11,9 +11,11 @@ namespace plugin_hot_load {
 // - the two callback tables register into this loader's slots, which forward to the inner
 //   plugin while it is loaded and are emptied before it is unloaded;
 // - remove_callback removes from those slots;
-// - register_inline_hook and ufunction->hook_ptr still install the hook, but mark the inner
-//   plugin as pinned, because the loader has no way to remove such a hook. A pinned plugin
-//   is not swapped; UEVR's own "Reload Plugins" in the overlay removes those hooks.
+// - register_inline_hook and unregister_inline_hook keep a list of the inner plugin's inline
+//   hooks, which remove_inline_hooks removes before the plugin is unloaded;
+// - ufunction->hook_ptr still installs the hook, but marks the inner plugin as pinned, because
+//   the loader has no way to remove such a hook. A pinned plugin is not swapped; UEVR's own
+//   "Reload Plugins" in the overlay removes those hooks.
 class ApiProxy {
 public:
     // Builds the proxy tables from the real parameter. Call once.
@@ -29,6 +31,10 @@ private:
     UEVR_SDKCallbacks m_sdk_callbacks{};
     UEVR_UFunctionFunctions m_ufunction{};
 };
+
+// Removes the inline hooks the inner plugin still has, then waits briefly so no thread is left
+// inside one of its detours. Call before the inner plugin is unloaded.
+void remove_inline_hooks();
 
 // True once the inner plugin installed a hook the loader cannot remove.
 bool is_pinned();

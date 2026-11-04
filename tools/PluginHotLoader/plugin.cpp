@@ -67,6 +67,7 @@ void forward(Slot<Fn>& slot, const char* name, Args... args) {
 void unload_inner() {
     std::unique_lock lock(g_lifetime);
     slots().clear();
+    remove_inline_hooks();
     g_inner->unload();
 }
 

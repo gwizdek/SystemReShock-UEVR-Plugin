@@ -1,4 +1,8 @@
+#include <windows.h>
+
 #include <atomic>
+#include <mutex>
+#include <vector>
 
 #include "uevr/API.hpp"
 #include "api_proxy.hpp"
@@ -13,6 +17,13 @@ namespace {
 const UEVR_PluginFunctions* g_real_functions{nullptr};
 const UEVR_UFunctionFunctions* g_real_ufunction{nullptr};
 std::atomic<bool> g_pinned{false};
+
+// The inline hooks the inner plugin has installed and not removed. They are removed before a swap.
+std::mutex g_inline_hooks_mutex;
+std::vector<int> g_inline_hooks;
+// After removing the hooks, a thread that was inside a detour gets this long to leave the
+// inner DLL before it is freed. A detour only wraps one call of the hooked function.
+constexpr DWORD kDetourDrainMs = 100;
 
 void pin(const char* reason) {
     if (!g_pinned.exchange(true)) {
@@ -48,8 +59,16 @@ bool remove_callback(void* cb) {
 
 int register_inline_hook(void* target, void* dst, void** original) {
     const int id = g_real_functions->register_inline_hook(target, dst, original);
-    if (id >= 0) pin("register_inline_hook");
+    if (id < 0) return id;
+    std::lock_guard lock(g_inline_hooks_mutex);
+    g_inline_hooks.push_back(id);
     return id;
+}
+
+void unregister_inline_hook(int id) {
+    g_real_functions->unregister_inline_hook(id);
+    std::lock_guard lock(g_inline_hooks_mutex);
+    std::erase(g_inline_hooks, id);
 }
 
 // UEVR_UFunctionFunctions
@@ -87,6 +106,7 @@ void ApiProxy::initialize(const UEVR_PluginInitializeParam* real) {
     m_functions = *real->functions;
     m_functions.remove_callback = &remove_callback;
     m_functions.register_inline_hook = &register_inline_hook;
+    m_functions.unregister_inline_hook = &unregister_inline_hook;
 
     m_ufunction = *real->sdk->ufunction;
     m_ufunction.hook_ptr = &hook_ptr;
@@ -99,6 +119,20 @@ void ApiProxy::initialize(const UEVR_PluginInitializeParam* real) {
     m_param.functions = &m_functions;
     m_param.callbacks = &m_callbacks;
     m_param.sdk = &m_sdk;
+}
+
+void remove_inline_hooks() {
+    std::vector<int> ids;
+    {
+        std::lock_guard lock(g_inline_hooks_mutex);
+        ids.swap(g_inline_hooks);
+    }
+    if (ids.empty()) return;
+    for (const int id : ids) {
+        g_real_functions->unregister_inline_hook(id);
+    }
+    API::get()->log_warn("[api_proxy][remove_inline_hooks] removed %d inline hook(s) of the inner plugin", static_cast<int>(ids.size()));
+    Sleep(kDetourDrainMs);
 }
 
 bool is_pinned() {
