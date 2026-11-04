@@ -38,7 +38,7 @@ Path to the config file. Defaults to assetgen.config.json next to this script.
 [CmdletBinding()]
 param(
     [switch]$RebuildGen,
-    [ValidateSet("Menu", "HudIcon", "ButtonAtlas", "CyberHud", "WorldUi")]
+    [ValidateSet("Menu", "HudIcon", "ButtonAtlas", "CyberHud", "WorldUi", "WristVitals")]
     [string[]]$Only,
     [switch]$Overwrite,
     [string]$ModRoot = "/Game/Mods/UI/Options",

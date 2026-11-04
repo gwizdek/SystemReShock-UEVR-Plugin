@@ -10,6 +10,7 @@
 #include "MenuGen/MenuGen.h"
 #include "Modules/ModuleManager.h"
 #include "WorldUiGen/WorldUiGen.h"
+#include "WristVitalsGen/WristVitalsGen.h"
 
 namespace
 {
@@ -28,6 +29,7 @@ TArray<FAssetGenerator> Generators(const FString& ModRoot)
         { TEXT("ButtonAtlas"), &ButtonAtlasGen::Generate },
         { TEXT("CyberHud"), &CyberHudGen::Generate },
         { TEXT("WorldUi"), &WorldUiGen::Generate },
+        { TEXT("WristVitals"), &WristVitalsGen::Generate },
     };
 }
 

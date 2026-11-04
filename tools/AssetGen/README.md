@@ -47,6 +47,7 @@ under `Resources/` for its PNGs and the scripts that make them:
 | `ButtonAtlas` | `ButtonAtlasGen/` | `Resources/ButtonAtlas/` | The VR controller button atlas | `documentation/menu-icons.md` |
 | `CyberHud` | `CyberHudGen/` | `Resources/CyberHud/` | The cyberspace HUD materials and textures | `documentation/hud-materials-in-vr.md` |
 | `WorldUi` | `WorldUiGen/` | none | The post-process material that draws up to 12 widget components after DLSS | `documentation/world-ui-panels.md` |
+| `WristVitals` | `WristVitalsGen/` | `Resources/WristVitals/` | The health and energy ring flipbooks for the wrist device and their material in three blend modes; the plugin uses the translucent one | `Resources/WristVitals/README.md` |
 
 `AssetGen/` holds the commandlet and what the generators share: the asset and material helpers
 and the dummy of the game's tint collection, which is made before any generator runs.
@@ -71,5 +72,6 @@ repository root, which must exist first:
 | `Resources/HudIcon/T_MediaIcon_UnreadMessages_VR.png` | `Resources/HudIcon/make_media_icon.ps1` |
 | `Resources/ButtonAtlas/T_VRButtonLayout.png` (and `_preview.png`) | `Resources/ButtonAtlas/draw_vr_button_icons.py` |
 
-`Resources/MenuGen/T_OptionsIcons_VR.png` and the two hand-edited cells
-`Resources/ButtonAtlas/T_VRButtonLayout_Hand*.png` hold no game pixels and stay in git.
+`Resources/MenuGen/T_OptionsIcons_VR.png`, the two hand-edited cells
+`Resources/ButtonAtlas/T_VRButtonLayout_Hand*.png` and the ring flipbooks in `Resources/WristVitals/`
+hold no game pixels and stay in git.
