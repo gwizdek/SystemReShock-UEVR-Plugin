@@ -76,7 +76,8 @@ int32 UModAssetGenCommandlet::Main(const FString& Params)
     FString ModRoot = TEXT("/Game/Mods/UI/Options");
     FParse::Value(*Params, TEXT("ModRoot="), ModRoot);
     FString OnlyList;
-    FParse::Value(*Params, TEXT("Only="), OnlyList);
+    // FParse::Value stops at a comma unless told not to, which kept only the first name.
+    FParse::Value(*Params, TEXT("Only="), OnlyList, false);
     TArray<FString> Only;
     OnlyList.ParseIntoArray(Only, TEXT(","));
     FAssetGenContext Context;
