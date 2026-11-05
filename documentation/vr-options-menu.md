@@ -18,7 +18,8 @@ Done:
   (`D:\Unreal Engine\Projects\SystemReShock-UE4-Project`, its own git lfs repository, branch `vr-menu`).
 - The plugin trigger (`SystemShockVR\vr_options_menu.cpp`) creates the page and installs it.
 
-- The toggle row `_OPTION_VR_Toggle`, the slider row `_OPTION_VR_Slider` and their dummies.
+- The toggle row `_OPTION_VR_Toggle`, the slider row `_OPTION_VR_Slider`, the choice row
+  `_OPTION_VR_MultiSelector` and their dummies.
 
 - The page content: three groups with the game's group header, "General" (Player Height, Auto
   Aim Down Sights), "Movement" (VR Look Sensitivity, Snap Turn, Angle, Deadzone) and "Cyberspace"
@@ -228,6 +229,7 @@ pointers. Every function is created as a normal Blueprint function, which is ove
 | `.../OptionsCategories/WIDGET_Settings_BinaryToggle` | OPTION_Base | `SetCheckboxValue(Value)`, `GetCheckboxValue() -> Result` (pure), `ToggleCheckbox()`. |
 | `.../OptionsCategories/WIDGET_Settings_Slider` | OPTION_Base | the six instance variables `SliderDiscreteValues` (Int), `SliderInitialValue`, `SliderValueMin`, `SliderValueMax` (Float), `SliderPostfix` (Text), `SliderFractionalDigits` (Int); `GetScaledCurrentSliderValue() -> Result` (pure, the slider position mapped into min..max); `GetSlider() -> Result` (pure, the `WIDGET_Slider` control). |
 | `.../OptionsCategories/WIDGET_Slider` | UserWidget | `SetSliderRealValue(RealValue)`, `GetRealValue() -> RealValue` (pure). |
+| `.../OptionsCategories/WIDGET_Settings_MultiSelector` | OPTION_Base | vars `MultiSelectorElements` (array of Text), `SelectedIndex` (Int); functions `PopulateUniqueSettings()`, `SetSelectedMultiSelectorPip(NewSelectedPipIndex)`. |
 | `MainMenu/OptionsScreen/WIDGET_OptionCategoryMenuListItem` | WIDGET_MenuListItemBase | vars `ENUM_OptionCategories` (byte of the dummy enum), `IsExpanded`, `OptionCategoryIcon` (array of `Material`); dispatcher `OnCategoryButtonClicked(ItemIndex)`; functions `SetExpandedState(NewExpandedState)`, `SetCategorySelected(NewSelectedState)`. |
 | `MainMenu/OptionsScreen/WIDGET_OptionsCategoryMenuList` | WIDGET_MenuListBase | var `VBOX_OptionCategoryWidgetList` (VerticalBox); function `SetSelectedItem(ItemIndex) -> CategoryText`. |
 | `MainMenu/OptionsScreen/WIDGET_OptionsScreen` | WIDGET_MenuBase | vars `WIDGET_OptionsCategoryMenuList`, `WIDGET_OptionsMenu_Gameplay` (typed `UserWidget`; only used to reach `GridPanel_221` through `GetParent` twice), `WIDGET_ButtonLegend_ApplyButton`, `WIDGET_ButtonLegend_ResetToDefaults`, `ANIM_OpenOptionsSubscreen`, `ANIM_ShowResetApplyButtons` (WidgetAnimation); function `TryUpdateCategoryList()`. |
@@ -269,6 +271,7 @@ The content is one table in the generator (`ListEntries` in `MenuGenModWidgets.c
 | `WIDGET_ListCategoryHeader_General` | header | General | | | | |
 | `OPTION_VR_PlayerHeight` | slider | Player Height | `player_height` | 165 to 185 cm, 1 | 175 | ini `[general]` |
 | `OPTION_VR_AutoAimDownSights` | toggle | Auto Aim Down Sights | `auto_ads` | | on | ini `[general]` |
+| `OPTION_VR_VitalBarsStyle` | choice | Vital Bars Style | `vital_bars_style` | WORM, RADIAL | WORM (0) | ini `[general]` |
 | `WIDGET_ListCategoryHeader_Movement` | header | Movement | | | | |
 | `OPTION_VR_LookSensitivity` | slider | VR Look Sensitivity | `vr_look_sensitivity` | 1 to 10, 1 | 5 | ini `[movement]` |
 | `OPTION_VR_SnapTurn` | toggle | Snap Turn | `VR_SnapTurn` | | off | UEVR |
@@ -297,6 +300,24 @@ the slider), all editable per instance. Overrides, mirroring the game's rows:
 | `ApplyDirtyValue` | parent call only | parent call only |
 | `AcceptCurrentValue` | `SavedValue = GetCheckboxValue()` | `SavedValue = GetCurrentValue()`, then `UpdateVisuals()` |
 | `SelectDefaultValue` | `SetCheckboxValue(DefaultValue)` | same as `UpdateVisuals` with `DefaultValue` |
+
+**`_OPTION_VR_MultiSelector`**, child of `WIDGET_Settings_MultiSelector`, the game's row with
+named choices and arrows, such as Hotbar Style. Its values are the index of a choice: instance
+variables `SettingName` (Name), `SavedValue` and `DefaultValue` (Int), and `Choices` (array of
+Text). The game's `InitializeMenuListItem` clears `MultiSelectorElements`, calls
+`PopulateUniqueSettings`, makes one pip per element and then calls the parent, which calls
+`UpdateVisuals`. The row's overrides:
+
+| Function | Choice row |
+|---|---|
+| `PopulateUniqueSettings` | `MultiSelectorElements = Choices` |
+| `UpdateVisuals` | `SetSelectedMultiSelectorPip(SavedValue)` |
+| `SelectDefaultValue` | `SetSelectedMultiSelectorPip(DefaultValue)` |
+| `IsDirty` | `SelectedIndex != SavedValue` |
+| `IsDefault` | `SelectedIndex == DefaultValue` |
+| `AcceptCurrentValue` | `SavedValue = SelectedIndex` |
+
+The code is in `MenuGenSelectorRow.cpp`. The choice texts are upper case, like the game's.
 
 Every override starts with a call to the parent implementation, as the game's rows do. Two facts
 about the game's slider control shape the slider row:
@@ -445,6 +466,7 @@ binding lists (`s_sliders`, `s_toggles`) hold one line per row:
   [general]
   auto_ads = 1
   player_height = 175
+  vital_bars_style = 0
   menu_recenter_angle = 25
   menu_recenter_delay = 2.5
   menu_recenter_duration = 0.1
@@ -488,8 +510,12 @@ The sync runs from `VROptionsMenu`:
 - The plugin reads the ini values it acts on through `VRSettings`: `look_sensitivity()` for the
   right thumbstick turn speed (clamped to 1..10), `player_height()`, `auto_ads()`, and
   `pitch_snap_turn()`, `pitch_deadzone()`, `pitch_snap_duration()` and `crosshair_scale()`
-  for cyberspace. The cyberspace values are read when they are used, so Apply needs no extra
-  step for them.
+  for cyberspace, and `vital_bars_style()` (0 Worm, 1 Radial) for the wrist rings
+  (`VRWristVitals`). These values are read when they are used, so Apply needs no extra step
+  for them.
+- A choice row's index goes through the store as a number. A page whose list has no such row,
+  because the game started with an older pak and keeps the page classes until it restarts,
+  skips that binding and logs it once.
 - The `menu_recenter_angle`, `menu_recenter_delay` and `menu_recenter_duration` keys in
   `[general]` have no row on the page. They are set in the file only. When `VRSettings` reads
   the file, it adds each one that is missing with its default and writes the file at once

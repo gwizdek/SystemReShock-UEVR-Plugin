@@ -13,6 +13,7 @@
 #include "MenuGenBlueprint.h"
 #include "MenuGenGraph.h"
 #include "MenuGenPageLogic.h"
+#include "MenuGenSelectorRow.h"
 #include "MenuGenStore.h"
 #include "MenuGenTypes.h"
 #include "WidgetBlueprint.h"
@@ -243,7 +244,7 @@ struct FSliderSpec
     const TCHAR* Postfix;
 };
 
-enum class EListEntry { Header, Toggle, Slider };
+enum class EListEntry { Header, Toggle, Slider, Selector };
 
 struct FListEntry
 {
@@ -292,6 +293,11 @@ FListEntry Slider(const TCHAR* Name, const FSliderSpec& Spec)
     return { EListEntry::Slider, Name, [Spec](UUserWidget* W) { FillSlider(W, Spec); } };
 }
 
+FListEntry Selector(const TCHAR* Name, const MenuGenSelectorRow::FSpec& Spec)
+{
+    return { EListEntry::Selector, Name, [Spec](UUserWidget* W) { MenuGenSelectorRow::Fill(W, Spec); } };
+}
+
 // The page's content, top to bottom. A row's SettingName is its key in the plugin's ini, or
 // for the snap turn rows the UEVR setting it mirrors. The list scrolls when the rows do not fit. The plugin decides where each row is
 // stored (see "Settings sync" in documentation/vr-options-menu.md).
@@ -305,6 +311,9 @@ TArray<FListEntry> ListEntries()
         Toggle(TEXT("OPTION_VR_AutoAimDownSights"), { TEXT("Auto Aim Down Sights"),
             TEXT("Automatically decreases movement speed and reduces bullet spread."),
             TEXT("auto_ads"), true }),
+        Selector(TEXT("OPTION_VR_VitalBarsStyle"), { TEXT("Vital Bars Style"),
+            TEXT("How the health and energy bars on the wrist device look. Worm: chevrons in two square rings. Radial: pieces of two octagon rings."),
+            TEXT("vital_bars_style"), { TEXT("WORM"), TEXT("RADIAL") }, 0 }),
         Header(TEXT("WIDGET_ListCategoryHeader_Movement"), TEXT("Movement")),
         Slider(TEXT("OPTION_VR_LookSensitivity"), { TEXT("VR Look Sensitivity"),
             TEXT("How fast the view turns with the right thumbstick. 1 is the slowest, 10 the fastest."),
@@ -340,6 +349,7 @@ UClass* EntryClass(const FMenuGenStore& Store, EListEntry Kind)
     {
     case EListEntry::Header: return Store.Find(TEXT("CategoryHeader"));
     case EListEntry::Toggle: return Store.Find(MenuGenPaths::VRToggle);
+    case EListEntry::Selector: return Store.Find(MenuGenPaths::VRMultiSelector);
     default: return Store.Find(MenuGenPaths::VRSlider);
     }
 }
@@ -439,6 +449,10 @@ bool MenuGenModWidgets::Generate(FMenuGenStore& Store, const FMenuGenOptions& Op
     const bool bSlider = ModWidget(Store, Options, MenuGenPaths::VRSlider, Store.Find(TEXT("Slider")), SliderRowMembers,
         [&](FMenuGenBlueprint& BP) { return SliderRowLogic(BP, SliderWidget); });
     if (!bSlider) return false;
+
+    const bool bSelector = ModWidget(Store, Options, MenuGenPaths::VRMultiSelector, Store.Find(TEXT("MultiSelector")),
+        MenuGenSelectorRow::Members, MenuGenSelectorRow::Logic);
+    if (!bSelector) return false;
 
     const bool bList = ModWidget(Store, Options, MenuGenPaths::VRList, Store.Find(TEXT("ListBase")),
         [&](FMenuGenBlueprint& BP) { return ListMembers(BP, Store); },

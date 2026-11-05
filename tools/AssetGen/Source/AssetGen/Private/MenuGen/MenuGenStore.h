@@ -23,6 +23,7 @@ constexpr const TCHAR* OptionBase = TEXT("/Game/Blueprints/UI/MainMenu/OptionsSc
 constexpr const TCHAR* Toggle = TEXT("/Game/Blueprints/UI/MainMenu/OptionsScreen/OptionsCategories/WIDGET_Settings_BinaryToggle");
 constexpr const TCHAR* Slider = TEXT("/Game/Blueprints/UI/MainMenu/OptionsScreen/OptionsCategories/WIDGET_Settings_Slider");
 constexpr const TCHAR* SliderWidget = TEXT("/Game/Blueprints/UI/MainMenu/OptionsScreen/OptionsCategories/WIDGET_Slider");
+constexpr const TCHAR* MultiSelector = TEXT("/Game/Blueprints/UI/MainMenu/OptionsScreen/OptionsCategories/WIDGET_Settings_MultiSelector");
 constexpr const TCHAR* Item = TEXT("/Game/Blueprints/UI/MainMenu/OptionsScreen/WIDGET_OptionCategoryMenuListItem");
 constexpr const TCHAR* CategoryList = TEXT("/Game/Blueprints/UI/MainMenu/OptionsScreen/WIDGET_OptionsCategoryMenuList");
 constexpr const TCHAR* Screen = TEXT("/Game/Blueprints/UI/MainMenu/OptionsScreen/WIDGET_OptionsScreen");
@@ -38,6 +39,7 @@ constexpr const TCHAR* IconSource = TEXT("Resources/MenuGen/T_OptionsIcons_VR.pn
 
 constexpr const TCHAR* VRToggle = TEXT("_OPTION_VR_Toggle");
 constexpr const TCHAR* VRSlider = TEXT("_OPTION_VR_Slider");
+constexpr const TCHAR* VRMultiSelector = TEXT("_OPTION_VR_MultiSelector");
 constexpr const TCHAR* VRList = TEXT("_WIDGET_OptionsMenu_VRList");
 constexpr const TCHAR* VRPage = TEXT("_WIDGET_OptionsMenu_VR");
 } // namespace MenuGenPaths

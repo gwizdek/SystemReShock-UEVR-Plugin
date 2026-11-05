@@ -174,6 +174,21 @@ bool MakeSlider(FMenuGenStore& Store, const FMenuGenOptions& Options)
     });
 }
 
+// The row with named choices, such as the game's Hotbar Style. Its InitializeMenuListItem
+// clears MultiSelectorElements, calls PopulateUniqueSettings to fill it, makes one pip per
+// element and then calls the parent, which calls UpdateVisuals. SelectedIndex is the choice
+// shown; SetSelectedMultiSelectorPip sets it and updates the pips and the label.
+bool MakeMultiSelector(FMenuGenStore& Store, const FMenuGenOptions& Options)
+{
+    return Dummy(Store, Options, TEXT("MultiSelector"), MenuGenPaths::MultiSelector, Store.Find(TEXT("OptionBase")), [](FMenuGenBlueprint& BP)
+    {
+        BP.AddVariable(TEXT("MultiSelectorElements"), Array(Text()));
+        BP.AddVariable(TEXT("SelectedIndex"), Int());
+        BP.AddFunction(TEXT("PopulateUniqueSettings"), {}, {}, false);
+        BP.AddFunction(TEXT("SetSelectedMultiSelectorPip"), { P(TEXT("NewSelectedPipIndex"), Int()) }, {}, false);
+    });
+}
+
 bool MakeItem(FMenuGenStore& Store, const FMenuGenOptions& Options)
 {
     UEnum* Categories = Store.Categories;
@@ -244,6 +259,7 @@ bool MenuGenDummies::Generate(FMenuGenStore& Store, const FMenuGenOptions& Optio
         && MakeToggle(Store, Options)
         && MakeSliderWidget(Store, Options)
         && MakeSlider(Store, Options)
+        && MakeMultiSelector(Store, Options)
         && MakeItem(Store, Options)
         && MakeCategoryList(Store, Options)
         && MakeCategoryHeader(Store, Options)
