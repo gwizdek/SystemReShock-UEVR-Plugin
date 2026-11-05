@@ -35,4 +35,5 @@ public:
     static float pitch_deadzone();      // [cyberspace] 0..1, default 0.75
     static float pitch_snap_duration(); // [cyberspace] 0..1 seconds, default 0.7
     static int crosshair_scale();       // [cyberspace] 50..150 percent, default 100
+    static int vital_bars_style();      // [general] 0 Worm, 1 Radial, default 0
 };

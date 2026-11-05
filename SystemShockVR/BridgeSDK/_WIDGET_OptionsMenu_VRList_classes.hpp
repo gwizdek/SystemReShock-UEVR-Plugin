@@ -11,6 +11,7 @@
 
 namespace SDK
 {
+class U_OPTION_VR_MultiSelector_C;
 class U_OPTION_VR_Slider_C;
 class U_OPTION_VR_Toggle_C;
 class UScrollBox;
@@ -52,6 +53,8 @@ public:
 	class U_OPTION_VR_Slider_C*& OPTION_VR_SnapTurnAngle() { return BridgeProp_OPTION_VR_SnapTurnAngle().ref<class U_OPTION_VR_Slider_C*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_OPTION_VR_SnapTurnDeadzone() { static bridge::Prop Ref{ L"OPTION_VR_SnapTurnDeadzone" }; return Ref; }
 	class U_OPTION_VR_Slider_C*& OPTION_VR_SnapTurnDeadzone() { return BridgeProp_OPTION_VR_SnapTurnDeadzone().ref<class U_OPTION_VR_Slider_C*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_OPTION_VR_VitalBarsStyle() { static bridge::Prop Ref{ L"OPTION_VR_VitalBarsStyle" }; return Ref; }
+	class U_OPTION_VR_MultiSelector_C*& OPTION_VR_VitalBarsStyle() { return BridgeProp_OPTION_VR_VitalBarsStyle().ref<class U_OPTION_VR_MultiSelector_C*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_SCROLLBOX_OptionsMenuList() { static bridge::Prop Ref{ L"SCROLLBOX_OptionsMenuList" }; return Ref; }
 	class UScrollBox*& SCROLLBOX_OptionsMenuList() { return BridgeProp_SCROLLBOX_OptionsMenuList().ref<class UScrollBox*>(this, BridgeClass()); }
 
@@ -93,6 +96,7 @@ public:
 			&BridgeProp_OPTION_VR_SnapTurn(),
 			&BridgeProp_OPTION_VR_SnapTurnAngle(),
 			&BridgeProp_OPTION_VR_SnapTurnDeadzone(),
+			&BridgeProp_OPTION_VR_VitalBarsStyle(),
 			&BridgeProp_SCROLLBOX_OptionsMenuList(),
 		});
 		Ok &= bridge::warm(Cls, {

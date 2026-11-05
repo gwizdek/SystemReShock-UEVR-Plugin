@@ -9,6 +9,7 @@
 #include "SDK/WIDGET_MenuListBase_classes.hpp"
 #include "SDK/WIDGET_Slider_classes.hpp"
 #include "BridgeSDK/_WIDGET_OptionsMenu_VRList_classes.hpp"
+#include "BridgeSDK/_OPTION_VR_MultiSelector_classes.hpp"
 #include "BridgeSDK/_OPTION_VR_Slider_classes.hpp"
 #include "BridgeSDK/_OPTION_VR_Toggle_classes.hpp"
 
@@ -23,16 +24,20 @@ namespace {
 using List = U_WIDGET_OptionsMenu_VRList_C;
 
 // One row of the page, the store that holds its value, and the SavedValue seen last.
+// missing is set when the page has no such row: a page that a game started with an older pak
+// keeps its classes until the game restarts.
 template <class Row, class Value>
 struct RowBinding
 {
     Row*& (List::*row)();
     SettingStore* store;
     Value last;
+    bool missing = false;
 };
 
 using SliderBinding = RowBinding<U_OPTION_VR_Slider_C, float>;
 using ToggleBinding = RowBinding<U_OPTION_VR_Toggle_C, bool>;
+using SelectorBinding = RowBinding<U_OPTION_VR_MultiSelector_C, int32>;
 
 IniSectionStore s_general{ VRSettings::kGeneral };
 IniSectionStore s_movement{ VRSettings::kMovement };
@@ -58,16 +63,43 @@ ToggleBinding s_toggles[] = {
     { &List::OPTION_VR_CyberPitchSnapTurn, &s_cyberspace, false },
 };
 
+// The value is the index of the choice.
+SelectorBinding s_selectors[] = {
+    { &List::OPTION_VR_VitalBarsStyle, &s_general, 0 },
+};
+
 template <class Fn>
 void for_each_binding(Fn fn) {
     for (SliderBinding& binding : s_sliders) fn(binding);
     for (ToggleBinding& binding : s_toggles) fn(binding);
+    for (SelectorBinding& binding : s_selectors) fn(binding);
+}
+
+// The row, or null when the page has none. The bridge throws for a missing property; the
+// binding then stays skipped, so the error is logged once.
+template <class Row, class Value>
+Row* row_of(List* list, RowBinding<Row, Value>& binding) {
+    if (binding.missing) return nullptr;
+    try {
+        return (list->*binding.row)();
+    }
+    catch (...) {
+        binding.missing = true;
+        API::get()->log_warn("[vr_options_sync][row_of] The page has no such row; restart the game to get the new options page");
+        return nullptr;
+    }
 }
 
 std::optional<float> read(const SettingStore& store, const std::string& key, float) { return store.get_float(key); }
 std::optional<bool> read(const SettingStore& store, const std::string& key, bool) { return store.get_bool(key); }
+std::optional<int32> read(const SettingStore& store, const std::string& key, int32) {
+    const auto value = store.get_float(key);
+    if (!value) return std::nullopt;
+    return static_cast<int32>(std::lround(*value));
+}
 void write(SettingStore& store, const std::string& key, float value) { store.set_float(key, value); }
 void write(SettingStore& store, const std::string& key, bool value) { store.set_bool(key, value); }
+void write(SettingStore& store, const std::string& key, int32 value) { store.set_float(key, static_cast<float>(value)); }
 
 // A value from outside the page, such as UEVR's deadzone 0.203, is put on the row's steps and
 // range. Otherwise the row would count as changed as soon as the page opens, because the row
@@ -80,12 +112,16 @@ float fit(U_OPTION_VR_Slider_C* row, float value) {
 
 bool fit(U_OPTION_VR_Toggle_C*, bool value) { return value; }
 
+int32 fit(U_OPTION_VR_MultiSelector_C* row, int32 value) {
+    return std::clamp(value, 0, std::max(row->Choices().Num() - 1, 0));
+}
+
 // A slider value closer to its step than this part of a step counts as on the step.
 constexpr float kSnapTolerance = 0.01f;
 
 template <class Binding>
 void push_row(List* list, Binding& binding) {
-    auto* row = (list->*binding.row)();
+    auto* row = row_of(list, binding);
     if (row == nullptr) return;
     const auto stored = read(*binding.store, row->SettingName().ToString(), binding.last);
     if (stored) row->SavedValue() = fit(row, *stored);
@@ -95,14 +131,14 @@ void push_row(List* list, Binding& binding) {
 
 template <class Binding>
 void adopt_row(List* list, Binding& binding) {
-    auto* row = (list->*binding.row)();
+    auto* row = row_of(list, binding);
     if (row != nullptr) binding.last = row->SavedValue();
 }
 
 // True when SavedValue changed since the last call. The new value is then in the store's memory.
 template <class Binding>
 bool pull_row(List* list, Binding& binding) {
-    auto* row = (list->*binding.row)();
+    auto* row = row_of(list, binding);
     if (row == nullptr) return false;
     const auto value = row->SavedValue();
     if (value == binding.last) return false;

@@ -203,3 +203,8 @@ int VRSettings::crosshair_scale()
 {
     return std::clamp(static_cast<int>(std::lround(get_float(kCyberspace, "crosshair_scale", 100.f))), 50, 150);
 }
+
+int VRSettings::vital_bars_style()
+{
+    return std::clamp(static_cast<int>(std::lround(get_float(kGeneral, "vital_bars_style", 0.f))), 0, 1);
+}

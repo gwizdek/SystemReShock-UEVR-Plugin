@@ -10,6 +10,7 @@
 
 #include "vr_wrist_vitals.hpp"
 #include "plugin_utils.hpp"
+#include "vr_settings.hpp"
 
 using namespace uevr;
 using namespace SDK;
@@ -38,6 +39,14 @@ constexpr const wchar_t* kLogoPath = L"/Game/Art/Flipbooks/Textures/FB_TriopLogo
 // The game never takes it off again, so the time ends it.
 constexpr const wchar_t* kMessagePath = L"/Game/Art/Interactables/Pickups/Hardware/DataReader/Textures/Texture_DataReader_IncomingMessage.Texture_DataReader_IncomingMessage";
 constexpr float kMessageSeconds = 6.f;
+// The flipbooks of each Vital Bars Style, by the setting's index: Worm (the material's own) and
+// Radial. Both have the same frame layout, so only the two atlas textures change.
+constexpr const wchar_t* kStyleAtlases[][2] = {
+    { L"/Game/Mods/UI/WristVitals/T_WristVitalsHealth.T_WristVitalsHealth",
+      L"/Game/Mods/UI/WristVitals/T_WristVitalsEnergy.T_WristVitalsEnergy" },
+    { L"/Game/Mods/UI/WristVitals/T_WristVitalsRadialHealth.T_WristVitalsRadialHealth",
+      L"/Game/Mods/UI/WristVitals/T_WristVitalsRadialEnergy.T_WristVitalsRadialEnergy" },
+};
 // The pawn's attributes the rings show, as the game's HUD reads them.
 constexpr const wchar_t* kHealthPath = L"/Game/Blueprints/Attributes/ATTRIB_Health.ATTRIB_Health";
 constexpr const wchar_t* kEnergyPath = L"/Game/Blueprints/Attributes/ATTRIB_Energy.ATTRIB_Energy";
@@ -51,6 +60,8 @@ int g_energy_frame = -1;
 UTexture* g_blank = nullptr;
 UTexture* g_logo = nullptr;
 UTexture* g_message = nullptr;
+// The style the material shows; -1 until the first tick sets it.
+int g_style = -1;
 UAttributeDef* g_health = nullptr;
 UAttributeDef* g_energy = nullptr;
 // Set when making the plane failed; the next level change tries again.
@@ -155,6 +166,7 @@ bool create_screen(APAWN_Hacker_Implant_C* pawn, UStaticMeshComponent* reader) {
     g_health_frame = -1;
     g_energy_frame = -1;
     g_centre = {};
+    g_style = -1;
     API::get()->log_warn("[vr_wrist_vitals][create_screen] Rings placed on the wrist device");
     return true;
 }
@@ -249,6 +261,23 @@ float ratio_of(APAWN_Hacker_Implant_C* pawn, UAttributeDef* attribute) {
     return max > 0.f ? instance->GetValue() / max : 0.f;
 }
 
+// Puts the flipbooks of the chosen Vital Bars Style on the material. Runs every tick, so Apply on
+// the options page shows at once; the material only changes when the style does.
+void apply_style() {
+    const int style = VRSettings::vital_bars_style();
+    if (style == g_style) return;
+    g_style = style;
+    auto* health = static_cast<UTexture*>(PluginUtils::load_object(kStyleAtlases[style][0]));
+    auto* energy = static_cast<UTexture*>(PluginUtils::load_object(kStyleAtlases[style][1]));
+    if (health == nullptr || energy == nullptr) {
+        API::get()->log_error("[vr_wrist_vitals][apply_style] Flipbooks of style %d not found", style);
+        return;
+    }
+    g_material->SetTextureParameterValue(name_of(L"HealthAtlas"), health);
+    g_material->SetTextureParameterValue(name_of(L"EnergyAtlas"), energy);
+    API::get()->log_warn("[vr_wrist_vitals][apply_style] Vital bars style %d", style);
+}
+
 void set_frame(const wchar_t* parameter, float ratio, int& shown) {
     if (ratio < 0.f) return;
     const int frame = frame_of(ratio);
@@ -271,6 +300,7 @@ void VRWristVitals::update(APAWN_Hacker_Implant_C* pawn) {
             if (g_failed) return;
         }
         move_reader_screen_to_centre(pawn, reader);
+        apply_style();
         // Every tick, so a new plane shows the pawn's values at once; the material only changes
         // when a frame does.
         set_frame(L"HealthFrame", ratio_of(pawn, g_health), g_health_frame);
@@ -287,6 +317,7 @@ void VRWristVitals::reset() {
     g_blank = nullptr;
     g_logo = nullptr;
     g_message = nullptr;
+    g_style = -1;
     g_game_flipbook = nullptr;
     g_centre = {};
     g_health = nullptr;

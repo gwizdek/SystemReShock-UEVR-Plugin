@@ -9,6 +9,9 @@
 // The game's own screen content, the TriOp logo or the incoming-message animation, moves into the
 // inner ring; the reader's screen under the plane stays black.
 //
+// The Vital Bars Style setting on the VR options page picks the flipbooks: Worm (chevrons) or
+// Radial (octagon pieces).
+//
 // The values are the pawn's health and energy attributes, read from its COMP_AttribManager the way
 // the game's HUD reads them. Frame k of a ring has 24 - k lit segments; see
 // tools/AssetGen/Resources/WristVitals/README.md.
