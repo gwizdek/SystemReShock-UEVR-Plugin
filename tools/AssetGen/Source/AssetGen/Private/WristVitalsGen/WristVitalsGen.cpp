@@ -17,9 +17,15 @@ namespace WristVitalsGenPaths
 constexpr const TCHAR* HealthTexture = TEXT("/Game/Mods/UI/WristVitals/T_WristVitalsHealth");
 constexpr const TCHAR* EnergyTexture = TEXT("/Game/Mods/UI/WristVitals/T_WristVitalsEnergy");
 constexpr const TCHAR* Material = TEXT("/Game/Mods/UI/WristVitals/MAT_WristVitals");
-// Rendered from wrist_vitals.svg by render_wrist_vitals.py, next to them.
+// The Radial style's flipbooks. The material shows the Worm style's; the plugin swaps in these
+// when the player picks Radial.
+constexpr const TCHAR* RadialHealthTexture = TEXT("/Game/Mods/UI/WristVitals/T_WristVitalsRadialHealth");
+constexpr const TCHAR* RadialEnergyTexture = TEXT("/Game/Mods/UI/WristVitals/T_WristVitalsRadialEnergy");
+// Rendered from wrist_vitals.svg and wrist_vitals_radial.svg by render_wrist_vitals.py, next to them.
 constexpr const TCHAR* HealthSource = TEXT("Resources/WristVitals/T_WristVitalsHealth.png");
 constexpr const TCHAR* EnergySource = TEXT("Resources/WristVitals/T_WristVitalsEnergy.png");
+constexpr const TCHAR* RadialHealthSource = TEXT("Resources/WristVitals/T_WristVitalsRadialHealth.png");
+constexpr const TCHAR* RadialEnergySource = TEXT("Resources/WristVitals/T_WristVitalsRadialEnergy.png");
 // Only the default of the centre flipbook; the plugin sets the game's own.
 constexpr const TCHAR* BlackTexture = TEXT("/Engine/EngineResources/Black.Black");
 } // namespace WristVitalsGenPaths
@@ -168,5 +174,8 @@ bool WristVitalsGen::Generate(const FAssetGenContext& Context)
 {
     UTexture2D* HealthTexture = WristVitalsTexture(Context, WristVitalsGenPaths::HealthTexture, WristVitalsGenPaths::HealthSource);
     UTexture2D* EnergyTexture = WristVitalsTexture(Context, WristVitalsGenPaths::EnergyTexture, WristVitalsGenPaths::EnergySource);
-    return HealthTexture != nullptr && EnergyTexture != nullptr && WristVitalsMaterial(Context, HealthTexture, EnergyTexture) != nullptr;
+    if (HealthTexture == nullptr || EnergyTexture == nullptr) return false;
+    if (WristVitalsMaterial(Context, HealthTexture, EnergyTexture) == nullptr) return false;
+    return WristVitalsTexture(Context, WristVitalsGenPaths::RadialHealthTexture, WristVitalsGenPaths::RadialHealthSource) != nullptr
+        && WristVitalsTexture(Context, WristVitalsGenPaths::RadialEnergyTexture, WristVitalsGenPaths::RadialEnergySource) != nullptr;
 }

@@ -1,9 +1,12 @@
-"""Renders the wrist vitals SVG (wrist_vitals.svg, or a Figma export of it) into the flipbooks
-T_WristVitalsHealth.png and T_WristVitalsEnergy.png.
+"""Renders a wrist vitals SVG (wrist_vitals.svg, or a Figma export of it) into two flipbooks and
+a preview.
 
 Usage: render_wrist_vitals.py [svg] [out_dir]
 
-Both default to this script's folder and wrist_vitals.svg in it.
+Both default to this script's folder and wrist_vitals.svg in it. The output names follow the
+SVG's name: wrist_vitals.svg gives T_WristVitalsHealth.png, T_WristVitalsEnergy.png and
+wrist_vitals_preview.png; wrist_vitals_radial.svg gives T_WristVitalsRadialHealth.png,
+T_WristVitalsRadialEnergy.png and wrist_vitals_radial_preview.png.
 
 The SVG must be 256 x 256 and hold, per ring (health, energy), shapes or groups with the ids
 <ring>-seg00 .. <ring>-seg23 and <ring>-icon. Figma writes layer names as ids when "Include id
@@ -105,7 +108,7 @@ def render_frame(masks, table, frame):
     return np.clip(rgb, 0, 1), np.clip(alpha, 0, 1)
 
 
-def build_atlas(ring, masks, table, out_dir):
+def build_atlas(ring, masks, table, out_dir, set_name):
     atlas = np.zeros((FRAME * GRID, FRAME * GRID, 4))
     frames = []
     for frame in range(SEGMENTS + 1):
@@ -114,11 +117,11 @@ def build_atlas(ring, masks, table, out_dir):
         atlas[r * FRAME:(r + 1) * FRAME, c * FRAME:(c + 1) * FRAME] = np.dstack([rgb, a])
         frames.append((rgb, a))
     bgra = (atlas[..., [2, 1, 0, 3]] * 255 + 0.5).astype(np.uint8)
-    cv2.imwrite(os.path.join(out_dir, f'T_WristVitals{ring.capitalize()}.png'), bgra)
+    cv2.imwrite(os.path.join(out_dir, f'T_{set_name}{ring.capitalize()}.png'), bgra)
     return frames
 
 
-def write_preview(frames, out_dir):
+def write_preview(frames, path):
     def tile(hf, ef):
         e_rgb, _ = frames['energy'][ef]
         h_rgb, h_a = frames['health'][hf]
@@ -126,19 +129,22 @@ def write_preview(frames, out_dir):
 
     pairs = [(0, 0), (4, 10), (10, 3), (14, 18), (20, 6), (23, 23), (24, 12), (24, 24)]
     tiles = [tile(hf, ef) for hf, ef in pairs]
-    cv2.imwrite(os.path.join(out_dir, 'wrist_vitals_preview.png'), np.vstack([np.hstack(tiles[:4]), np.hstack(tiles[4:])]))
+    cv2.imwrite(path, np.vstack([np.hstack(tiles[:4]), np.hstack(tiles[4:])]))
 
 
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
-    tree = ET.parse(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, 'wrist_vitals.svg'))
+    svg = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, 'wrist_vitals.svg')
+    tree = ET.parse(svg)
     out_dir = sys.argv[2] if len(sys.argv) > 2 else here
+    stem = os.path.splitext(os.path.basename(svg))[0]
+    set_name = ''.join(word.capitalize() for word in stem.split('_'))
     palette = json.load(open(os.path.join(here, 'palette.json'), encoding='utf-8'))
     frames = {}
     with tempfile.TemporaryDirectory() as work:
         for ring, name in PALETTES.items():
-            frames[ring] = build_atlas(ring, ring_masks(tree, ring, work), palette[name], out_dir)
-    write_preview(frames, out_dir)
+            frames[ring] = build_atlas(ring, ring_masks(tree, ring, work), palette[name], out_dir, set_name)
+    write_preview(frames, os.path.join(out_dir, f'{stem}_preview.png'))
 
 
 if __name__ == '__main__':
