@@ -18,6 +18,8 @@ struct FBridgeGenOptions
     FString SdkInclude;
     FString UevrInclude;
     FString Aggregate;
+    // Line ending of every written file: CRLF by default, LF with -LF.
+    FString LineEnding;
 };
 
 // Assets found by the scan, already loaded.
@@ -31,7 +33,7 @@ struct FBridgeTargets
 };
 
 // Run with:
-//   UE4Editor-Cmd.exe <Project>.uproject -run=UEVRBridgeGen -OutDir=<folder> [-Paths=/Game/VRMod] [-Prefix=_]
+//   UE4Editor-Cmd.exe <Project>.uproject -run=UEVRBridgeGen -OutDir=<folder> [-Paths=/Game/VRMod] [-Prefix=_] [-LF]
 UCLASS()
 class UUEVRBridgeGenCommandlet : public UCommandlet
 {
@@ -51,5 +53,6 @@ private:
     static TArray<FString> WriteHeaders(const FBridgeContext& Context, const FBridgeTargets& Targets, const FBridgeGenOptions& Options, TArray<FString>& WarmupTypes);
     static bool CopyRuntimeHeader(const FBridgeGenOptions& Options);
     static void WriteAggregate(const FBridgeGenOptions& Options, TArray<FString> Headers, TArray<FString> WarmupTypes);
-    static bool WriteIfChanged(const FString& Path, const FString& Content);
+    static bool WriteIfChanged(const FBridgeGenOptions& Options, const FString& Path, const FString& Content);
+    static FString WithLineEnding(const FString& Content, const FString& LineEnding);
 };

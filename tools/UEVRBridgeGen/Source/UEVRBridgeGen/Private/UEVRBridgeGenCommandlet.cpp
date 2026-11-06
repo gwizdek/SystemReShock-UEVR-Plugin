@@ -77,6 +77,8 @@ bool UUEVRBridgeGenCommandlet::ParseOptions(const FString& Params, FBridgeGenOpt
 
     Options.Aggregate = TEXT("BridgeSDK.hpp");
     FParse::Value(*Params, TEXT("Aggregate="), Options.Aggregate);
+
+    Options.LineEnding = FParse::Param(*Params, TEXT("LF")) ? TEXT("\n") : TEXT("\r\n");
     return true;
 }
 
@@ -156,20 +158,20 @@ TArray<FString> UUEVRBridgeGenCommandlet::WriteHeaders(const FBridgeContext& Con
     for (UClass* Class : Targets.Classes)
     {
         const FString Name = BridgeNaming::ClassesHeaderName(Class);
-        WriteIfChanged(Options.OutDir / Name, ClassWriter.Write(Class));
+        WriteIfChanged(Options, Options.OutDir / Name, ClassWriter.Write(Class));
         Headers.Add(Name);
         WarmupTypes.Add(BridgeNaming::ClassCppName(Class));
     }
     for (UUserDefinedEnum* Enum : Targets.Enums)
     {
         const FString Name = BridgeNaming::StructsHeaderName(Enum);
-        WriteIfChanged(Options.OutDir / Name, EnumStructWriter.WriteEnum(Enum));
+        WriteIfChanged(Options, Options.OutDir / Name, EnumStructWriter.WriteEnum(Enum));
         Headers.Add(Name);
     }
     for (UUserDefinedStruct* Struct : Targets.Structs)
     {
         const FString Name = BridgeNaming::StructsHeaderName(Struct);
-        WriteIfChanged(Options.OutDir / Name, EnumStructWriter.WriteStruct(Struct));
+        WriteIfChanged(Options, Options.OutDir / Name, EnumStructWriter.WriteStruct(Struct));
         Headers.Add(Name);
         WarmupTypes.Add(BridgeNaming::StructCppName(Struct));
     }
@@ -192,7 +194,7 @@ bool UUEVRBridgeGenCommandlet::CopyRuntimeHeader(const FBridgeGenOptions& Option
         return false;
     }
     Content.ReplaceInline(TEXT("@UEVR_API_INCLUDE@"), *Options.UevrInclude);
-    WriteIfChanged(Options.OutDir / TEXT("Bridge.hpp"), Content);
+    WriteIfChanged(Options, Options.OutDir / TEXT("Bridge.hpp"), Content);
     return true;
 }
 
@@ -216,17 +218,30 @@ void UUEVRBridgeGenCommandlet::WriteAggregate(const FBridgeGenOptions& Options, 
         Content += FString::Printf(TEXT("\tOk &= %s::BridgeWarmup();\n"), *Type);
     }
     Content += TEXT("\treturn Ok;\n}\n}\n");
-    WriteIfChanged(Options.OutDir / Options.Aggregate, Content);
+    WriteIfChanged(Options, Options.OutDir / Options.Aggregate, Content);
 }
 
-bool UUEVRBridgeGenCommandlet::WriteIfChanged(const FString& Path, const FString& Content)
+// The writers build text with "\n". Bridge.hpp comes from a file whose ending depends on the
+// checkout. Both are first reduced to "\n", then given the configured ending.
+FString UUEVRBridgeGenCommandlet::WithLineEnding(const FString& Content, const FString& LineEnding)
 {
+    FString Result = Content.Replace(TEXT("\r\n"), TEXT("\n"));
+    if (LineEnding != TEXT("\n"))
+    {
+        Result.ReplaceInline(TEXT("\n"), *LineEnding);
+    }
+    return Result;
+}
+
+bool UUEVRBridgeGenCommandlet::WriteIfChanged(const FBridgeGenOptions& Options, const FString& Path, const FString& Content)
+{
+    const FString Text = WithLineEnding(Content, Options.LineEnding);
     FString Existing;
-    if (FFileHelper::LoadFileToString(Existing, *Path) && Existing == Content)
+    if (FFileHelper::LoadFileToString(Existing, *Path) && Existing == Text)
     {
         return false;
     }
-    if (!FFileHelper::SaveStringToFile(Content, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+    if (!FFileHelper::SaveStringToFile(Text, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
     {
         UE_LOG(LogUEVRBridgeGen, Error, TEXT("Cannot write %s"), *Path);
         return false;

@@ -67,6 +67,13 @@ the generator options. It is the one place an agent or a script needs to read.
 The script passes each option to the commandlet as `-Key=Value`. Running the
 commandlet by hand works too; `tools/UEVRBridgeGen/README.md` shows the command.
 
+### Line endings
+
+The generator writes every file with CRLF, which matches a Windows checkout
+with `core.autocrlf=true`. `Generate.ps1 -LF` (the commandlet option `-LF`)
+writes LF instead, for a Linux or macOS checkout. `Bridge.hpp` gets the same
+ending as the generated headers.
+
 ### First-time setup on a new machine
 
 1. Make `Plugins/UEVRBridgeGen` in the Unreal project a directory junction to
@@ -109,8 +116,9 @@ by hand.
    The writers use it to decide whether a type comes from a generated header or
    from the Dumper-7 SDK.
 4. **Write one header per target.** Classes go to `<Package>_classes.hpp`,
-   enums and structs to `<Package>_structs.hpp`. A file is only written when
-   its content changed, so an unchanged header does not trigger a recompile.
+   enums and structs to `<Package>_structs.hpp`. Each file gets the configured
+   line ending. A file is only written when its text changed, line endings
+   included, so an unchanged header does not trigger a recompile.
 5. **Copy `Bridge.hpp`** from `tools/UEVRBridgeGen/Resources/` into the output
    folder, replacing the `@UEVR_API_INCLUDE@` marker with `uevrInclude`.
 6. **Write the aggregate header** with an include for every generated file and

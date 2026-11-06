@@ -49,6 +49,7 @@ The usual way is the script, run from the repository root:
 ```powershell
 .\tools\UEVRBridgeGen\Generate.ps1             # Blueprints changed: generate
 .\tools\UEVRBridgeGen\Generate.ps1 -RebuildGen  # generator source changed: build, then generate
+.\tools\UEVRBridgeGen\Generate.ps1 -LF          # write the headers with LF instead of CRLF
 ```
 
 It reads `bridgegen.config.json` in this folder for the engine folder, the project
@@ -75,9 +76,10 @@ The commandlet can also be run by hand:
 | `-SdkInclude=` | `../SDK` | Include path from `OutDir` to the Dumper-7 SDK folder. |
 | `-UevrInclude=` | `../uevr/API.hpp` | Include path from `OutDir` to the UEVR API header. |
 | `-Aggregate=` | `BridgeSDK.hpp` | Name of the header that includes every generated header. |
+| `-LF` | off | Write every file with LF line endings. Without it, files are written with CRLF. Use it on a Linux or macOS checkout. |
 
-Files are only rewritten when their content changes, so MSBuild's incremental build
-is not disturbed. Files for Blueprints that no longer exist are not deleted; remove
+Files are only rewritten when their content or line endings change, so MSBuild's
+incremental build is not disturbed. Files for Blueprints that no longer exist are not deleted; remove
 them by hand.
 
 ## What gets generated

@@ -42,8 +42,22 @@ Keep the file's ending. Read and write with `newline=''` in Python, and use `\r\
 replacement strings when the file is CRLF. Never let a tool rewrite the whole file with a
 different ending; that hides the real change in the diff.
 
-## Exceptions
+## Generated files
 
-The generated files under `SystemShockVR\BridgeSDK\` are written by the generator, most of
-them with LF. Leave them as the generator makes them. The Dumper-7 files under
-`SystemShockVR\SDK\` are CRLF like the rest of the plugin.
+The files under `SystemShockVR\BridgeSDK\` are written by the BridgeSDK generator. Do not
+convert or edit them by hand; run the generator again instead.
+
+- `tools\UEVRBridgeGen\Generate.ps1` writes every file with CRLF, the same as a git checkout
+  on this machine. `Bridge.hpp` included.
+- `Generate.ps1 -LF` (the commandlet option `-LF`) writes LF. Use it on a Linux or macOS
+  checkout, where git checks files out as LF.
+- The generator only rewrites a file when its text or its line endings differ, so a run
+  with the wrong ending rewrites every header.
+
+If `git status` shows a BridgeSDK header as modified but `git diff` is empty, the file on
+disk has a different ending than the one git wrote at checkout. Git then sees a different
+file size and marks it modified without comparing the content. Regenerate with the ending
+that matches the machine, or `git add` the file to refresh the index; neither changes the
+committed content.
+
+The Dumper-7 files under `SystemShockVR\SDK\` are CRLF like the rest of the plugin.

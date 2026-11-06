@@ -16,14 +16,19 @@ Rebuild the editor plugin first. Needed after a change under Source\ or Resource
 .PARAMETER Config
 Path to the config file. Defaults to bridgegen.config.json next to this script.
 
+.PARAMETER LF
+Write the headers with LF line endings. Without it they are written with CRLF.
+
 .EXAMPLE
 .\Generate.ps1
 .\Generate.ps1 -RebuildGen
+.\Generate.ps1 -LF
 #>
 [CmdletBinding()]
 param(
     [switch]$RebuildGen,
-    [string]$Config
+    [string]$Config,
+    [switch]$LF
 )
 
 $ErrorActionPreference = "Stop"
@@ -70,10 +75,12 @@ if ($RebuildGen) {
 }
 
 $genLog = Join-Path $logDir "generate.log"
+$lineEndingArgs = @()
+if ($LF) { $lineEndingArgs += "-LF" }
 Write-Host "Generating into $outDir ..."
 & $editorCmd $cfg.project -run=UEVRBridgeGen "-OutDir=$outDir" "-Paths=$($cfg.paths)" "-Prefix=$($cfg.prefix)" `
     "-SdkInclude=$($cfg.sdkInclude)" "-UevrInclude=$($cfg.uevrInclude)" "-Aggregate=$($cfg.aggregate)" `
-    -unattended -nopause -nosplash -stdout -FullStdOutLogOutput *> $genLog
+    @lineEndingArgs -unattended -nopause -nosplash -stdout -FullStdOutLogOutput *> $genLog
 if ($LASTEXITCODE -ne 0) {
     Show-Errors $genLog
     throw "Generation failed (exit $LASTEXITCODE). Full log: $genLog"
