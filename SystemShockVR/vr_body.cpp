@@ -212,11 +212,8 @@ A_BP_VRBody_C* VRBody::initialize_vr_body(APAWN_Hacker_Simple_C* pawn) {
             vr_body->MinimapWidgetComponent()->SetWidget(neural_hud->WIDGET_Minimap);
             neural_hud->WIDGET_Minimap->RemoveFromViewport();
 
-            // The wrist rings (VRWristVitals) show health and energy, so the forearm bar stays
-            // empty and hidden. The HUD's bars still leave the viewport, or the flat HUD would
-            // show them.
-            vr_body->VitalBarsWidgetComponent()->SetVisibility(false, true);
-            vr_body->VitalBarsWidgetComponent()->SetHiddenInGame(true, true);
+            // The wrist rings (VRWristVitals) show health and energy. The HUD's bars still leave
+            // the viewport, or the flat HUD would show them.
             neural_hud->WIDGET_VitalBars->RemoveFromViewport();
 
             vr_body->MediaDisplayWidgetComponent()->SetWidget(neural_hud->WIDGET_MediaDisplay);
@@ -348,7 +345,6 @@ void VRBody::hide_neural_hud_widgets(A_BP_VRBody_C* vr_body) {
         UWidgetComponent* components[] = {
             vr_body->MinimapWidgetComponent(),
             vr_body->MediaDisplayWidgetComponent(),
-            vr_body->VitalBarsWidgetComponent(),
             vr_body->UnreadMediaIcon(),
             vr_body->ActiveHazard(),
             vr_body->TargetIDWidgetComponent(),

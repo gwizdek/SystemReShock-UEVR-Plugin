@@ -97,8 +97,6 @@ public:
 	class UArrowComponent*& TrailingRotationComponent() { return BridgeProp_TrailingRotationComponent().ref<class UArrowComponent*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_TargetIDWidgetComponent() { static bridge::Prop Ref{ L"TargetIDWidgetComponent" }; return Ref; }
 	class UWidgetComponent*& TargetIDWidgetComponent() { return BridgeProp_TargetIDWidgetComponent().ref<class UWidgetComponent*>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_VitalBarsWidgetComponent() { static bridge::Prop Ref{ L"VitalBarsWidgetComponent" }; return Ref; }
-	class UWidgetComponent*& VitalBarsWidgetComponent() { return BridgeProp_VitalBarsWidgetComponent().ref<class UWidgetComponent*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_MediaDisplayWidgetComponent() { static bridge::Prop Ref{ L"MediaDisplayWidgetComponent" }; return Ref; }
 	class UWidgetComponent*& MediaDisplayWidgetComponent() { return BridgeProp_MediaDisplayWidgetComponent().ref<class UWidgetComponent*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_MFDMaskComponent() { static bridge::Prop Ref{ L"MFDMaskComponent" }; return Ref; }
@@ -586,7 +584,6 @@ public:
 			&BridgeProp_ADSZone(),
 			&BridgeProp_TrailingRotationComponent(),
 			&BridgeProp_TargetIDWidgetComponent(),
-			&BridgeProp_VitalBarsWidgetComponent(),
 			&BridgeProp_MediaDisplayWidgetComponent(),
 			&BridgeProp_MFDMaskComponent(),
 			&BridgeProp_MFDMaskPivot(),
