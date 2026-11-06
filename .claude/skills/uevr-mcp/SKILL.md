@@ -55,7 +55,8 @@ the injector. Do not let it launch the exe directly: start the game from Steam.
   `uevr_process_event_ignore_all` (set a baseline), do the action in game,
   `uevr_process_event_functions`, then `uevr_process_event_stop`.
 - **Before/after comparison:** the snapshot and diff tools (`uevr_snapshot`, `uevr_diff`).
-- **Run Lua in the game:** `uevr_lua_exec`. The Lua state stays between calls.
+- **Run Lua in the game:** `uevr_lua_exec`. The Lua state stays between calls. Read
+  "What MCP Lua cannot do" below first.
 - **See the game:** `uevr_screenshot`.
 - **Logs:** `uevr_uevr_log` reads the UEVR log, which also holds this mod's plugin messages
   (they are `warn` level, see `.claude/rules/plugin-logging.md`). `uevr_get_log` reads only
@@ -66,14 +67,33 @@ the injector. Do not let it launch the exe directly: start the game from Steam.
 Object addresses change when a level loads or an object is garbage collected. Look them up
 again after a level change.
 
-## Lua: dot or colon
+## What MCP Lua cannot do
 
-Most `uevr.api` functions are plain functions. Call them with a dot:
-`uevr.api.find_uobject(name)`, `uevr.api.execute_command(cmd)`. A colon passes the table as
-the first argument and fails with "expected string, received table".
-`get_player_controller`, `get_engine` and `get_local_pawn` are methods on userdata. Call them
-with a colon: `uevr.api:get_local_pawn()`. Methods on UObjects also use a colon:
-`obj:get_full_name()`, `obj:get_class()`.
+`uevr_lua_exec` does not run UEVR's own Lua scripting (LuaVR). It runs a small Lua state of
+its own inside `uevr_mcp.dll` (`plugin\src\lua\lua_engine.cpp` in the MCP repo). Code
+written for UEVR's Lua fails there:
+
+- **No reflection.** `pawn.Health` is `nil` and `pawn:K2_GetActorLocation()` is "attempt to
+  call a nil value". A UObject has only `get_address`, `get_fname`, `get_full_name`,
+  `get_class`, `get_outer`, `is_a`, `get_bool_property`, `set_bool_property`,
+  `get_property_data`, `call_function` and `process_event`.
+- **No UFunction arguments or return values.** `obj:call_function(name)`,
+  `obj:process_event(fn)` and `fn:call(obj)` pass an empty parameter buffer and drop the
+  result. Only functions with no parameters and no return value work.
+- **Fields only through raw addresses.** Use `mcp.read_property(addr, "Field")` and
+  `mcp.write_property`, or `obj:get_property_data(name)` with `mcp.read_float(addr)` and
+  similar. A struct field comes back as an address.
+- **No `io`, `dofile`, `loadfile` or `os.execute`.**
+
+Use the tools instead: `uevr_read_field` and `uevr_write_field` for fields, `uevr_chain` to
+follow pointers, `uevr_invoke_method` for calls with arguments and return values, and
+`uevr_batch` for several steps in one call. Use Lua only for frame callbacks
+(`mcp.on_frame`), timers (`mcp.set_timer`) and simple glue code.
+
+**Dot or colon.** The `uevr.api` functions are plain functions. Call them with a dot:
+`uevr.api.find_uobject(name)`, `uevr.api.get_local_pawn()`. A colon passes the table as the
+first argument; `find_uobject` then fails with "expected string, received table". Methods on
+UObjects use a colon: `obj:get_full_name()`, `obj:get_class()`.
 
 ## Update the in-game plugin
 
