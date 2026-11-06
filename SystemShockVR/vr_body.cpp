@@ -219,12 +219,7 @@ A_BP_VRBody_C* VRBody::initialize_vr_body(APAWN_Hacker_Simple_C* pawn) {
             vr_body->MediaDisplayWidgetComponent()->SetWidget(neural_hud->WIDGET_MediaDisplay);
             neural_hud->WIDGET_MediaDisplay->RemoveFromViewport();
 
-            //vr_body->UnreadMediaIcon()->SetWidget(neural_hud->WIDGET_UnreadMediaIcon);
-            //neural_hud->WIDGET_MediaDisplay->RemoveFromViewport();
-
             vr_body->Subtitles()->SetVisibility(false, true);
-            //vr_body->Subtitles()->SetWidget(neural_hud->WIDGET_Subtitles);
-            //neural_hud->WIDGET_Subtitles->RemoveFromViewport();
 
             PluginUtils::reparent_panel_to_user_widget(neural_hud->PANEL_Notification, vr_body->VRHUD()->GetWidget());
             vr_body->VRHUD()->SetVisibility(false, true);
@@ -254,21 +249,11 @@ void VRBody::initialize_laser_dot() {
     g_vr_body->LaserDot()->TraceChannel() = ETraceTypeQuery::TraceTypeQuery3;
     g_vr_body->LaserDot()->RootComponent->K2_SetRelativeLocationAndRotation({ 0.f, 0.f, 0.f }, { 0.f, 0.f, 0.f }, false, &hit_result, false);
 
-    //vr_body->LaserDot()->LaserDotComponent()->Activate(true);
     // The dot's Power and Size come from _BP_LaserDot (SetPseudospaceParams in pseudospace).
 
     g_vr_body->LaserDot()->LaserPointerComponent()->SetFloatParameter(UKismetStringLibrary::Conv_StringToName(L"Power"), 0.1f);
     g_vr_body->LaserDot()->LaserPointerComponent()->SetColorParameter(UKismetStringLibrary::Conv_StringToName(L"LaserColour"), { 0.2f, 0.f, 0.f, 0.5f });
     g_vr_body->LaserDot()->LaserPointerComponent()->SetColorParameter(UKismetStringLibrary::Conv_StringToName(L"PrimaryColor"), { 0.2f, 0.f, 0.f, 0.5f });
-
-    //g_vr_body->LaserPointerLeft->SetFloatParameter(UKismetStringLibrary::Conv_StringToName(L"Power"), 10.05f);
-    //g_vr_body->LaserPointerLeft->SetFloatParameter(UKismetStringLibrary::Conv_StringToName(L"Alpha"), 10.05f);
-    //g_vr_body->LaserPointerLeft->SetFloatParameter(UKismetStringLibrary::Conv_StringToName(L"LaserPower"), 10.05f);
-    //g_vr_body->LaserPointerLeft->SetVectorParameter(UKismetStringLibrary::Conv_StringToName(L"TraceStartOffset"), { 20.0f, 0.f, 0.f });
-    //g_vr_body->LaserPointerLeft->SetFloatParameter(UKismetStringLibrary::Conv_StringToName(L"OcclusionSampleDiameter"), 50.f);
-
-    //PluginUtils::bytes_to_float("Power", 0, 0, 128, 63);
-    //PluginUtils::bytes_to_float("Size", 0, 0, 192, 64);
 }
 
 void VRBody::overwrite_hacker_crouch_animations() {
@@ -383,17 +368,6 @@ void VRBody::hide_vr_body() {
 
 void VRBody::initialize_minimap(UWIDGET_PlayerHUD_C* neural_hud) {
     VRMinimap::apply(g_vr_body, neural_hud);
-
-    // Setting WidgetComponent like this causes masive UObject creation when looking at the Minimap
-    //g_vr_body->MinimapWidgetComponent()->SetWidget(neural_hud->WIDGET_Minimap);
-
-    //auto minimap = static_cast<UWIDGET_Minimap_C*>(g_vr_body->MinimapWidgetComponent()->GetWidget());
-    //if (minimap != nullptr) {
-    //    minimap->PlayerHUD = neural_hud;
-    //    minimap->EVENT_OnLevelChanged();
-    //    minimap->EVENT_OnLevelRegionChanged();
-    //    minimap->UpdateMinimap();
-    //}
 }
 
 bool VRBody::is_valid_hacker_implant() {
