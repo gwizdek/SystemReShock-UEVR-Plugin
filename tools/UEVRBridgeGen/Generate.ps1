@@ -23,10 +23,13 @@ Path to the config file. Defaults to bridgegen.config.json next to this script.
 [CmdletBinding()]
 param(
     [switch]$RebuildGen,
-    [string]$Config = (Join-Path $PSScriptRoot "bridgegen.config.json")
+    [string]$Config
 )
 
 $ErrorActionPreference = "Stop"
+
+# Windows PowerShell 5.1 can leave $PSScriptRoot empty in a param default, so the default is set here.
+if (-not $Config) { $Config = Join-Path $PSScriptRoot "bridgegen.config.json" }
 
 function Resolve-OutDir([string]$RepoRoot, [string]$OutDir) {
     if ([System.IO.Path]::IsPathRooted($OutDir)) { return $OutDir }
