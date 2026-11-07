@@ -4,7 +4,7 @@
 
 ## Naming
 
-The repository holds two things that can be built. Use these names:
+The repository holds these things that can be built. Use these names:
 
 | Name | Project | What it is |
 |---|---|---|
@@ -13,8 +13,9 @@ The repository holds two things that can be built. Use these names:
 | **hot reloader** | `tools\PakHotReloader\PakHotReloader.vcxproj` | A development-only UEVR plugin, `PakHotReloader.dll`, that mounts a rebuilt pak into the running game. Not shipped by the installer. See `documentation\pak-hot-reload.md`. |
 | **hot loader** | `tools\PluginHotLoader\PluginHotLoader.vcxproj` | A development-only UEVR plugin, `PluginHotLoader.dll`, that loads the plugin from a copy and swaps in a new build while the game runs. Not shipped by the installer. See `documentation\plugin-hot-reload.md`. |
 | **bytecode exporter** | `tools\BytecodeExporter\BytecodeExporter.csproj` | A C# command line tool, `BytecodeExporter.exe`, that writes the Blueprint bytecode, variables, components, widget tree and enums of one `.uasset` as JSON. Development only, not shipped. See `tools\BytecodeExporter\README.md`. |
+| **sim host** | `tools\WmrSimHost\WmrSimHost.csproj` | A C# tool, `WmrSimHost.exe`, that drives a simulated Windows Mixed Reality headset for tests without the real headset. Development only, not shipped. See `tools\WmrSimHost\README.md`. |
 
-"Build the plugin" means the plugin only. "Build the installer" means the plugin first and then the installer, so the installer always ships a fresh plugin. "Build the hot reloader" means the hot reloader only. "Build the hot loader" means the hot loader only. "Build the bytecode exporter" means the bytecode exporter only. "Build everything" means the same as "build the installer". When the request does not say which one, ask.
+"Build the plugin" means the plugin only. "Build the installer" means the plugin first and then the installer, so the installer always ships a fresh plugin. "Build the hot reloader" means the hot reloader only. "Build the hot loader" means the hot loader only. "Build the bytecode exporter" means the bytecode exporter only. "Build the sim host" means the sim host only. "Build everything" means the same as "build the installer". When the request does not say which one, ask.
 
 ## Plugin
 
@@ -151,6 +152,19 @@ dotnet build tools\BytecodeExporter\BytecodeExporter.csproj -c Release
 
 The EXE lands in `tools\BytecodeExporter\bin\Release\net8.0\BytecodeExporter.exe`. It needs the
 .NET 8 SDK and downloads `UAssetAPI` from NuGet on the first build. It has no tests.
+
+## Sim host
+
+From PowerShell at the repository root:
+
+```powershell
+dotnet build tools\WmrSimHost\WmrSimHost.csproj -c Release
+```
+
+The EXE lands in `tools\WmrSimHost\bin\Release\net48\WmrSimHost.exe`. It needs the Microsoft
+Perception Simulation package in `C:\Program Files\Microsoft Perception Simulation`. It has no
+tests. The build fails while the host runs, because Windows locks the EXE; stop it first with
+`WmrSimHost.exe send "{\"cmd\":\"shutdown\"}"`.
 
 ## Installer
 

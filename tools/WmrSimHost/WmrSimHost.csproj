@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>WmrSimHost</RootNamespace>
+    <AssemblyName>WmrSimHost</AssemblyName>
+  </PropertyGroup>
+
+  <!-- Microsoft Perception Simulation standalone package (Preview). See README.md. -->
+  <PropertyGroup>
+    <PerceptionSimulationReferences>$(ProgramFiles)\Microsoft Perception Simulation\Sdk\References</PerceptionSimulationReferences>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="PerceptionSimulationManager.Interop">
+      <HintPath>$(PerceptionSimulationReferences)\PerceptionSimulationManager.Interop.dll</HintPath>
+    </Reference>
+    <Reference Include="SimulationStream.Interop">
+      <HintPath>$(PerceptionSimulationReferences)\SimulationStream.Interop.dll</HintPath>
+    </Reference>
+    <Reference Include="PerceptionSimulation.Interop">
+      <HintPath>$(PerceptionSimulationReferences)\PerceptionSimulation.Interop.dll</HintPath>
+    </Reference>
+    <None Include="$(PerceptionSimulationReferences)\PerceptionSimulationManager.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+</Project>
