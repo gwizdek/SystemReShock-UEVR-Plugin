@@ -1552,6 +1552,12 @@ void UEVRPlugin::handle_level_change() {
             API::get()->log_warn("[plugin][handle_level_change] New Pawn State: %s", PawnStateName[m_pawn_state.get()]);
             set_ui_level_name(m_level.get()->GetFullName());
 
+            // The new level and pawn need the current game state's setup again, also when the
+            // state stays the same, for example after a save is loaded during play. Without
+            // this the new HUD keeps its hotbar visible in the UEVR UI layer.
+            // handle_game_state_change runs right after this function and sees the change.
+            m_game_state.force_change(GAME_STATE_UNDEFINED);
+
             VRGameOptions::apply();
             VRThrowable::reset();
             VRHandMotion::reset();

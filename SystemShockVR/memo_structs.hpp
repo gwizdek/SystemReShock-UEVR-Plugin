@@ -39,6 +39,13 @@ struct MemoProperty
         prev_value = value;
     }
 
+    // makes has_changed() return true until the next set_value() or consume(), even when the
+    // value stays the same. no_value is a value the property never really has, such as an
+    // "undefined" state; while the current value equals it, nothing changes.
+    void force_change(T no_value) {
+        prev_value = no_value;
+    }
+
     bool matches_any(std::vector<T> searched_values) {
         return std::find(searched_values.begin(), searched_values.end(), value) != std::end(searched_values);
     }
