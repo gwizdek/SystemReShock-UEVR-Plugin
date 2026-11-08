@@ -1,11 +1,17 @@
 """Puts the game into a known state: title screen, video settings, a loaded save."""
 import subprocess
 import time
+from contextlib import contextmanager
 
 from game_api import REPO, cdo, out, pawn, uevr
 
 # EWindowMode values used by the game's settings.
 FULLSCREEN, BORDERLESS, WINDOWED = 0, 1, 2
+# The display every test uses unless its feature depends on the display. Windowed, because
+# borderless ignores the resolution and always takes the desktop's, which differs between
+# machines. 1920x1080 is the smallest size the mod supports, and screenshots at this size show
+# even the smallest MFD text clearly.
+DEFAULT_DISPLAY = (WINDOWED, 1920, 1080)
 
 
 def _run_game_script(name, *args):
@@ -44,9 +50,32 @@ def video_settings():
 
 
 def apply_video_settings(mode, width, height):
-    """Applies a window mode and resolution the way the game's options menu does."""
+    """Applies a window mode and resolution the way the game's options menu does. Does nothing
+    when the game already has them."""
+    if video_settings() == (mode, width, height):
+        return
     settings = _settings()
     for name, value in (("WindowMode", mode), ("Resolution", {"X": width, "Y": height})):
         out(settings, f"Set{name}", {"NewValue": value})
         out(settings, f"Apply{name}", {"NewValue": value})
         time.sleep(1.0)
+
+
+def start_level(save, display=DEFAULT_DISPLAY):
+    """The known starting state of a test: title screen, the display settings, then the save."""
+    go_to_main_menu()
+    apply_video_settings(*display)
+    load_save(save)
+
+
+@contextmanager
+def player_settings_restored(save):
+    """Puts the player's video settings back after the with-block, also after an error, and
+    loads `save` again, so the game is left in the player's display."""
+    original = video_settings()
+    try:
+        yield original
+    finally:
+        go_to_main_menu()
+        apply_video_settings(*original)
+        load_save(save)

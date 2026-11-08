@@ -71,9 +71,7 @@ def viewport_matches(mode, width, height, client):
 
 
 def prepare(mode, width, height):
-    game_session.go_to_main_menu()
-    game_session.apply_video_settings(mode, width, height)
-    game_session.load_save(SAVE)
+    game_session.start_level(SAVE, (mode, width, height))
     mfd = Mfd()
     if not mfd.is_open():
         mfd.toggle()
@@ -203,19 +201,15 @@ def main():
     parser.add_argument("--config", action="append", choices=sorted(configs), help="run only these configurations")
     args = parser.parse_args()
     report = Report("MFD virtual mouse")
-    original = game_session.video_settings()
-    with mod_value(ATTACH_LERP, False):
-        try:
-            for name in args.config or configs:
-                try:
-                    run_config(report, name, *configs[name])
-                except Exception as error:  # noqa: BLE001
-                    report.error("setup", error)
-        finally:
-            report.begin(f"restore window mode {original[0]}, {original[1]}x{original[2]}")
-            game_session.go_to_main_menu()
-            game_session.apply_video_settings(*original)
-            game_session.load_save(SAVE)
+    # This feature depends on the display, so it runs its own configurations instead of
+    # game_session.DEFAULT_DISPLAY.
+    with mod_value(ATTACH_LERP, False), game_session.player_settings_restored(SAVE) as original:
+        for name in args.config or configs:
+            try:
+                run_config(report, name, *configs[name])
+            except Exception as error:  # noqa: BLE001
+                report.error("setup", error)
+        report.begin(f"restore window mode {original[0]}, {original[1]}x{original[2]}")
     return report.summary()
 
 

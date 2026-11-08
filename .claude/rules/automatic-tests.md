@@ -34,7 +34,8 @@ feature's own steps in its test file. Keep modules short and functions under 50 
 ## Writing a test
 
 1. **Start from a known state.** Go to the title screen, set what the test needs (for example
-   video settings), then load a save. Do not depend on what an earlier test left behind.
+   video settings), then load a save; `game_session.start_level` does all three. Do not depend
+   on what an earlier test left behind.
 2. **Act with real input.** Move the hands and press the buttons through the simulator. Call game
    functions only for setup and teardown (loading, opening a menu before the step under test,
    putting a picked-up item back), never for the action the test is about.
@@ -45,6 +46,22 @@ feature's own steps in its test file. Keep modules short and functions under 50 
    `finally` or a context manager so it also happens after an error.
 6. **Describe the test in its docstring:** what it checks, what it needs, how to run it.
 7. **Exit with code 1 when a check failed**, so a script or a person can tell at once.
+
+## Display
+
+Every test runs in the default display, `game_session.DEFAULT_DISPLAY`: **windowed 1920x1080**.
+`game_session.start_level(save)` sets it on the title screen before it loads the save, and
+`game_session.player_settings_restored(save)` puts the player's video settings back at the end.
+
+- **Windowed, not borderless.** Borderless ignores the resolution setting and always uses the
+  desktop's resolution, so it would differ between machines.
+- **1920x1080** is the smallest size the mod supports. `uevr.screenshot` captures the game at
+  its viewport size, and at 1920x1080 even the smallest MFD text (quickslot labels, item counts)
+  is clear in a screenshot.
+- On a desktop that is itself 1920x1080 the window does not fit with its title bar, and Windows
+  makes it smaller. Read the viewport size from the game instead of assuming it.
+- A test whose feature depends on the display runs its own configurations instead, as
+  `mfd-virtual-mouse` does with windowed and borderless sizes and window moves.
 
 ## Making a test fast
 
@@ -69,6 +86,7 @@ number of poses, and print both at the end of each run.
 - **Order the steps to keep moves short**, and reuse samples: every pose that `hand_pointer.py`
   sets is also an accuracy sample.
 - **Do the slow setup once per configuration.** Title screen plus load is about 10 s.
+  Applying the display costs about 2 s more and is skipped when the game already has it.
 
 ## Running tests
 
