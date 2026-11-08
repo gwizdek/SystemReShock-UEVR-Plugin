@@ -89,7 +89,12 @@ virtual mouse for gamepads:
   a viewport pixel. `USlateBlueprintLibrary::ScreenToWidgetAbsolute` with
   `bIncludeWindowPosition = false` turns it into the desktop coordinates that
   `SetVirtualMouseScreenLocation` takes. The engine uses the viewport's own geometry, so the
-  window mode, the monitor and the DPI scale need no code in the plugin.
+  window mode, the monitor and the DPI scale need no code in the plugin. The pointer moves in
+  `on_pre_engine_tick`, because the game stops polling XInput while it thinks the gamepad is
+  disconnected, and then the XInput callback does not run. The callback sets it once more right
+  before it presses a button: in keyboard and mouse mode the panel copies the Windows cursor
+  into the virtual mouse when Slate sends a mouse move, and the game centres that cursor when
+  the MFD opens, so a press could otherwise land in the middle of the screen.
 - Buttons: the trigger is `VirtualMouseButtonDown/Up(LeftMouseButton)`, the grip the right
   button. The grip that closes the MFD at the left wrist is not also a right click.
   `hide_mfd` calls `ResetMouseStates`, so a button held while the MFD closes is released.

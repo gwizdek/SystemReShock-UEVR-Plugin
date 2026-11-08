@@ -379,6 +379,11 @@ void UEVRPlugin::on_pre_engine_tick(API::UGameEngine* engine, float delta) {
         if (m_pawn_state.get() == PAWN_PSEUDOSPACE) {
             CyberspaceHudLayout::handle_pseudospace(static_cast<APAWN_Hacker_Simple_C*>(m_pawn.get()));
         }
+        // The pointer moves every tick, not in the XInput callback: the game stops polling
+        // XInput while it thinks the gamepad is disconnected, and the callback runs only then.
+        if (m_game_state.get() == GAME_STATE_MFD && g_vr_body != nullptr && UKismetSystemLibrary::IsValid(m_neural_hud)) {
+            VRMFDPointer::move_to_hand(m_neural_hud, m_pawn.get());
+        }
         handle_media_display();
         update_trailing_rotation(delta);
         handle_ads();
@@ -1819,8 +1824,8 @@ void UEVRPlugin::handle_primary_item_selector(XINPUT_STATE* state, const UEVR_VR
 }
 
 // The MFD is driven with the game's own virtual mouse (VRMFDPointer); no Windows input is sent.
-// The right hand points, the trigger is the left button, the grip the right button, and the
-// right stick up and down stands in for the mouse wheel.
+// The right hand points (on_pre_engine_tick moves the pointer), the trigger is the left button,
+// the grip the right button, and the right stick up and down stands in for the mouse wheel.
 void UEVRPlugin::handle_mfd_interactions(XINPUT_STATE* state, bool closing_mfd) {
     try {
         if (g_vr_body == nullptr || !UKismetSystemLibrary::IsValid(m_neural_hud)) {
@@ -1842,6 +1847,10 @@ void UEVRPlugin::handle_mfd_interactions(XINPUT_STATE* state, bool closing_mfd) 
         state->Gamepad.sThumbRX = 0;
         state->Gamepad.sThumbRY = 0;
 
+        // Also here, right before a press: in keyboard and mouse mode the panel copies the
+        // Windows cursor into the virtual mouse when Slate sends a mouse move, and the game
+        // centres that cursor when the MFD opens. A press that came before the next tick would
+        // go to the centre of the screen.
         VRMFDPointer::move_to_hand(m_neural_hud, m_pawn.get());
 
         if (m_gamepad_right_trigger.is_pressed() || m_gamepad_right_trigger.is_released()) {
