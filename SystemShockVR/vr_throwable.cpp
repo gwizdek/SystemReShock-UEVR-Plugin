@@ -182,12 +182,12 @@ void VRThrowable::finish_release(const ThrowContext& context, VRHand hand, const
 VRThrowable::ReleaseMotion VRThrowable::release_motion(const ThrowContext& context, VRHand hand) {
     const ControllerState& controller = VRControllers::get(hand);
     const ReleaseMotion motion{
-        .hand_velocity = controller.relative_velocity,
+        .hand_velocity = controller.held_relative_velocity,
         .pawn_velocity = context.pawn->GetVelocity(),
         .tracked = controller.tracking != ControllerTrackingState::NotTracked,
     };
     API::get()->log_warn("[vr_throwable][release_motion] %s hand let go at %.0f units/s relative to the pawn "
-        "(raw %.0f, world %.0f), pawn %.0f, runtime tracking: %s",
+        "(held from a peak; newest tick %.0f, world %.0f), pawn %.0f, runtime tracking: %s",
         VRControllers::hand_name(hand), motion.hand_velocity.Magnitude(), controller.raw_relative_velocity.Magnitude(),
         controller.velocity.Magnitude(), motion.pawn_velocity.Magnitude(), VRControllers::tracking_name(controller.tracking));
     return motion;

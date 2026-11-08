@@ -408,6 +408,16 @@ average of the speeds is lower than the release speed, and more so for throws th
 such as an overhead or backhand throw. Smoothing is on by default, over 3 ticks; "Throw tuning" in
 the plugin window turns it and the speed option off or on and sets the number of ticks.
 
+The throw uses the hand's relative velocity with a held speed (`SpeedHold`,
+`VRControllers::update_held_velocity`). A grip released late, when the hand already slows down,
+would otherwise throw weakly; a real object keeps the speed of the swing. While the newest tick's
+speed rises, the held speed follows it, and each new top is a peak. After a peak the held speed
+is `current + (peak - current) * w(t)`, with t the seconds since the peak and
+`w(t) = 1 / (1 + (t / hold)^steepness / 9)`. With the defaults (hold 0.2 s, steepness 8), w is
+1.0 at 0.1 s, 0.9 at 0.2 s, 0.37 at 0.25 s and 0.03 at 0.4 s: the speed drops little for 0.2 s,
+then follows the hand. Only tracked ticks set a peak. The direction stays the smoothed one.
+"Throw tuning" turns it off or on and sets both values.
+
 The launch speed comes from the hand speed `v` relative to the pawn, in one of two modes, set by
 the throwable's profile (`speed_mode`):
 

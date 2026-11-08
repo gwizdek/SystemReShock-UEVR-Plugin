@@ -40,6 +40,17 @@ struct VelocitySmoothing {
     bool speed_from_last_tick{ true };
 };
 
+// Slowed drops of the hand's speed after a peak (ControllerState::held_relative_velocity). A
+// throw released late, when the hand already slows down, should keep the speed of the swing, as
+// a thrown object would. The plugin window changes it while testing.
+struct SpeedHold {
+    bool enabled{ true };
+    // Seconds after a peak in which the speed drops only a little: 10 % of the way at the end.
+    float hold_seconds{ 0.2f };
+    // How sharply the drop follows after hold_seconds; higher is sharper.
+    float steepness{ 8.f };
+};
+
 // One controller in the current engine tick.
 struct ControllerState {
     // False until the controller has been read once, for example right after a level change.
@@ -56,6 +67,9 @@ struct ControllerState {
     SDK::FVector raw_relative_velocity{};
     // raw_relative_velocity, smoothed like velocity.
     SDK::FVector relative_velocity{};
+    // relative_velocity at the held speed (SpeedHold): the speed rises with the newest tick at
+    // once, drops little for hold_seconds after a peak, then follows the newest tick.
+    SDK::FVector held_relative_velocity{};
     // The turn since the tick before, in radians per second about a world axis. Zero until two reads.
     SDK::FVector angular_velocity{};
     ControllerTrackingState tracking{ ControllerTrackingState::Unknown };
@@ -98,6 +112,7 @@ public:
     static const std::string& tracking_status();
 
     static VelocitySmoothing& smoothing();
+    static SpeedHold& speed_hold();
 
 private:
     enum class HookPhase { WaitingForRuntime, Hooked, Unavailable };
@@ -123,6 +138,9 @@ private:
         std::array<VelocitySample, kMaxSmoothingTicks> samples{};
         int next{ 0 };
         int count{ 0 };
+        // SpeedHold: the last peak of the relative speed, and the seconds since it.
+        float peak_speed{ 0.f };
+        float since_peak{ 0.f };
     };
 
     // vr_controllers.cpp: motion.
@@ -131,7 +149,9 @@ private:
     static void record(VelocityHistory& history, const VelocitySample& sample);
     static void apply_smoothing(ControllerState& current, const VelocityHistory& history);
     static SDK::FVector smoothed(const VelocityHistory& history, SDK::FVector VelocitySample::* field, const SDK::FVector& raw);
-    static SDK::FVector with_speed_of(const SDK::FVector& direction, const SDK::FVector& speed);
+    static SDK::FVector with_length(const SDK::FVector& direction, float length, const SDK::FVector& fallback);
+    static void update_held_velocity(ControllerState& current, VelocityHistory& history, float delta);
+    static float hold_weight(float since_peak);
     static SDK::FVector smoothed_velocity(const VelocityHistory& history, int ticks,
                                           SDK::FVector VelocitySample::* field, const SDK::FVector& raw);
     static ControllerState& state(VRHand hand);
@@ -156,6 +176,7 @@ private:
     static VelocityHistory s_left_history;
     static VelocityHistory s_right_history;
     static VelocitySmoothing s_smoothing;
+    static SpeedHold s_speed_hold;
     static HookPhase s_hook_phase;
     static std::string s_tracking_status;
     static HandSpace s_left_space;

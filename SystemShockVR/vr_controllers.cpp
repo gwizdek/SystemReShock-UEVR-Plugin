@@ -1,6 +1,7 @@
 #include "vr_controllers.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 #include "SDK/HeadMountedDisplay_classes.hpp"
 #include "BridgeSDK/_BP_VRBody_classes.hpp"
@@ -16,6 +17,7 @@ ControllerState VRControllers::s_right{};
 VRControllers::VelocityHistory VRControllers::s_left_history{};
 VRControllers::VelocityHistory VRControllers::s_right_history{};
 VelocitySmoothing VRControllers::s_smoothing{};
+SpeedHold VRControllers::s_speed_hold{};
 
 namespace {
 
@@ -77,6 +79,10 @@ VelocitySmoothing& VRControllers::smoothing() {
     return s_smoothing;
 }
 
+SpeedHold& VRControllers::speed_hold() {
+    return s_speed_hold;
+}
+
 const char* VRControllers::hand_name(VRHand hand) {
     return hand == VRHand::Left ? "left" : "right";
 }
@@ -111,6 +117,7 @@ void VRControllers::read_motion(A_BP_VRBody_C* vr_body, VRHand hand, float delta
         record(history(hand), { current.raw_velocity, current.raw_relative_velocity, tracked });
     }
     apply_smoothing(current, history(hand));
+    update_held_velocity(current, history(hand), delta);
     current.location = location;
     current.axes = axes;
     current.valid = true;
@@ -135,18 +142,45 @@ void VRControllers::apply_smoothing(ControllerState& current, const VelocityHist
 // The smoothed velocity, with the newest tick's speed when speed_from_last_tick is on.
 FVector VRControllers::smoothed(const VelocityHistory& history, FVector VelocitySample::* field, const FVector& raw) {
     const FVector average = smoothed_velocity(history, s_smoothing.ticks, field, raw);
-    return s_smoothing.speed_from_last_tick ? with_speed_of(average, raw) : average;
+    return s_smoothing.speed_from_last_tick ? with_length(average, static_cast<float>(raw.Magnitude()), raw) : average;
 }
 
-// The direction of one vector at the length of another. Without a usable direction, as when the
-// samples cancel out at a turn, the second vector itself.
-FVector VRControllers::with_speed_of(const FVector& direction, const FVector& speed) {
+// The direction of a vector at another length. Without a usable direction, as when the samples
+// cancel out at a turn, the fallback.
+FVector VRControllers::with_length(const FVector& direction, float length, const FVector& fallback) {
     constexpr float kMinDirectionLength = 1.f;
-    const float length = static_cast<float>(direction.Magnitude());
-    if (length < kMinDirectionLength) {
-        return speed;
+    const float current = static_cast<float>(direction.Magnitude());
+    if (current < kMinDirectionLength) {
+        return fallback;
     }
-    return direction * (static_cast<float>(speed.Magnitude()) / length);
+    return direction * (length / current);
+}
+
+// A rise of the newest tick's relative speed is a new peak. Below the peak, the held speed lies
+// between the newest speed and the peak, by hold_weight. Only tracked ticks set a peak: an
+// estimated pose can jump.
+void VRControllers::update_held_velocity(ControllerState& current, VelocityHistory& history, float delta) {
+    const float speed = static_cast<float>(current.raw_relative_velocity.Magnitude());
+    history.since_peak += delta;
+    float held = speed + std::max(history.peak_speed - speed, 0.f) * hold_weight(history.since_peak);
+    if (current.tracking == ControllerTrackingState::Tracked && speed >= held) {
+        history.peak_speed = speed;
+        history.since_peak = 0.f;
+        held = speed;
+    }
+    current.held_relative_velocity = s_speed_hold.enabled
+        ? with_length(current.relative_velocity, held, current.relative_velocity)
+        : current.relative_velocity;
+}
+
+// How much of the drop since the peak is held back: 1 / (1 + (t / hold)^steepness / 9). Near 1
+// well before hold_seconds, 0.9 at hold_seconds, then falling fast towards 0.
+float VRControllers::hold_weight(float since_peak) {
+    if (s_speed_hold.hold_seconds <= 0.f) {
+        return 0.f;
+    }
+    const float ratio = since_peak / s_speed_hold.hold_seconds;
+    return 1.f / (1.f + std::pow(ratio, s_speed_hold.steepness) / 9.f);
 }
 
 // The average of one velocity of the tracked samples among the last ticks. Samples the runtime

@@ -52,7 +52,7 @@ private:
 
     // The motion when the grip opened, in world units per second.
     struct ReleaseMotion {
-        // The hand relative to the pawn (ControllerState::relative_velocity).
+        // The hand relative to the pawn (ControllerState::held_relative_velocity).
         SDK::FVector hand_velocity{};
         SDK::FVector pawn_velocity{};
         // False when the runtime reported the hand as not tracked. Unknown counts as tracked:

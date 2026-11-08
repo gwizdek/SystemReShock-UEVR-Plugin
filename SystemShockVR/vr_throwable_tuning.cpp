@@ -31,6 +31,10 @@ void VRThrowableTuning::draw_velocity() {
     ImGui::SliderInt("Smoothing ticks", &smoothing.ticks,
         VRControllers::kMinSmoothingTicks, VRControllers::kMaxSmoothingTicks);
     ImGui::Checkbox("Speed from last tick", &smoothing.speed_from_last_tick);
+    SpeedHold& hold = VRControllers::speed_hold();
+    ImGui::Checkbox("Speed hold", &hold.enabled);
+    ImGui::SliderFloat("Hold [s]", &hold.hold_seconds, 0.05f, 0.5f, "%.2f");
+    ImGui::SliderFloat("Hold steepness", &hold.steepness, 2.f, 16.f, "%.1f");
 }
 
 void VRThrowableTuning::draw_speed_mode(ThrowableProfile& profile) {
