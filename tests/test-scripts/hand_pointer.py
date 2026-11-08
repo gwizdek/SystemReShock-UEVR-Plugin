@@ -146,6 +146,9 @@ class HandPointer:
         per_axis = [_solve2(pixel_rows, (dw1[k], dw2[k])) for k in range(3)]
         self._plane = (w0, p0, tuple(s[0] for s in per_axis), tuple(s[1] for s in per_axis))
         self._ray = _fit_ray(start, CALIBRATION_STEP_DEG, a0, a1, a2)
+        if not 0.5 < self._ray[0] <= 1.0:
+            raise RuntimeError(f"calibration gave no usable aim model (R={self._ray[0]:.3f}); "
+                               "reopen the MFD, for example after a plugin hot reload")
 
     # --- aiming ------------------------------------------------------------------------------
 

@@ -8,7 +8,9 @@ What it checks, for each display configuration:
 - inventory: pointing at an item hovers it, the grip opens its context menu, pointing at an
   entry selects it;
 - map: the trigger opens the Map tab, the right stick zooms the map one step up and down;
-- media: the trigger opens the Media tab, the right stick scrolls the list in 32-unit steps;
+- media: the trigger opens the Media tab, pointing at a row highlights it (in gamepad mode the
+  game needs a recent cursor movement for that), the right stick scrolls the list in 32-unit
+  steps;
 - the trigger opens the Inventory tab again;
 - windowed modes only: after the window moves, clicks still land on the tabs.
 
@@ -129,6 +131,8 @@ def check_media(report, mfd, pointer):
     rest = wait_changed_and_stable(offset, None)
     if not report.check("the list stays at the top with the pointer on an entry", rest == 0, f"offset {rest}"):
         return
+    highlighted = wait_until(mfd.media_highlighted_row, lambda v: v == MEDIA_ROW)
+    report.check("pointing at a media row highlights it", highlighted == MEDIA_ROW, f"row {highlighted}")
     vr_input.hold_stick(HAND, 0, -1.0, 0.2)
     down = wait_changed_and_stable(offset, 0)
     vr_input.hold_stick(HAND, 0, 1.0, 0.4)

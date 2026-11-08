@@ -154,6 +154,18 @@ class Mfd:
         centre = ((box["Min"]["X"] + box["Max"]["X"]) / 2, box["Min"]["Y"] - row_height / 2)
         return Target("media column labels", centre, TOLERANCE_SHARE * row_height)
 
+    def media_highlighted_row(self):
+        """Index of the highlighted media list row, or None."""
+        panel = uevr.field_address(self.hud, "WIDGET_MediaPanel")
+        highlighted = uevr.field(panel, "HighlightedMediaListItem")
+        if not isinstance(highlighted, dict):
+            return None
+        media = self.media_list()
+        for index in range(uevr.call(media, "GetChildrenCount")):
+            if uevr.call(media, "GetChildAt", {"Index": index})["address"] == highlighted["address"]:
+                return index
+        return None
+
     def media_row_target(self, index):
         row = uevr.call(self.media_list(), "GetChildAt", {"Index": index})["address"]
         return _bounds_target(f"media row {index}", uevr.field_address(row, "MESH_BG_Input"))
