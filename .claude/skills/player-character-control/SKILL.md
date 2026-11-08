@@ -69,6 +69,7 @@ python .claude/skills/player-character-control/scripts/pc.py <command>
 | `aim <actor>` or `aim x y z` | Faces the target and turns the right controller until the weapon points at it. Prints the remaining error and what the weapon's ray hits. |
 | `shoot <actor> [--max-shots 10]` | Shoots until the actor's `IsAlive` is false. Backs away while aiming and fires only when the weapon is not obstructed and the aim error is under 4 degrees. See "Weapons". |
 | `select`, `select 1`, `select sparq` | Without an argument, lists the hotbar slots and their items. With a slot number or part of an item name, selects that slot through the plugin's VR item selector, then prints the equipped weapon. Selecting a consumable uses it. |
+| `give <item> [count]` | Adds items to the inventory, for example `give FragGrenade 3` or `give medipatch 2`. The item is any loaded class under `/Game/Blueprints/Inventory/Items/` whose name contains the text; when more than one matches, it lists them. Prints the count before and after. |
 | `interact` | What the B button does: calls the pawn's `GamepadInteract`, which acts on what the weapon points at. Aim first. |
 | `god on`, `god off`, `god status` | God mode. Calls the game's own cheat `SetGodMode` on the player controller, which locks the pawn's health, and reads the lock back. The game's console command for it (`ke * SetGodMode 1`) does nothing, because the Shipping build leaves out `ke`. |
 | `press <actor> [--component BoxCollision] [--hand right] [--field Name] [--gap 10]` | Presses the component with the index fingertip: calibrates the hand, brings the fingertip `--gap` cm in front of the component, then pushes 0.5 cm every 0.2 s along the player's facing. A press counts when the UEVR log gets `Tried Interacting with:  <actor name>`, or, with `--field`, when that bool field of the actor changes. |
@@ -112,6 +113,12 @@ A typical task: `near` to find the target, `goto` its position, `face` the targe
   pointer turns less than the controller (about 0.75 degrees per degree), so it measures this
   each time. A slot widget's `SlottableObject` is its item. Do not start it with the right hand
   at the left wrist: the same click does something else there.
+- **Items:** the game's developer cheats sit on the player controller `CON_Hacker_C`
+  (`GrantItem`, `GrantLoadout`, `RefillVitals`, `SetGodMode`, ...). Its hidden debug menu runs
+  them as `ke` console commands, which the Shipping build leaves out. `CON_Hacker_C.GrantItem`
+  also finds nothing in Shipping, because its class lookup (`GetBlueprintClasses`) returns no
+  classes. `scripts\items.py` calls what it ends with, `COMP_Inventory_C.GrantItem` on the
+  pawn's `COMP_HackerInventory`, with the class and a count.
 - Doors: `DoorState` 0 closed, 3 opening, 2 open, 1 closing. A door closes about 5 s after it
   opens; `goto` through it right after it is open.
 

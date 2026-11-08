@@ -12,6 +12,7 @@
   python pc.py shoot <actor> [--max-shots 10]  shoot until the actor's IsAlive is false
   python pc.py interact                      what the B button does (the simulator has no B)
   python pc.py select [slot | item]          list hotbar slots, or select one through the VR item selector
+  python pc.py give <item> [count]           add items to the inventory (part of the class name)
   python pc.py god on|off|status             god mode (health locked); a save load clears it
   python pc.py press <actor> [--component BoxCollision] [--hand right] [--field HasBeenActivated]
   python pc.py shot <file.jpg>               desktop screenshot
@@ -25,6 +26,7 @@ from pathlib import Path
 
 import combat
 import hands
+import items
 import navigation
 import pathing
 import selector
@@ -129,6 +131,16 @@ def cmd_select(args):
     return 0
 
 
+def cmd_give(args):
+    try:
+        name, before, after = items.give(args.item, args.count)
+    except RuntimeError as error:
+        print(error)
+        return 1
+    print(f"{name}: {before} -> {after}")
+    return 0
+
+
 def cmd_god(args):
     locked = uevr.health_locked() if args.state == "status" else uevr.set_god_mode(args.state == "on")
     print(f"god mode {'on' if locked else 'off'}")
@@ -216,6 +228,10 @@ def parser():
     select = sub.add_parser("select")
     select.add_argument("item", nargs="?", help="slot number or part of the item name; none lists the slots")
     select.set_defaults(run=cmd_select)
+    give = sub.add_parser("give")
+    give.add_argument("item", help="part of the item class name, e.g. FragGrenade")
+    give.add_argument("count", type=int, nargs="?", default=1)
+    give.set_defaults(run=cmd_give)
     god = sub.add_parser("god")
     god.add_argument("state", choices=["on", "off", "status"])
     god.set_defaults(run=cmd_god)
