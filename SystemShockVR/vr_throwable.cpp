@@ -106,7 +106,7 @@ void VRThrowable::update_hand(const ThrowContext& context, VRHand hand) {
         hand_state = {};
     }
     else if (hand_state.release_pending) {
-        throw_from_hand(context, hand, current, hand_state.release);
+        finish_release(context, hand, current, hand_state.release);
     }
     else {
         keep_hot(context, current.item);
@@ -155,7 +155,7 @@ bool VRThrowable::use_grip_release(const ThrowContext& context, VRHand hand, con
     }
     const ReleaseMotion motion = release_motion(context, hand);
     if (hand_state.phase == Phase::Armed) {
-        throw_from_hand(context, hand, current, motion);
+        finish_release(context, hand, current, motion);
     }
     else {
         hand_state.release = motion;
@@ -164,11 +164,28 @@ bool VRThrowable::use_grip_release(const ThrowContext& context, VRHand hand, con
     return true;
 }
 
+// An untracked hand's motion is the runtime's estimate, which drifts. The item is disarmed and
+// stays in the hand, for the player to arm and throw again.
+void VRThrowable::finish_release(const ThrowContext& context, VRHand hand, const Held& current, const ReleaseMotion& motion) {
+    if (motion.tracked) {
+        throw_from_hand(context, hand, current, motion);
+        return;
+    }
+    API::get()->log_warn("[vr_throwable][finish_release] The %s hand was not tracked at the release; disarming instead of throwing",
+        VRControllers::hand_name(hand));
+    state(hand).release_pending = false;
+    disarm(context, hand, current);
+}
+
 // The pawn's velocity from its movement component, so a step of the player's real body does
 // not count.
 VRThrowable::ReleaseMotion VRThrowable::release_motion(const ThrowContext& context, VRHand hand) {
     const ControllerState& controller = VRControllers::get(hand);
-    const ReleaseMotion motion{ controller.relative_velocity, context.pawn->GetVelocity() };
+    const ReleaseMotion motion{
+        .hand_velocity = controller.relative_velocity,
+        .pawn_velocity = context.pawn->GetVelocity(),
+        .tracked = controller.tracking != ControllerTrackingState::NotTracked,
+    };
     API::get()->log_warn("[vr_throwable][release_motion] %s hand let go at %.0f units/s relative to the pawn "
         "(raw %.0f, world %.0f), pawn %.0f, runtime tracking: %s",
         VRControllers::hand_name(hand), motion.hand_velocity.Magnitude(), controller.raw_relative_velocity.Magnitude(),

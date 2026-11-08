@@ -29,8 +29,11 @@ struct ThrowInputResult {
 //   moves ArmTimestamp to the current time every tick, so the fuse beep keeps its slowest rhythm.
 // - A second trigger press disarms it.
 // - Releasing the grip takes the hand's velocity relative to the pawn and the pawn's velocity
-//   at that moment (VRControllers). An armed item is thrown from the hand with them and gets its full fuse from the throw. Released while still
-//   arming, it is thrown as soon as it is armed.
+//   at that moment (VRControllers). An armed item is thrown from the hand with them and gets its
+//   full fuse from the throw. Released while still arming, it is thrown as soon as it is armed.
+// - Tracking is checked only at the release. When the VR runtime does not track the hand then,
+//   its pose is an estimate: the item is disarmed instead and stays in the hand. Losing tracking
+//   while holding does nothing, so tracking can come back before the throw.
 //
 // See documentation/grenades.md.
 class VRThrowable final
@@ -52,6 +55,9 @@ private:
         // The hand relative to the pawn (ControllerState::relative_velocity).
         SDK::FVector hand_velocity{};
         SDK::FVector pawn_velocity{};
+        // False when the runtime reported the hand as not tracked. Unknown counts as tracked:
+        // without the runtime's state the throw still works.
+        bool tracked{ true };
     };
 
     struct HandState {
@@ -77,6 +83,7 @@ private:
     static void stop_game_fuse(SDK::UITEM_HandheldExplosive_Base_C* item);
     static void keep_hot(const ThrowContext& context, SDK::UITEM_HandheldExplosive_Base_C* item);
     static ReleaseMotion release_motion(const ThrowContext& context, VRHand hand);
+    static void finish_release(const ThrowContext& context, VRHand hand, const Held& held, const ReleaseMotion& motion);
     static void throw_from_hand(const ThrowContext& context, VRHand hand, const Held& held, const ReleaseMotion& motion);
 
     static HandState s_left;

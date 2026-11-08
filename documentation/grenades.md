@@ -367,6 +367,12 @@ gas grenades and proximity mines keep the vanilla throw.
   its full fuse (`DetonationTimer`, 3 s) from the throw, with the vanilla beep that speeds up.
 - Releasing the grip while the grenade is still arming throws it as soon as it is armed, with the
   hand's velocity at the release.
+- When the VR runtime reports the hand as not tracked at the release, the hand's pose is only an
+  estimate that drifts. The grenade is then not thrown: it is disarmed, as with a second trigger
+  press, and stays in the hand. The player arms and throws again. A release while still arming
+  disarms as soon as the game has armed. Tracking is checked only at the release: losing it while
+  holding does nothing, so it can come back before the throw. Without the runtime's state
+  (unknown), the throw works as usual.
 - Releasing the grip with an unarmed grenade does nothing; the grenade stays in the hand.
 - The vanilla throw and toss animations and their messages do not run for the frag grenade.
 - Contact damage comes from the release speed, with the game's `GetContactDamageFromSpeed`.
