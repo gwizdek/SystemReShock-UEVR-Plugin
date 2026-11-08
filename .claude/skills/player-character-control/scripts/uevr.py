@@ -36,6 +36,23 @@ def field(address, name):
     return get("/explorer/field", address=address, fieldName=name)["value"]
 
 
+def field_offset(type_name, name):
+    """Byte offset of a field in a class or struct, for example ("/Script/Engine.Actor", "RootComponent")."""
+    for item in get("/explorer/type", typeName=type_name)["fields"]:
+        if item["name"] == name:
+            return item["offset"]
+    raise RuntimeError(f"{type_name} has no field {name}")
+
+
+def lua(code):
+    """Runs code in the UEVR MCP plugin's own Lua state and returns its result.
+    The state keeps globals between calls. See .claude/skills/uevr-mcp/SKILL.md for its limits."""
+    reply = post("/lua/exec", {"code": code})
+    if not reply.get("success", True):
+        raise RuntimeError(f"Lua failed: {reply}")
+    return reply.get("result")
+
+
 def field_address(address, name):
     value = field(address, name)
     if not isinstance(value, dict) or "address" not in value:
@@ -61,6 +78,20 @@ def pause_menu():
     pawn = player()["pawn"]
     ui_field = "CyberspaceUI" if "Avatar" in pawn["class"] else "PlayerHUDWidget"
     return field_address(field_address(pawn["address"], ui_field), "WIDGET_MainMenu_InGame")
+
+
+def health_locked():
+    """True while god mode is on: the pawn's health attribute is locked and cannot change."""
+    manager = field_address(player()["pawn"]["address"], "COMP_AttribManager")
+    health = call(manager, "GetAttribInstance", {"Attrib": call(manager, "GetHealthAttrib")["address"]})
+    return bool(call(health["address"], "IsLocked"))
+
+
+def set_god_mode(on):
+    """Calls the game's own cheat, CON_Hacker_C.SetGodMode, on the player controller. It locks the
+    pawn's health. Loading a save clears it. Returns the lock state read back from the game."""
+    call(player()["controller"]["address"], "SetGodMode", {"State": bool(on)})
+    return health_locked()
 
 
 def ensure_unpaused():

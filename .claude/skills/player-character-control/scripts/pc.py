@@ -6,7 +6,12 @@
   python pc.py face 180                      turn until the pawn's yaw is 180
   python pc.py turn -45                      turn the body by -45 degrees
   python pc.py walk -264,1593 -264,1843      walk through waypoints (x,y in cm)
+  python pc.py goto -831 1917 [0]            walk a path planned by the game's navigation
   python pc.py look 30 [--pitch -10]         set the head yaw/pitch relative to the body
+  python pc.py aim <actor | x y z>           point the right-hand weapon at an actor or a point
+  python pc.py shoot <actor> [--max-shots 10]  shoot until the actor's IsAlive is false
+  python pc.py interact                      what the B button does (the simulator has no B)
+  python pc.py god on|off|status             god mode (health locked); a save load clears it
   python pc.py press <actor> [--component BoxCollision] [--hand right] [--field HasBeenActivated]
   python pc.py shot <file.jpg>               desktop screenshot
 """
@@ -14,10 +19,13 @@ import argparse
 import math
 import os
 import sys
+import time
 from pathlib import Path
 
+import combat
 import hands
 import navigation
+import pathing
 import simhost
 import uevr
 
@@ -64,6 +72,53 @@ def cmd_walk(args):
     ok = navigation.walk(waypoints)
     cmd_pose(args)
     return 0 if ok else 1
+
+
+def cmd_goto(args):
+    z = args.z if args.z is not None else uevr.pawn_pose()[2] - 82
+    try:
+        ok = pathing.goto((args.x, args.y, z))
+    except RuntimeError as error:
+        print(f"{error}: a closed door or a wall may be in the way")
+        ok = False
+    cmd_pose(args)
+    return 0 if ok else 1
+
+
+def target_point(values):
+    """An actor address (0x...) or x y z in cm."""
+    if len(values) == 1 and values[0].startswith("0x"):
+        return uevr.location(values[0])
+    if len(values) != 3:
+        raise SystemExit("aim needs an actor address or x y z")
+    return tuple(float(v) for v in values)
+
+
+def cmd_aim(args):
+    if uevr.ensure_unpaused():
+        time.sleep(0.5)
+    target = target_point(args.target)
+    combat.face(target)
+    error = combat.aim_at(target)
+    hit = combat.ray_hit()
+    print(f"aim error yaw {error[0]:.1f} pitch {error[1]:.1f}; ray hits "
+          f"{hit['fullName'].split('.')[-1] if hit else 'nothing'}")
+
+
+def cmd_shoot(args):
+    return 0 if combat.shoot(args.actor, max_shots=args.max_shots) else 1
+
+
+def cmd_interact(_):
+    hit = combat.ray_hit()
+    print(f"interact; ray hits {hit['fullName'].split('.')[-1] if hit else 'nothing'}")
+    combat.interact()
+
+
+def cmd_god(args):
+    locked = uevr.health_locked() if args.state == "status" else uevr.set_god_mode(args.state == "on")
+    print(f"god mode {'on' if locked else 'off'}")
+    return 0 if args.state == "status" or locked == (args.state == "on") else 1
 
 
 def cmd_look(args):
@@ -127,10 +182,26 @@ def parser():
     walk = sub.add_parser("walk")
     walk.add_argument("waypoints", nargs="+")
     walk.set_defaults(run=cmd_walk)
+    goto = sub.add_parser("goto")
+    goto.add_argument("x", type=float)
+    goto.add_argument("y", type=float)
+    goto.add_argument("z", type=float, nargs="?", default=None, help="default: the player's floor")
+    goto.set_defaults(run=cmd_goto)
     look = sub.add_parser("look")
     look.add_argument("yaw", type=float)
     look.add_argument("--pitch", type=float, default=0)
     look.set_defaults(run=cmd_look)
+    aim = sub.add_parser("aim")
+    aim.add_argument("target", nargs="+", help="actor address (0x...) or x y z in cm")
+    aim.set_defaults(run=cmd_aim)
+    shoot = sub.add_parser("shoot")
+    shoot.add_argument("actor")
+    shoot.add_argument("--max-shots", type=int, default=10)
+    shoot.set_defaults(run=cmd_shoot)
+    sub.add_parser("interact").set_defaults(run=cmd_interact)
+    god = sub.add_parser("god")
+    god.add_argument("state", choices=["on", "off", "status"])
+    god.set_defaults(run=cmd_god)
     press = sub.add_parser("press")
     press.add_argument("actor")
     press.add_argument("--component", default="BoxCollision")

@@ -1,6 +1,6 @@
 ---
 name: player-character-control
-description: Control the player character in the running game without the headset - walk, turn, look, move the hands and press buttons - through a simulated Windows Mixed Reality headset (tools/WmrSimHost), and measure the result through the UEVR MCP API. Use when a test needs the player to move somewhere, look somewhere, reach for or press something, or when the user asks Claude to drive the character.
+description: Control the player character in the running game without the headset - walk paths, turn, look, move the hands, press buttons and keypads, aim, shoot and interact - through a simulated Windows Mixed Reality headset (tools/WmrSimHost), and measure the result through the UEVR MCP API. Use when a test needs the player to move somewhere, look somewhere, reach for or press something, or when the user asks Claude to drive the character.
 ---
 
 # Player character control
@@ -30,9 +30,10 @@ Steps 2 and 4 are clicks in the Mixed Reality Portal. Ask the user to do them.
 3. **Start the host** in the background (Bash `run_in_background`), then wait for the line
    `ready on \\.\pipe\WmrSimHost`:
    ```
-   tools/WmrSimHost/bin/Release/net48/WmrSimHost.exe run 7200
+   tools/WmrSimHost/bin/Release/net48/WmrSimHost.exe run 0
    ```
-   The number is a time limit in seconds; 0 runs until `shutdown`. Exactly one
+   0 runs until `shutdown`. A number is a time limit in seconds; when it runs out, the headset is
+   removed and the game has to be restarted, so use 0 for a session. Exactly one
    "Perception Simulation Headset for Windows Mixed Reality" must now be listed:
    `powershell -NoProfile -Command "Get-PnpDevice -PresentOnly | Where-Object FriendlyName -like 'Perception Simulation*'"`.
 4. **Portal check.** The Portal must show the simulated headset, not the G2. In its simulation
@@ -45,6 +46,9 @@ Steps 2 and 4 are clicks in the Mixed Reality Portal. Ask the user to do them.
    hands `tracked`.
 6. **Get into the game:** `scripts\game\main-menu.ps1`, then
    `scripts\game\load-save.ps1 -Name QuickSave -Wait` (or another save; `-List` shows them).
+7. **Turn god mode on:** `pc.py god on`, so that enemies, falls and hazards cannot kill the player
+   during a test. Loading a save turns it off, so run it again after every load. Use god mode
+   only in sessions with the simulator, not when the user plays.
 
 ## Commands
 
@@ -60,14 +64,69 @@ python .claude/skills/player-character-control/scripts/pc.py <command>
 | `face 180` | Turns the body until the pawn's yaw is 180. |
 | `turn -45` | Turns the body by -45 degrees. |
 | `walk x1,y1 x2,y2 ...` | Walks through waypoints (cm): aims at the next point, pushes the left stick for 0.5 s, re-reads the position, repeats until within 40 cm. |
+| `goto x y [z]` | Walks to any point along a path that the game's own navigation plans (see "Paths and movement without the stick"). `z` defaults to the player's floor. Stops at the reachable point nearest the target. Prints `no path to ...` and exits with 1 when nothing reaches it, for example behind a closed door. Does not turn the view. |
 | `look 30 [--pitch -10]` | Sets the head yaw and pitch relative to the body. `look 0` resets it. |
+| `aim <actor>` or `aim x y z` | Faces the target and turns the right controller until the weapon points at it. Prints the remaining error and what the weapon's ray hits. |
+| `shoot <actor> [--max-shots 10]` | Shoots until the actor's `IsAlive` is false. Backs away while aiming and fires only when the weapon is not obstructed and the aim error is under 4 degrees. See "Weapons". |
+| `interact` | What the B button does: calls the pawn's `GamepadInteract`, which acts on what the weapon points at. Aim first. |
+| `god on`, `god off`, `god status` | God mode. Calls the game's own cheat `SetGodMode` on the player controller, which locks the pawn's health, and reads the lock back. The game's console command for it (`ke * SetGodMode 1`) does nothing, because the Shipping build leaves out `ke`. |
 | `press <actor> [--component BoxCollision] [--hand right] [--field Name] [--gap 10]` | Presses the component with the index fingertip: calibrates the hand, brings the fingertip `--gap` cm in front of the component, then pushes 0.5 cm every 0.2 s along the player's facing. A press counts when the UEVR log gets `Tried Interacting with:  <actor name>`, or, with `--field`, when that bool field of the actor changes. |
 | `shot file.jpg` | Desktop screenshot of the game. |
 
-`walk`, `face` and `press` close the pause menu first.
+`walk`, `goto`, `face`, `aim`, `shoot` and `press` close the pause menu first.
 
-A typical task: `near` to find the target, `map` to find a way to it, `walk` along waypoints on
-walkable cells, `face` the target, then `press` or `shot`.
+A typical task: `near` to find the target, `goto` its position, `face` the target, then `press`,
+`aim` and `interact`, `shoot`, or `shot`. Use `walk` when a test is about stick movement itself.
+
+## Weapons, buttons and interact
+
+- **The weapon aims the camera.** The game attaches `PlayerCamera` to the weapon (socket
+  `Laser`), so shots and the interact trace follow the right hand. `scripts\combat.py` turns the
+  simulated right controller and reads the camera direction back. One degree of controller yaw
+  turns the aim one degree to the left; one degree of pitch raises it about one degree.
+- **A shot counts only when `CurrentMagazineAmmo` drops** on the equipped weapon
+  (`COMP_HackerInventory.CurrentEquippedWeapon`). The trigger reaches the game even when the
+  weapon cannot fire.
+- **The weapon does not fire when something is too close in front of it:** a wall, or an enemy in
+  melee range (about 1.2 m). The inventory's `IsWeaponObstructed` shows it. Stand about 1 m away
+  from walls. Enemies like the mutants close in fast, so `shoot` backs away while it aims: the
+  path follower keeps the facing, so the weapon stays on the enemy.
+- **Check line of sight from the weapon** (`combat.can_see`), not from head height. A half-height
+  lattice wall blocked the weapon but not a ray 150 cm above the floor.
+- **Plan paths to a point next to an enemy,** not to its location. Its own cells count as taken,
+  and the plan fails.
+- **The simulator has no A, B, X or Y button.** Perception Simulation emulates the first WMR
+  motion controller (trackpad, menu, stick, trigger, squeeze). The G2 controller's buttons use
+  another OpenXR profile. UEVR's bindings for the simulated controller give no gamepad button
+  for a trackpad click, and `uevr_input_gamepad` buttons do not reach the game either.
+  `interact` calls `GamepadInteract` instead, which is what the B action calls.
+- **Finger presses need the player close:** the arm reaches about 65 cm from the pawn. Stand
+  25-30 cm from a panel, for example by walking toward a point just past it. A keypad's digits
+  are the components `TargetBox0` to `TargetBox9` (`pc.py press <keypad> --component TargetBox4
+  --hand left`; the right hand holds the weapon). `TargetKeycodeValue` holds the code.
+- Doors: `DoorState` 0 closed, 3 opening, 2 open, 1 closing. A door closes about 5 s after it
+  opens; `goto` through it right after it is open.
+
+## Paths and movement without the stick
+
+The game has no Unreal nav mesh, so the engine's `SimpleMoveToLocation` and
+`FindPathToLocationSynchronously` find nothing. NPCs plan their routes with the game's native
+voxel navigation (`VoxelNavAgentComponent`, 50 cm cells). Their movement component then calls
+`AddMovementInput` on the pawn every tick. They use no input device.
+
+The player pawn has the same nav agent, in its field `COMP_VoxelCullableNavAgent`.
+`scripts\pathing.py` uses it the same way:
+
+1. `plan` calls `TryPathToLocation` on the player's agent, reads the points with
+   `GetVoxelPathLength` and `GetWorldPathPointAtNodeIndex`, then calls `TryStopPathing`. A point's
+   z is 25 cm above the floor. A long route can come back in parts, so `goto` plans again from
+   where each part ends.
+2. `follow` starts a frame callback (`mcp.on_frame`) in the UEVR MCP Lua state. Every frame it
+   reads the pawn's position and writes the direction to the next point into the pawn's
+   `ControlInputVector`, which is what `AddMovementInput` does. It moves to the next point within
+   30 cm and clears the input at the end.
+
+The pawn walks at walking speed and keeps its facing; the view does not turn toward the path.
 
 Raw host commands (`status`, `stick`, `button`, `analog`, `tracking`, `pose`, `head`, `turn`,
 `move`, `release`, `device`, `shutdown`) are in `tools\WmrSimHost\README.md`. Send one with
@@ -78,6 +137,8 @@ Raw host commands (`status`, `stick`, `button`, `analog`, `tracking`, `pose`, `h
 - UEVR runs in HMD aim mode: the body follows the head. A head yaw or body turn of +N degrees
   raises the pawn's yaw and the control rotation by exactly N.
 - Left stick at full deflection for 2 s moves the player about 5.5 m along its facing.
+- `goto` from the lower Medical room up the ramp to the cryobed (about 8.5 m, 18 path points)
+  took under 2 s.
 - Right stick at full deflection for 1 s turns the view about 133 degrees through the plugin's
   smooth turn (`handle_smooth_turning`, look sensitivity 5).
 - The pawn's z is its capsule center, about 82 cm above the floor.
