@@ -182,6 +182,10 @@ void VRMFD::hide_mfd(SDK::ACON_Hacker_C* ctrl, UWIDGET_PlayerHUD_C* neural_hud) 
         if (SDK::UKismetSystemLibrary::IsValid(neural_hud)) {
             VRMFDPointer::release_buttons(neural_hud);
         }
+        // A keyboard key or mouse button switches the game to keyboard and mouse mode
+        // (CON_Hacker's any-key handler), for example Escape closing the pause menu. The
+        // per-tick SetIsUsingGamepad(true) runs only in the XInput callback, so without VR input
+        // the legends would show keyboard keys until the next controller input.
         if (ctrl != nullptr) {
             ctrl->SetIsUsingGamepad(true);
         }
