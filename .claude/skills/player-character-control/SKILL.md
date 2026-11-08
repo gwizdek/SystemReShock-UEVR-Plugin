@@ -184,6 +184,11 @@ Raw host commands (`status`, `stick`, `button`, `analog`, `tracking`, `pose`, `h
   to start.
 - **Stopping the host removes the headset.** The game then loses its VR headset. Close the game
   first, then send `{"cmd":"shutdown"}`.
+- **Many switches between the simulator and the real headset can slow the real headset down.**
+  After a day of switching, the game on the G2 ran at 65-72 fps: `stat unit` showed GPU 15 ms
+  while the GPU was only about 50 % busy and nothing else used CPU or GPU, so frames waited on the
+  Mixed Reality runtime. A restart fixed it. The Perception Simulation services keep running after
+  `shutdown`, and the Portal process stays the same through every switch.
 - **Do not use the Portal's Simulation toggle or the Perception Simulation Control app while the
   host runs.** Switching the Control app's headset on once removed the simulated headset and the
   Portal fell back to the G2.
