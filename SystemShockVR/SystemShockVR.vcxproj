@@ -180,6 +180,7 @@
     <ClInclude Include="rendering\d3d12.hpp" />
     <ClInclude Include="rendering\shared.hpp" />
     <ClInclude Include="vr_mfd.hpp" />
+    <ClInclude Include="vr_mfd_pointer.hpp" />
     <ClInclude Include="vr_options_menu.hpp" />
     <ClInclude Include="vr_settings.hpp" />
     <ClInclude Include="vr_setting_store.hpp" />
@@ -308,6 +309,7 @@
     <ClCompile Include="vr_body.cpp" />
     <ClCompile Include="vr_item_selector.cpp" />
     <ClCompile Include="vr_mfd.cpp" />
+    <ClCompile Include="vr_mfd_pointer.cpp" />
     <ClCompile Include="vr_options_menu.cpp" />
     <ClCompile Include="vr_settings.cpp" />
     <ClCompile Include="vr_setting_store.cpp" />

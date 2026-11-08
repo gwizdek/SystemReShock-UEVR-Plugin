@@ -72,14 +72,34 @@ same classes bind to it.
 ## What the plugin does in VR
 
 UEVR feeds the VR controllers to the game as an XInput gamepad, so the game switches to gamepad
-mode at the first button press and back to keyboard and mouse mode at the first mouse click
-the plugin sends through `SendInput` for the MFD. The plugin steers this: while the MFD is
-open, `handle_mfd_interactions` calls `SetIsUsingGamepad(false)` every input tick, because the
-MFD is driven with a mouse cursor. During play, `handle_citadel_station_xinput` calls
-`SetIsUsingGamepad(true)` every input tick, so legends and tutorial texts show controller
-icons. The call is needed every tick and not only once when the MFD closes: `hide_mfd`
-releases the mouse buttons the MFD handler pressed, and Windows delivers those releases a
-frame or two later, which would switch the game back to keyboard mode.
+mode at the first button press and back to keyboard and mouse mode when the real mouse is used.
+The plugin steers this: while the MFD is open, `handle_mfd_interactions` calls
+`SetIsUsingGamepad(false)` every input tick, because in keyboard and mouse mode the game draws
+the MFD cursor. During play, `handle_citadel_station_xinput` calls `SetIsUsingGamepad(true)`
+every input tick, so legends and tutorial texts show controller icons. `hide_mfd` also switches
+to gamepad mode when the MFD closes.
+
+The plugin sends no Windows input for the MFD. `VRMFDPointer` (`vr_mfd_pointer.cpp`) drives
+the game's own virtual mouse on `WIDGET_PlayerHUD.PANEL_Camera`, a `UCameraPanelWidget`. The
+MFD widgets are perspective mesh widgets that this panel hit-tests, and the game uses the same
+virtual mouse for gamepads:
+
+- Pointing: the right hand's `WidgetInteractionRight` hits `MFDMaskComponent`, a widget
+  component as large as the viewport at the place of the UEVR UI layer. `Get2DHitLocation` is
+  a viewport pixel. `USlateBlueprintLibrary::ScreenToWidgetAbsolute` with
+  `bIncludeWindowPosition = false` turns it into the desktop coordinates that
+  `SetVirtualMouseScreenLocation` takes. The engine uses the viewport's own geometry, so the
+  window mode, the monitor and the DPI scale need no code in the plugin.
+- Buttons: the trigger is `VirtualMouseButtonDown/Up(LeftMouseButton)`, the grip the right
+  button. The grip that closes the MFD at the left wrist is not also a right click.
+  `hide_mfd` calls `ResetMouseStates`, so a button held while the MFD closes is released.
+- Wheel: the right stick up and down. On the map tab it calls `HandleZoom`, the game's own
+  wheel input, which zooms only while the pointer is over the map. On the media tab it
+  scrolls the media list, or the open log, directly; the game gets the wheel for these
+  scroll boxes from Slate, which the virtual mouse does not send. The open tab is read from
+  `CurrentMFDTab`, because the tab panels report `IsVisible()` true on every tab.
+- In keyboard and mouse mode the panel copies the OS cursor position into the virtual mouse
+  when the real mouse moves. The plugin sets the position again on the next tick.
 
 Gamepad mode has one effect on play that does not work in VR: `ShouldFocusOnInteract` on
 `INTERACT_Focusable_Base`, overridden by `INTERACT_Keypad` and `PUZZLE_Base`, returns

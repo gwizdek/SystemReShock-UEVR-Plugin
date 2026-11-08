@@ -64,6 +64,7 @@
 #include "vr_body.hpp"
 #include "vr_item_selector.hpp"
 #include "vr_mfd.hpp"
+#include "vr_mfd_pointer.hpp"
 #include "vr_avatar.hpp"
 #include "vr_options_menu.hpp"
 #include "vr_snap_turn.hpp"
@@ -792,16 +793,19 @@ void UEVRPlugin::handle_xinput(XINPUT_STATE* state, const UEVR_VRData* vr) {
                 return;
             }
 
+            // The grip at the left wrist closes the MFD; that press is not also a right click.
+            bool closing_mfd{ false };
             if (m_gamepad_right_shoulder.is_pressed()) {
                 if (g_vr_body->HandInteractionRight()->IsReachingSocket(UKismetStringLibrary::Conv_StringToName(L"LeftInnerWristSocket"), 7.0f)) {
                     static_cast<APAWN_Hacker_Implant_C*>(m_pawn.get())->InpActEvt_Real_ToggleMFD_K2Node_InputActionEvent_43(FKey{});
+                    closing_mfd = true;
                 }
             }
-            
+
             // Left Shoulder - close MFD
             m_gamepad_left_shoulder.when_pressed_send(state, XINPUT_GAMEPAD_X);
-            
-            handle_mfd_interactions(state, vr);
+
+            handle_mfd_interactions(state, closing_mfd);
 
             m_gamepad_right_shoulder.mute_state(state);
             m_gamepad_left_shoulder.mute_state(state);
@@ -1379,7 +1383,7 @@ void UEVRPlugin::handle_game_state_change() {
                         if (UKismetSystemLibrary::IsValid(m_neural_hud)) {
                             m_neural_hud->PANEL_Hotbar->SetVisibility(ESlateVisibility::Hidden);
                         }
-                        VRMFD::hide_mfd(static_cast<ACON_Hacker_C*>(m_pawn.get()->Controller));
+                        VRMFD::hide_mfd(static_cast<ACON_Hacker_C*>(m_pawn.get()->Controller), m_neural_hud);
 
                     }
                     break;
@@ -1814,68 +1818,43 @@ void UEVRPlugin::handle_primary_item_selector(XINPUT_STATE* state, const UEVR_VR
     }
 }
 
-void UEVRPlugin::handle_mfd_interactions(XINPUT_STATE* state, const UEVR_VRData* vr) {
-    static FVector2D cursor_pos{ 0.f, 0.f };
+// The MFD is driven with the game's own virtual mouse (VRMFDPointer); no Windows input is sent.
+// The right hand points, the trigger is the left button, the grip the right button, and the
+// right stick up and down stands in for the mouse wheel.
+void UEVRPlugin::handle_mfd_interactions(XINPUT_STATE* state, bool closing_mfd) {
     try {
-        if (g_vr_body == nullptr) {
-            API::get()->log_error("[plugin][handle_mfd_interactions] vr_body nullptr");
+        if (g_vr_body == nullptr || !UKismetSystemLibrary::IsValid(m_neural_hud)) {
             return;
         }
 
-        auto ctrl = (SDK::ACON_Hacker_C*)m_pawn.get()->Controller;
-        ctrl->SetIsUsingGamepad(false);
+        // Keyboard and mouse mode makes the game draw the MFD cursor.
+        static_cast<SDK::ACON_Hacker_C*>(m_pawn.get()->Controller)->SetIsUsingGamepad(false);
 
-        // mute controller A, Y buttons
         m_gamepad_btn_a.mute_state(state);
         m_gamepad_btn_b.mute_state(state);
-        //m_gamepad_btn_x.mute_state(state);
         m_gamepad_btn_y.mute_state(state);
-
         m_gamepad_right_trigger.mute_state(state);
         m_gamepad_right_shoulder.mute_state(state);
 
-        // scroll up
-        if (state->Gamepad.sThumbRY > INPUT_DEADZONE_HI && m_mouse_wheel_debounce_timer > MOUSE_WHEEL_DEBOUNCE_TIME) {
-            PluginUtils::send_mouse(0x0A, false);
-            m_mouse_wheel_debounce_timer = 0.f;
-        }
-        // scroll down
-        if (state->Gamepad.sThumbRY < -INPUT_DEADZONE_HI && m_mouse_wheel_debounce_timer > MOUSE_WHEEL_DEBOUNCE_TIME) {
-            PluginUtils::send_mouse(0x0B, false);
-            m_mouse_wheel_debounce_timer = 0.f;
-        }
-        // mute sticks that move cursor
+        int scroll_direction = state->Gamepad.sThumbRY > INPUT_DEADZONE_HI ? 1
+            : state->Gamepad.sThumbRY < -INPUT_DEADZONE_HI ? -1 : 0;
+        // The game moves the virtual mouse with the right stick (UpdateGamepadCursor).
         state->Gamepad.sThumbRX = 0;
         state->Gamepad.sThumbRY = 0;
 
-        if (m_gamepad_right_trigger.is_pressed()) {
-            PluginUtils::send_mouse(VK_LBUTTON, false);
-        }
+        VRMFDPointer::move_to_hand(m_neural_hud, m_pawn.get());
 
-        if (m_gamepad_right_trigger.is_released()) {
-            PluginUtils::send_mouse(VK_LBUTTON, true);
+        if (m_gamepad_right_trigger.is_pressed() || m_gamepad_right_trigger.is_released()) {
+            VRMFDPointer::set_button(m_neural_hud, VRMFDPointer::Button::Left, m_gamepad_right_trigger.is_pressed());
         }
-
-        if (m_gamepad_right_shoulder.is_pressed()) {
-            PluginUtils::send_mouse(VK_RBUTTON, false);
+        if (m_gamepad_right_shoulder.is_pressed() && !closing_mfd) {
+            VRMFDPointer::set_button(m_neural_hud, VRMFDPointer::Button::Right, true);
         }
-
         if (m_gamepad_right_shoulder.is_released()) {
-            PluginUtils::send_mouse(VK_RBUTTON, true);
+            VRMFDPointer::set_button(m_neural_hud, VRMFDPointer::Button::Right, false);
         }
 
-        ctrl->SetIsUsingGamepad(false);
-        if (g_vr_body->WidgetInteractionRight()->HoveredWidgetComponent != nullptr) {
-            cursor_pos = g_vr_body->WidgetInteractionRight()->Get2DHitLocation();
-        }
-        else {
-            cursor_pos = { 0.f, 0.f };
-        }
-        if (cursor_pos.X != 0 && cursor_pos.Y != 0) {
-            ctrl->SetMouseLocation((int32)cursor_pos.X, (int32)cursor_pos.Y);
-        }
-
-        //m_vr_hud->update_laser_pointer_length(100.f);
+        VRMFDPointer::scroll(m_neural_hud, m_pawn.get(), scroll_direction);
     }
     catch (...) {
         API::get()->log_error("[plugin][handle_mfd_interactions] Exception");

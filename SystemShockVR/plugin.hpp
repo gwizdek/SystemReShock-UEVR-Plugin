@@ -191,7 +191,6 @@ private:
 
     // utils
     int32 m_viewport_size_x{ 1920 }, m_viewport_size_y{ 1080 };
-    float m_mouse_wheel_debounce_timer{ 0.f };
     FHitResult m_reusable_hit_result{};
     bool m_gui_visible{ true };
     bool m_trigger_test_1{ false };
@@ -213,7 +212,7 @@ public:
     void handle_deferred_camera_reset(float delta);
     void handle_level_change();
     void handle_media_display();
-    void handle_mfd_interactions(XINPUT_STATE* state, const UEVR_VRData* vr);
+    void handle_mfd_interactions(XINPUT_STATE* state, bool closing_mfd);
     void handle_ads();
     void apply_vr_options_menu_settings();
     void handle_lean();

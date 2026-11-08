@@ -19,6 +19,7 @@
 #include "BridgeSDK/_BP_HackerHardware_classes.hpp"
 
 #include "vr_mfd.hpp"
+#include "vr_mfd_pointer.hpp"
 #include "vr_plugin_shared.hpp"
 #include "plugin_utils.hpp"
 
@@ -105,7 +106,7 @@ void VRMFD::show_mfd() {
     }
 }
 
-void VRMFD::hide_mfd(SDK::ACON_Hacker_C* ctrl) {
+void VRMFD::hide_mfd(SDK::ACON_Hacker_C* ctrl, UWIDGET_PlayerHUD_C* neural_hud) {
     try {
         if (g_vr_body == nullptr) {
             API::get()->log_error("[plugin][hide_mfd] Invalid vr_body");
@@ -130,12 +131,11 @@ void VRMFD::hide_mfd(SDK::ACON_Hacker_C* ctrl) {
 
         g_vr_body->HackerHardware()->SetWidgetVisibility(true);
 
-        // The MFD handler presses mouse buttons for the trigger and the right shoulder. When
-        // the MFD closes while one is held, the handler no longer runs and its release is never
-        // sent: Windows then keeps the button down, the pointer stays captured and hidden, and
-        // the late click puts the game back into keyboard and mouse mode. Release both here.
-        PluginUtils::send_mouse(VK_LBUTTON, true);
-        PluginUtils::send_mouse(VK_RBUTTON, true);
+        // The MFD handler presses virtual mouse buttons for the trigger and the grip. When the
+        // MFD closes while one is held, the handler no longer runs to release it.
+        if (SDK::UKismetSystemLibrary::IsValid(neural_hud)) {
+            VRMFDPointer::release_buttons(neural_hud);
+        }
         if (ctrl != nullptr) {
             ctrl->SetIsUsingGamepad(true);
         }
