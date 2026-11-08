@@ -10,6 +10,7 @@ void VRThrowableTuning::draw() {
         return;
     }
     draw_tracking();
+    draw_velocity();
     draw_profiles();
 }
 
@@ -20,6 +21,15 @@ void VRThrowableTuning::draw_tracking() {
     ImGui::Text("Left: %s   Right: %s",
         VRControllers::tracking_name(VRControllers::get(VRHand::Left).tracking),
         VRControllers::tracking_name(VRControllers::get(VRHand::Right).tracking));
+}
+
+// Tracked samples only; see VRControllers::smoothed_velocity.
+void VRThrowableTuning::draw_velocity() {
+    VelocitySmoothing& smoothing = VRControllers::smoothing();
+    ImGui::SeparatorText("Controller velocity");
+    ImGui::Checkbox("Smooth velocity", &smoothing.enabled);
+    ImGui::SliderInt("Smoothing ticks", &smoothing.ticks,
+        VRControllers::kMinSmoothingTicks, VRControllers::kMaxSmoothingTicks);
 }
 
 void VRThrowableTuning::draw_speed_mode(ThrowableProfile& profile) {

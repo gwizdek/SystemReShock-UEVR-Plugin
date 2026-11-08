@@ -389,6 +389,12 @@ tick time. When the grip
 opens, the plugin takes that velocity. It is measured in the world, so it includes the pawn's own
 movement.
 
+Optionally the velocity is smoothed: it is then the average of the last 2 to 4 ticks' velocities
+(`VRControllers::smoothed_velocity`). Ticks in which the runtime reported the controller as not
+tracked, or its state is unknown, are left out. When no tick is left, the raw velocity of the
+current tick is used. Smoothing is off by default; "Throw tuning" in the plugin window turns it on
+and sets the number of ticks.
+
 The launch speed comes from the hand speed `v` in one of two modes, set by the throwable's profile
 (`speed_mode`):
 

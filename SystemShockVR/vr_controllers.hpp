@@ -29,6 +29,13 @@ struct ControllerAxes {
     SDK::FVector up{};
 };
 
+// Optional smoothing of ControllerState::velocity. The plugin window changes it while testing.
+struct VelocitySmoothing {
+    bool enabled{ false };
+    // Ticks averaged, VRControllers::kMinSmoothingTicks to kMaxSmoothingTicks.
+    int ticks{ 2 };
+};
+
 // One controller in the current engine tick.
 struct ControllerState {
     // False until the controller has been read once, for example right after a level change.
@@ -37,6 +44,8 @@ struct ControllerState {
     SDK::FVector location{};
     ControllerAxes axes{};
     // The move since the tick before, in world units per second. Zero until two reads.
+    SDK::FVector raw_velocity{};
+    // raw_velocity, or with smoothing on the average over the last ticks (VelocitySmoothing).
     SDK::FVector velocity{};
     // The turn since the tick before, in radians per second about a world axis. Zero until two reads.
     SDK::FVector angular_velocity{};
@@ -57,6 +66,9 @@ struct ControllerState {
 class VRControllers final
 {
 public:
+    static constexpr int kMinSmoothingTicks = 2;
+    static constexpr int kMaxSmoothingTicks = 4;
+
     // Called once per engine tick. Installs the runtime hook once the OpenXR runtime is ready.
     static void update(SDK::A_BP_VRBody_C* vr_body, float delta);
 
@@ -75,6 +87,8 @@ public:
     // For the plugin window: what is hooked, or why the runtime's tracking state is not available.
     static const std::string& tracking_status();
 
+    static VelocitySmoothing& smoothing();
+
 private:
     enum class HookPhase { WaitingForRuntime, Hooked, Unavailable };
 
@@ -87,9 +101,25 @@ private:
 
     using Spaces = std::array<LocatedSpace, OpenXRRuntime::kMaxSpaces>;
 
+    // One tick's raw velocity, and whether the runtime tracked the controller in that tick.
+    struct VelocitySample {
+        SDK::FVector velocity{};
+        bool tracked{ false };
+    };
+
+    // The last kMaxSmoothingTicks samples of one hand, newest at next - 1.
+    struct VelocityHistory {
+        std::array<VelocitySample, kMaxSmoothingTicks> samples{};
+        int next{ 0 };
+        int count{ 0 };
+    };
+
     // vr_controllers.cpp: motion.
     static void read_motion(SDK::A_BP_VRBody_C* vr_body, VRHand hand, float delta);
+    static void record(VelocityHistory& history, const VelocitySample& sample);
+    static SDK::FVector smoothed_velocity(const VelocityHistory& history, int ticks, const SDK::FVector& raw);
     static ControllerState& state(VRHand hand);
+    static VelocityHistory& history(VRHand hand);
 
     // vr_controllers_tracking.cpp: the runtime's tracking state.
     static void update_tracking();
@@ -104,6 +134,9 @@ private:
     static SDK::A_BP_VRBody_C* s_vr_body;
     static ControllerState s_left;
     static ControllerState s_right;
+    static VelocityHistory s_left_history;
+    static VelocityHistory s_right_history;
+    static VelocitySmoothing s_smoothing;
     static HookPhase s_hook_phase;
     static std::string s_tracking_status;
     static HandSpace s_left_space;

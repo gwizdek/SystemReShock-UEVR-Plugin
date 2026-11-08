@@ -155,8 +155,9 @@ bool VRThrowable::use_grip_release(const ThrowContext& context, VRHand hand, con
     }
     const ControllerState& controller = VRControllers::get(hand);
     const FVector velocity = controller.velocity;
-    API::get()->log_warn("[vr_throwable][use_grip_release] %s hand let go at %.0f units/s, runtime tracking: %s",
-        VRControllers::hand_name(hand), velocity.Magnitude(), VRControllers::tracking_name(controller.tracking));
+    API::get()->log_warn("[vr_throwable][use_grip_release] %s hand let go at %.0f units/s (raw %.0f), runtime tracking: %s",
+        VRControllers::hand_name(hand), velocity.Magnitude(), controller.raw_velocity.Magnitude(),
+        VRControllers::tracking_name(controller.tracking));
     if (hand_state.phase == Phase::Armed) {
         throw_from_hand(context, hand, current, velocity);
     }
