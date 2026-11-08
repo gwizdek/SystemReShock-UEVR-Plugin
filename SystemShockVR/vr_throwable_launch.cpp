@@ -2,10 +2,9 @@
 
 #include "SDK/PAWN_Hacker_Simple_classes.hpp"
 #include "SDK/COMP_HackerInventory_classes.hpp"
-#include "SDK/COMP_AttribManager_classes.hpp"
-#include "SDK/AttributeSystem_classes.hpp"
 #include "SDK/CH_Hacker_AnimBP_classes.hpp"
 #include "SDK/ITEM_HandheldExplosive_Base_classes.hpp"
+#include "SDK/ITEM_HandheldExplosive_Base_parameters.hpp"
 #include "SDK/ITEM_ExplosiveBase_classes.hpp"
 #include "SDK/InventoryBag_classes.hpp"
 #include "SDK/InventoryFunctionLibrary_classes.hpp"
@@ -48,7 +47,8 @@ TArray<AActor*>& wall_trace_ignored_actors(AActor* pawn, AActor* vr_body) {
     return ignored;
 }
 
-// ThrowExplosive clears the ready idle that TryArmExplosive set on the arms' anim instance.
+// ThrowExplosive clears the ready idle that TryArmExplosive set on the arms' anim instance;
+// TryDisarmExplosive does not.
 // The VR hand copies the pawn's hand animation while it holds a grenade, so it shows there.
 void clear_ready_idle(APAWN_Hacker_Simple_C* pawn) {
     USkeletalMeshComponent* mesh = nullptr;
@@ -101,13 +101,16 @@ AExplosiveProjectile_Base_C* VRThrowableLaunch::throw_item(const ThrowContext& c
     return projectile;
 }
 
-void VRThrowableLaunch::explode(const ThrowContext& context, const ThrowableProfile& profile, AExplosiveProjectile_Base_C* projectile) {
-    projectile->SetExplosionIgnoresOwner(true);
-    if (!VirtualCall::call(projectile, "DetonateExplosive")) {
-        API::get()->log_error("[vr_throwable_launch][explode] %s has no DetonateExplosive", profile.name);
-        return;
+// The most derived TryDisarmExplosive: the grenade manager's stops the fuse beep, the base's
+// clears the fuse, ArmTimestamp and the armed item, but only while the ready idle is set. It
+// leaves the ready idle, so the arms go back to their idle here.
+bool VRThrowableLaunch::disarm(const ThrowContext& context, UITEM_HandheldExplosive_Base_C* item) {
+    Params::ITEM_HandheldExplosive_Base_C_TryDisarmExplosive params{};
+    if (!VirtualCall::call(item, "TryDisarmExplosive", params) || !params.Success) {
+        return false;
     }
-    take_health(context.pawn, profile.in_hand_health_loss);
+    clear_ready_idle(context.pawn);
+    return true;
 }
 
 // ThrowExplosive before it takes the item: no fuse in the hand any more, no ready idle, the
@@ -206,20 +209,4 @@ FVector VRThrowableLaunch::clear_of_walls(const ThrowContext& context, const FVe
     }
     const FVector towards_body = (start - target).GetNormalized();
     return FVector(hit.Location) + towards_body * kWallClearance;
-}
-
-// Sets the health directly, so the loss is exactly this part of the maximum. A damage mod
-// would be changed by armour and difficulty.
-void VRThrowableLaunch::take_health(APAWN_Hacker_Simple_C* pawn, float part_of_max) {
-    UCOMP_AttribManager_C* attributes = pawn->COMP_AttribManager;
-    UAttribInstance* health = attributes != nullptr ? attributes->GetAttribInstance(attributes->GetHealthAttrib()) : nullptr;
-    if (health == nullptr) {
-        API::get()->log_error("[vr_throwable_launch][take_health] No health attribute");
-        return;
-    }
-    const float before = health->GetBaseValue();
-    const float loss = health->GetMaxValue() * part_of_max;
-    health->SetBaseValue(before - loss);
-    API::get()->log_warn("[vr_throwable_launch][take_health] Health %.1f -> %.1f (max %.1f)",
-        before, health->GetBaseValue(), health->GetMaxValue());
 }

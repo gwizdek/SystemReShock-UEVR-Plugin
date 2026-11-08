@@ -26,7 +26,7 @@ struct SpawnedThrowable {
     // The inventory item the throw took out of the bag, for example ITEM_FragGrenade.
     SDK::UITEM_ExplosiveBase_C* removed_item{ nullptr };
     SDK::AExplosiveProjectile_Base_C* projectile{ nullptr };
-    // The launch speed in world units per second. Zero for an explosion in the hand.
+    // The launch speed in world units per second.
     float speed{ 0.f };
 };
 
@@ -53,10 +53,6 @@ struct ThrowableProfile {
     float quadratic_a;
     float quadratic_b;
     float max_speed;
-
-    // Part of the player's maximum health lost when the fuse runs out in the hand. The blast
-    // itself does not hurt the player then.
-    float in_hand_health_loss;
 
     // Before the item leaves the hand. The frag grenade stops the fuse beep of the hand here.
     void (*on_released)(SDK::UITEM_HandheldExplosive_Base_C* item);

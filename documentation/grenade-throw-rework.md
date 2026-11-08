@@ -35,7 +35,6 @@ To decide while removing:
 Candidates. Check each with the user before removing it.
 
 - Moving the spawn point out of a wall (`clear_of_walls`). The trace stays; see item 3 below.
-- The explosion in the hand and the health loss (`explode_in_hand`, `take_health`). See item 5.
 
 Done: the smoothed throw vector, its sample checks, the vector kept from before a tracking loss,
 the spin lead and the lost tracking toss are removed. The throw now uses the hand's velocity over
@@ -63,13 +62,13 @@ Idea for later: OpenXR can return a space's velocity with `XrSpaceVelocity` in t
    - Use the generic reach check below with the hand as the target. The path starts at the
      head, not at the pawn's centre, so a hand raised over low cover is not blocked.
    - While the trace is blocked, the trigger does not arm and a grip release does not throw.
-   - When the trace becomes blocked while the grenade is armed, the grenade is disarmed.
-     To check: can the game disarm a handheld explosive (stop the fuse, put the item back as
-     not armed, end the ready idle), and with which function?
+   - When the trace becomes blocked while the grenade is armed, the grenade is disarmed, as a
+     second trigger press does (`VRThrowableLaunch::disarm`).
 4. **Conflicts while armed.** The pause menu is believed to pause the game (to confirm). While a
    grenade is armed, turn off the mechanics that can conflict with the throw, for example the
    MFD and the VR item selector.
-5. **Explosion in the hand.** Dropped for now.
+5. **Explosion in the hand.** Removed. An armed grenade has no countdown in the hand and can be
+   disarmed with a second trigger press (see "How the hot grenade works" in `grenades.md`).
 
 ## Generic reach check
 

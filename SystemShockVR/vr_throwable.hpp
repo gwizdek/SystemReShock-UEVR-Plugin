@@ -25,12 +25,12 @@ struct ThrowInputResult {
 //
 // - The trigger arms while the grip is held: the plugin calls the game's primary attack, so
 //   the game's arm animation plays and its own TryArmExplosive runs.
+// - An armed item is hot but has no countdown in the hand: the plugin stops the game's fuse and
+//   moves ArmTimestamp to the current time every tick, so the fuse beep keeps its slowest rhythm.
+// - A second trigger press disarms it.
 // - Releasing the grip takes the hand's velocity at that moment (VRControllers). An armed item
-//   is thrown from the hand with it. Released while still arming, it is thrown with it as soon
-//   as it is armed.
-// - The plugin, not the game, runs the fuse in the hand, from the time the game would have
-//   used. When it runs out, the item explodes in the hand. Without a game fuse, as on combat
-//   difficulty 0, it never does.
+//   is thrown from the hand with it and gets its full fuse from the throw. Released while still
+//   arming, it is thrown as soon as it is armed.
 //
 // See documentation/grenades.md.
 class VRThrowable final
@@ -53,8 +53,6 @@ private:
         float arming_started{ 0.f };
         // The hand's velocity when the grip opened, in world units per second.
         SDK::FVector release_velocity{};
-        // Play time at which the fuse runs out in the hand, below 0 when it does not run.
-        float fuse_deadline{ -1.f };
     };
 
     struct Held {
@@ -66,11 +64,13 @@ private:
     static HandState& state(VRHand hand);
     static float play_time(const ThrowContext& context);
     static void update_hand(const ThrowContext& context, VRHand hand);
+    static void use_trigger(const ThrowContext& context, VRHand hand, const ThrowButtons& buttons, const Held& held);
     static void start_arming(const ThrowContext& context, VRHand hand);
+    static void disarm(const ThrowContext& context, VRHand hand, const Held& held);
     static bool use_grip_release(const ThrowContext& context, VRHand hand, const Held& held);
-    static void take_over_fuse(const ThrowContext& context, HandState& hand_state, SDK::UITEM_HandheldExplosive_Base_C* item);
+    static void stop_game_fuse(SDK::UITEM_HandheldExplosive_Base_C* item);
+    static void keep_hot(const ThrowContext& context, SDK::UITEM_HandheldExplosive_Base_C* item);
     static void throw_from_hand(const ThrowContext& context, VRHand hand, const Held& held, const SDK::FVector& hand_velocity);
-    static void explode_in_hand(const ThrowContext& context, VRHand hand, const Held& held);
 
     static HandState s_left;
     static HandState s_right;

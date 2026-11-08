@@ -25,7 +25,7 @@ struct ThrowRelease {
     const ThrowableProfile* profile{ nullptr };
     SDK::UITEM_HandheldExplosive_Base_C* item{ nullptr };
     VRHand hand{ VRHand::Right };
-    // World units per second. Zero for an explosion in the hand.
+    // World units per second.
     SDK::FVector velocity{};
 };
 
@@ -41,9 +41,9 @@ public:
     // and launches it. Returns the projectile, or nullptr when the game spawned none.
     static SDK::AExplosiveProjectile_Base_C* throw_item(const ThrowContext& context, const ThrowRelease& release);
 
-    // Sets the projectile off where it is. The blast spares the player, who loses the
-    // profile's part of the maximum health instead.
-    static void explode(const ThrowContext& context, const ThrowableProfile& profile, SDK::AExplosiveProjectile_Base_C* projectile);
+    // Disarms the armed item in the hand with the game's TryDisarmExplosive. The item stays in
+    // the inventory. Returns false when the game did not disarm it.
+    static bool disarm(const ThrowContext& context, SDK::UITEM_HandheldExplosive_Base_C* item);
 
 private:
     static void prepare_hands(const ThrowContext& context, const ThrowRelease& release);
@@ -53,5 +53,4 @@ private:
     static SDK::UPrimitiveComponent* physics_component(SDK::AExplosiveProjectile_Base_C* projectile);
     static void set_velocity(SDK::UPrimitiveComponent* body, const ThrowRelease& release);
     static SDK::FVector clear_of_walls(const ThrowContext& context, const SDK::FVector& target);
-    static void take_health(SDK::APAWN_Hacker_Simple_C* pawn, float part_of_max);
 };

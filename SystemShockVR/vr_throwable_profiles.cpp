@@ -53,7 +53,6 @@ ThrowableProfile kFragGrenade{
     .quadratic_a = 0.0185f,
     .quadratic_b = 0.f,
     .max_speed = 1200.f,
-    .in_hand_health_loss = 0.25f,
     .on_released = stop_hand_beep,
     .on_spawned = initialize_grenade,
 };

@@ -92,10 +92,16 @@ explode in the hand. It is thrown automatically.** When the owner is dead, `Deac
 
 `WEAPON_GrenadeManager` adds the beep: `TryStartFuseTimer` sets `LastFuseBeepTimestamp` and starts
 `FuseBeepTimerHandle`. Each tick plays `FuseBeepSoundCue` on the weapon mesh. The beep interval goes
-from `MaxFuseBeepDuration` (0.4 s) down to `MinFuseBeepDuration` (0.1 s) as the fuse runs down.
+from `MaxFuseBeepDuration` (0.4 s) down to `MinFuseBeepDuration` (0.1 s) as the fuse runs down:
+each beep sets the next one after `Lerp(Max, Min, elapsed / DetonationTimer)`, where `elapsed` is
+the time since `ArmTimestamp`. The `Lerp` is not clamped, so the interval reaches 0 at about
+`1.33 × DetonationTimer` and the beep stops.
 
-`TryDisarmExplosive` clears the fuse timer and the armed item when the weapon becomes unusable
-(`OnBecomeUnactivatable`).
+`TryDisarmExplosive` disarms. The game calls it when the weapon becomes unusable
+(`OnBecomeUnactivatable`). The grenade manager's version clears `FuseBeepTimerHandle`, then calls
+the base version. The base clears the fuse timer and, only while the ready idle is set and
+`ArmTimestamp > 0`, sets `ArmTimestamp = -1`, clears the armed item and returns `Success`. It does
+not clear the ready idle. The grenade stays in the inventory: it only leaves it in `ThrowExplosive`.
 
 ### `ThrowExplosive(Speed)`
 
@@ -350,10 +356,15 @@ gas grenades and proximity mines keep the vanilla throw.
 **Arming and throwing**
 
 - The trigger of the hand that holds the grenade arms it, while the grip is held. The vanilla arm
-  animation plays and the fuse starts, as in the game. Without the grip held, the trigger does nothing.
+  animation plays. Without the grip held, the trigger does nothing.
+- An armed grenade in the hand is hot but has no countdown. The fuse beep keeps its slowest rhythm
+  (0.4 s) for as long as it is held.
+- A second trigger press disarms it (`TryDisarmExplosive`); the arms go back to their idle and the
+  grenade stays in the inventory. A press while the arm animation still runs does nothing.
 - Releasing the grip with an armed grenade throws it. The grenade leaves the hand in the direction
   the hand moved at the release, at a launch speed that grows with the hand speed, so a faster arm
-  movement throws further. See "How the release velocity is measured" below.
+  movement throws further. See "How the release velocity is measured" below. The thrown grenade gets
+  its full fuse (`DetonationTimer`, 3 s) from the throw, with the vanilla beep that speeds up.
 - Releasing the grip while the grenade is still arming throws it as soon as it is armed, with the
   hand's velocity at the release.
 - Releasing the grip with an unarmed grenade does nothing; the grenade stays in the hand.
@@ -362,12 +373,13 @@ gas grenades and proximity mines keep the vanilla throw.
 - The explosion damage is the game's: the values from `DT_FragGrenade` with the vanilla falloff over
   the blast radius. The throw speed does not change it.
 
-**Holding too long**
+**How the hot grenade works** (`vr_throwable.cpp`)
 
-- When the fuse runs out in the hand, the grenade explodes in the hand. The explosion damages the
-  world as usual, but the player loses exactly 1/4 of the maximum health from it.
-- The game's difficulty rule stays: on combat difficulty 0 the fuse does not run while the grenade is
-  held, so it never explodes in the hand. After the throw it gets at least 0.4 s.
+When the game has armed the grenade, the plugin clears `FuseTimerHandle`, so the game never throws
+it by itself. Every tick while it is held, the plugin sets `ArmTimestamp` to the current play time.
+The beep then always measures 0 s since arming and keeps its slowest interval. At the throw,
+`InitializeGrenade` gets that `ArmTimestamp`, so the projectile's fuse starts from the throw:
+`max(ArmTimestamp + DetonationTimer - now, GetMinimumFuseTime())` is the full `DetonationTimer`.
 
 **How the release velocity is measured** (`vr_controllers.cpp`)
 
