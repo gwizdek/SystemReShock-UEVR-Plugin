@@ -8,6 +8,8 @@
 #include "BridgeSDK/_BP_HandInteractionComponent_classes.hpp"
 
 #include "uevr/API.hpp"
+#include "controller_tracking.hpp"
+#include "vr_hand_motion.hpp"
 #include "vr_throwable_profiles.hpp"
 #include "vr_throwable_body_clearance.hpp"
 
@@ -109,7 +111,7 @@ void VRThrowable::update_hand(const ThrowContext& context, VRHand hand) {
         hand_state = {};
     }
     else if (hand_state.release_pending) {
-        throw_from_hand(context, hand, current);
+        throw_from_hand(context, hand, current, hand_state.release_velocity);
     }
     else if (hand_state.fuse_deadline > 0.f && play_time(context) >= hand_state.fuse_deadline) {
         explode_in_hand(context, hand, current);
@@ -123,22 +125,24 @@ void VRThrowable::start_arming(const ThrowContext& context, VRHand hand) {
     hand_state.phase = Phase::Arming;
     hand_state.release_pending = false;
     hand_state.arming_started = play_time(context);
-    VRHandMotion::start(hand);
     context.pawn->COMP_HackerInventory->HandlePrimaryAttack(true);
     API::get()->log_warn("[vr_throwable][start_arming] Arming in the %s hand", hand_name(hand));
 }
 
-// The throw vector ends when the grip opens, also when the item is thrown only once armed.
+// The hand's velocity is taken when the grip opens, also when the item is thrown only once armed.
 bool VRThrowable::use_grip_release(const ThrowContext& context, VRHand hand, const Held& current) {
     HandState& hand_state = state(hand);
     if (hand_state.phase == Phase::Idle) {
         return false;
     }
-    VRHandMotion::stop(hand);
+    const FVector velocity = VRHandMotion::velocity(hand);
+    API::get()->log_warn("[vr_throwable][use_grip_release] %s hand let go at %.0f units/s, runtime tracking: %s",
+        hand_name(hand), velocity.Magnitude(), ControllerTracking::state_name(ControllerTracking::state(hand)));
     if (hand_state.phase == Phase::Armed) {
-        throw_from_hand(context, hand, current);
+        throw_from_hand(context, hand, current, velocity);
     }
     else {
+        hand_state.release_velocity = velocity;
         hand_state.release_pending = true;
     }
     return true;
@@ -158,9 +162,9 @@ void VRThrowable::take_over_fuse(const ThrowContext& context, HandState& hand_st
     API::get()->log_warn("[vr_throwable][take_over_fuse] Armed; fuse runs out in %.2f s", remaining);
 }
 
-void VRThrowable::throw_from_hand(const ThrowContext& context, VRHand hand, const Held& current) {
+void VRThrowable::throw_from_hand(const ThrowContext& context, VRHand hand, const Held& current, const FVector& hand_velocity) {
+    const ThrowRelease release = VRThrowableLaunch::measure(*current.profile, current.item, hand, hand_velocity);
     state(hand) = {};
-    const ThrowRelease release = VRThrowableLaunch::measure(context, *current.profile, current.item, hand);
     VRThrowableLaunch::throw_item(context, release);
 }
 

@@ -17,7 +17,7 @@ enum class ControllerTrackingState {
 
 // Whether the VR runtime tracks each controller's position, from the location flags of the
 // controller's grip space (XR_SPACE_LOCATION_POSITION_TRACKED_BIT) that OpenXRLocateHook
-// records. When the state is Unknown, callers use their own checks instead.
+// records. Unknown means the plugin cannot tell.
 //
 // The hook sees every located space but not which hand it belongs to. A hand's grip space is
 // the one whose last position equals UEVR's grip pose for that hand: UEVR copies the position
@@ -30,6 +30,9 @@ public:
     static void update();
 
     static ControllerTrackingState state(VRHand hand);
+
+    // "tracked", "not tracked" or "unknown", for the log and the plugin window.
+    static const char* state_name(ControllerTrackingState state);
 
     // For the plugin window: what is hooked, or why the runtime state is not available.
     static const std::string& status();

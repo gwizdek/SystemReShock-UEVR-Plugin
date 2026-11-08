@@ -40,15 +40,17 @@ void initialize_grenade(const SpawnedThrowable& spawned) {
     API::get()->log_warn("[vr_throwable_profiles][initialize_grenade] speed=%.0f ContactDamage=%d", spawned.speed, contact_damage);
 }
 
-// The vanilla throw is 800 (toss) or 1200 (throw) units per second. Slow throws up to 150 units
-// per second keep the linear scale 3.0 tested in the game; with a gain of 2, a hand at about 255
-// units per second reaches 1200, where the linear scale needed 400.
+// The vanilla throw is 800 (toss) or 1200 (throw) units per second; max_speed keeps the vanilla
+// throw speed. The linear scale 3.0 was tested in the game and reaches 1200 at a hand speed of
+// 400. The quadratic a with b 0 reaches 1200 at about 255.
 ThrowableProfile kFragGrenade{
     .name = "frag grenade",
     .matches = is_frag_grenade,
+    .speed_mode = ThrowSpeedMode::Linear,
     .speed_scale = 3.0f,
-    .speed_gain = 2.0f,
-    .gain_start_speed = 150.f,
+    .quadratic_a = 0.0185f,
+    .quadratic_b = 0.f,
+    .max_speed = 1200.f,
     .in_hand_health_loss = 0.25f,
     .on_released = stop_hand_beep,
     .on_spawned = initialize_grenade,

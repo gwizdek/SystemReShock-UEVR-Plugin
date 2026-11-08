@@ -25,9 +25,9 @@ struct ThrowInputResult {
 //
 // - The trigger arms while the grip is held: the plugin calls the game's primary attack, so
 //   the game's arm animation plays and its own TryArmExplosive runs.
-// - Arming starts the hand's throw vector (VRHandMotion); releasing the grip ends it. An armed
-//   item is thrown from the hand with that vector. Released while still arming, it is thrown
-//   with it as soon as it is armed.
+// - Releasing the grip takes the hand's velocity at that moment (VRHandMotion). An armed item
+//   is thrown from the hand with it. Released while still arming, it is thrown with it as soon
+//   as it is armed.
 // - The plugin, not the game, runs the fuse in the hand, from the time the game would have
 //   used. When it runs out, the item explodes in the hand. Without a game fuse, as on combat
 //   difficulty 0, it never does.
@@ -51,6 +51,8 @@ private:
         Phase phase{ Phase::Idle };
         bool release_pending{ false };
         float arming_started{ 0.f };
+        // The hand's velocity when the grip opened, in world units per second.
+        SDK::FVector release_velocity{};
         // Play time at which the fuse runs out in the hand, below 0 when it does not run.
         float fuse_deadline{ -1.f };
     };
@@ -67,7 +69,7 @@ private:
     static void start_arming(const ThrowContext& context, VRHand hand);
     static bool use_grip_release(const ThrowContext& context, VRHand hand, const Held& held);
     static void take_over_fuse(const ThrowContext& context, HandState& hand_state, SDK::UITEM_HandheldExplosive_Base_C* item);
-    static void throw_from_hand(const ThrowContext& context, VRHand hand, const Held& held);
+    static void throw_from_hand(const ThrowContext& context, VRHand hand, const Held& held, const SDK::FVector& hand_velocity);
     static void explode_in_hand(const ThrowContext& context, VRHand hand, const Held& held);
 
     static HandState s_left;

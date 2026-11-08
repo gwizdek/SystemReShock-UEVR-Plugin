@@ -1,7 +1,7 @@
 #pragma once
 
 #include "SDK/Engine_classes.hpp"
-#include "vr_hand_motion.hpp"
+#include "vr_hand.hpp"
 
 namespace SDK {
 class APAWN_Hacker_Simple_C;
@@ -37,11 +37,10 @@ struct ThrowRelease {
 class VRThrowableLaunch final
 {
 public:
-    // The velocity the projectile gets when the hand lets go now: the hand's throw vector at the
-    // profile's launch speed for it, never faster than the vanilla throw. Without a usable throw
-    // vector, the vanilla toss from the throwing side's hip towards where the player looks.
-    static ThrowRelease measure(const ThrowContext& context, const ThrowableProfile& profile,
-                                SDK::UITEM_HandheldExplosive_Base_C* item, VRHand hand);
+    // The velocity the projectile gets for the hand's velocity at the release: the hand's
+    // direction at the profile's launch speed for the hand's speed (ThrowableProfile::speed_mode).
+    static ThrowRelease measure(const ThrowableProfile& profile, SDK::UITEM_HandheldExplosive_Base_C* item,
+                                VRHand hand, const SDK::FVector& hand_velocity);
 
     // Throws the armed item: takes it out of the inventory, spawns its projectile at the hand
     // and launches it. Returns the projectile, or nullptr when the game spawned none.
@@ -59,10 +58,7 @@ private:
     static SDK::UPrimitiveComponent* physics_component(SDK::AExplosiveProjectile_Base_C* projectile);
     static void set_velocity(SDK::UPrimitiveComponent* body, const ThrowRelease& release);
     static SDK::FVector clear_of_walls(const ThrowContext& context, const SDK::FVector& target);
-    static SDK::UITEM_ExplosiveBase_C* thrown_item(SDK::UITEM_HandheldExplosive_Base_C* item);
-    static SDK::FVector tracked_velocity(const HandThrowMotion& motion, const ThrowableProfile& profile, SDK::UITEM_ExplosiveBase_C* thrown);
+    static SDK::FVector launch_velocity(const SDK::FVector& hand_velocity, const ThrowableProfile& profile);
     static float launch_speed(const ThrowableProfile& profile, float hand_speed);
-    static SDK::FVector lost_tracking_velocity(const ThrowContext& context, VRHand hand, SDK::UITEM_ExplosiveBase_C* thrown);
-    static SDK::FVector clamped(const SDK::FVector& vector, float max_length);
     static void take_health(SDK::APAWN_Hacker_Simple_C* pawn, float part_of_max);
 };

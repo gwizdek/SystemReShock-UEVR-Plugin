@@ -17,11 +17,11 @@
 #include "BridgeSDK/_BP_VRBody_classes.hpp"
 
 #include <algorithm>
-#include <cmath>
 
 #include "uevr/API.hpp"
 #include "plugin_utils.hpp"
 #include "virtual_call.hpp"
+#include "vr_hand_motion.hpp"
 #include "vr_throwable_profiles.hpp"
 #include "vr_throwable_body_clearance.hpp"
 
@@ -30,33 +30,6 @@ using namespace uevr;
 
 namespace {
 
-// After lost tracking the item flies from the throwing side's hip towards the point this far
-// along the view, raised by kLostTrackingRaiseDegrees so it does not land short.
-constexpr float kLostTrackingAimDistance = 500.f;
-constexpr float kLostTrackingRaiseDegrees = 25.f;
-constexpr float kMaxPitchDegrees = 89.f;
-constexpr float kDegToRad = 0.0174532925f;
-
-// The direction with its pitch raised by the given degrees, the heading kept.
-FVector raised(const FVector& direction, float degrees) {
-    FVector heading{ direction.X, direction.Y, 0.f };
-    const float horizontal = static_cast<float>(heading.Magnitude());
-    if (horizontal < 0.001f) {
-        return direction;
-    }
-    heading = heading * (1.f / horizontal);
-    const float pitch = std::atan2(static_cast<float>(direction.Z), horizontal) + degrees * kDegToRad;
-    const float clamped_pitch = std::min(pitch, kMaxPitchDegrees * kDegToRad);
-    return heading * std::cos(clamped_pitch) + FVector{ 0.f, 0.f, std::sin(clamped_pitch) };
-}
-
-const char* release_kind_name(HandRelease kind) {
-    switch (kind) {
-    case HandRelease::Tracked: return "tracked";
-    case HandRelease::Still: return "still";
-    default: return "fallback toss";
-    }
-}
 // A projectile that would start in a wall starts this far in front of it, towards the head.
 constexpr float kWallClearance = 8.f;
 
@@ -98,21 +71,13 @@ FName none_name() {
 
 } // namespace
 
-ThrowRelease VRThrowableLaunch::measure(const ThrowContext& context, const ThrowableProfile& profile,
-                                        UITEM_HandheldExplosive_Base_C* item, VRHand hand) {
-    const HandThrowMotion motion = VRHandMotion::throw_motion(hand);
-    UITEM_ExplosiveBase_C* thrown = thrown_item(item);
-    API::get()->log_warn("[vr_throwable_launch][measure] Hand speed %.0f units/s, spin lead %.1f deg, travel %.0f units, %d valid samples%s, %s, %s",
-        motion.velocity.Magnitude(), motion.lead_degrees, motion.travel, motion.valid_samples,
-        motion.lost ? " before tracking was lost" : "",
-        motion.runtime_tracking ? "runtime tracking state" : "travel and speed checks", release_kind_name(motion.kind));
+ThrowRelease VRThrowableLaunch::measure(const ThrowableProfile& profile, UITEM_HandheldExplosive_Base_C* item,
+                                        VRHand hand, const FVector& hand_velocity) {
     ThrowRelease release{};
     release.profile = &profile;
     release.item = item;
     release.hand = hand;
-    release.velocity = motion.kind == HandRelease::LostTracking
-        ? lost_tracking_velocity(context, hand, thrown)
-        : tracked_velocity(motion, profile, thrown);
+    release.velocity = launch_velocity(hand_velocity, profile);
     return release;
 }
 
@@ -256,60 +221,21 @@ FVector VRThrowableLaunch::clear_of_walls(const ThrowContext& context, const FVe
     return FVector(hit.Location) + towards_body * kWallClearance;
 }
 
-// The inventory item that is thrown: the armed one, or before arming the class defaults of the
-// handheld's consumable. Its ThrowSpeed and TossSpeed are the vanilla throw and toss speeds.
-UITEM_ExplosiveBase_C* VRThrowableLaunch::thrown_item(UITEM_HandheldExplosive_Base_C* item) {
-    UITEM_ExplosiveBase_C* armed = nullptr;
-    item->GetArmedExplosiveItem(&armed);
-    if (armed == nullptr && item->ConsumableItemClass != nullptr) {
-        armed = static_cast<UITEM_ExplosiveBase_C*>(item->ConsumableItemClass->DefaultObject);
-    }
-    return armed;
-}
-
-// The hand's direction at the profile's launch speed for the hand speed, never faster than the
-// vanilla throw (ThrowSpeed, 1200 for the frag grenade).
-FVector VRThrowableLaunch::tracked_velocity(const HandThrowMotion& motion, const ThrowableProfile& profile, UITEM_ExplosiveBase_C* thrown) {
-    const float hand_speed = static_cast<float>(motion.velocity.Magnitude());
+// The hand's direction at the profile's launch speed for the hand speed.
+FVector VRThrowableLaunch::launch_velocity(const FVector& hand_velocity, const ThrowableProfile& profile) {
+    const float hand_speed = static_cast<float>(hand_velocity.Magnitude());
     if (hand_speed <= 0.f) {
         return {};
     }
-    const FVector velocity = motion.velocity * (launch_speed(profile, hand_speed) / hand_speed);
-    const float max_speed = thrown != nullptr ? thrown->ThrowSpeed : 0.f;
-    return max_speed > 0.f ? clamped(velocity, max_speed) : velocity;
+    return hand_velocity * (launch_speed(profile, hand_speed) / hand_speed);
 }
 
-// The curve described at ThrowableProfile::speed_scale.
+// The function of the profile's speed_mode, never above its max_speed.
 float VRThrowableLaunch::launch_speed(const ThrowableProfile& profile, float hand_speed) {
-    const float above = hand_speed - profile.gain_start_speed;
-    if (above <= 0.f || profile.gain_start_speed <= 0.f) {
-        return profile.speed_scale * hand_speed;
-    }
-    return profile.speed_scale * (hand_speed + profile.speed_gain * above * above / profile.gain_start_speed);
-}
-
-// Without tracking the hand's motion is unknown. The item is tossed at the vanilla toss speed
-// (TossSpeed, 800 for the frag grenade) from the throwing side's hip joint of the VR body
-// towards the point kLostTrackingAimDistance along the view of the VR body's HMD component,
-// kLostTrackingRaiseDegrees higher.
-FVector VRThrowableLaunch::lost_tracking_velocity(const ThrowContext& context, VRHand hand, UITEM_ExplosiveBase_C* thrown) {
-    if (context.vr_body == nullptr || thrown == nullptr) {
-        return {};
-    }
-    USceneComponent* hmd = context.vr_body->HMDComponent();
-    USkeletalMeshComponent* body = context.vr_body->VRBodyMesh();
-    if (hmd == nullptr || body == nullptr) {
-        return {};
-    }
-    const FVector target = hmd->K2_GetComponentLocation() + hmd->GetForwardVector() * kLostTrackingAimDistance;
-    const wchar_t* hip_bone = hand == VRHand::Left ? L"LeftUpLeg" : L"RightUpLeg";
-    const FVector hip = body->GetSocketLocation(UKismetStringLibrary::Conv_StringToName(hip_bone));
-    return raised((target - hip).GetNormalized(), kLostTrackingRaiseDegrees) * thrown->TossSpeed;
-}
-
-FVector VRThrowableLaunch::clamped(const FVector& vector, float max_length) {
-    const float length = static_cast<float>(vector.Magnitude());
-    return length > max_length ? vector * (max_length / length) : vector;
+    const float speed = profile.speed_mode == ThrowSpeedMode::Quadratic
+        ? (profile.quadratic_a * hand_speed + profile.quadratic_b) * hand_speed
+        : profile.speed_scale * hand_speed;
+    return std::min(speed, profile.max_speed);
 }
 
 // Sets the health directly, so the loss is exactly this part of the maximum. A damage mod

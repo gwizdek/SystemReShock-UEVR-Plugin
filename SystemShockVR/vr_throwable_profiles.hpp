@@ -9,6 +9,14 @@ class UITEM_ExplosiveBase_C;
 class AExplosiveProjectile_Base_C;
 }
 
+// How the launch speed follows the hand speed v. Both are capped by ThrowableProfile::max_speed.
+enum class ThrowSpeedMode {
+    // speed_scale * v
+    Linear,
+    // quadratic_a * v^2 + quadratic_b * v: a makes fast throws gain more than slow ones.
+    Quadratic,
+};
+
 // A projectile the throw has just spawned, for the profile's on_spawned step.
 struct SpawnedThrowable {
     // The handheld the player holds, for example WEAPON_FragGrenadeManager.
@@ -35,15 +43,14 @@ struct ThrowableProfile {
     // True when the held handheld explosive is this throwable, for example its grenade manager.
     bool (*matches)(const SDK::UITEM_HandheldExplosive_Base_C* item);
 
-    // The launch speed from the hand speed v, never above the item's ThrowSpeed:
-    //   speed_scale * v                                                 up to gain_start_speed,
-    //   speed_scale * (v + speed_gain * (v - gain_start_speed)^2 / gain_start_speed)  above it.
-    // Slow throws are linear; faster ones reach ThrowSpeed sooner. The curve has no kink at
-    // gain_start_speed. The plugin window changes all three while testing (vr_throwable_tuning).
+    // The launch speed from the hand speed, in units per second (see ThrowSpeedMode). The plugin
+    // window changes these while testing (vr_throwable_tuning).
+    ThrowSpeedMode speed_mode;
     float speed_scale;
-    float speed_gain;
-    // Hand speed in units per second.
-    float gain_start_speed;
+    // The quadratic mode's a (seconds per unit) and b (no unit).
+    float quadratic_a;
+    float quadratic_b;
+    float max_speed;
 
     // Part of the player's maximum health lost when the fuse runs out in the hand. The blast
     // itself does not hurt the player then.

@@ -271,7 +271,7 @@ The parts that must change:
 |---|---|
 | Release time = notify inside the throw montage | Release time = the frame the player opens the hand |
 | Spawn at `PropRoot` of the arms mesh | Spawn at the grenade in the hand, with a head-to-hand trace against walls |
-| Velocity = camera direction × 800 or 1200 | Velocity = the hand's throw vector (smoothed, scaled), no spin |
+| Velocity = camera direction × 800 or 1200 | Velocity = the hand's velocity at the release (scaled), no spin |
 | Contact damage from 800 / 1200 | Contact damage from the real release speed (`GetContactDamageFromSpeed`) |
 | Grenade always in the right hand | Grenade in either hand |
 
@@ -351,10 +351,11 @@ gas grenades and proximity mines keep the vanilla throw.
 
 - The trigger of the hand that holds the grenade arms it, while the grip is held. The vanilla arm
   animation plays and the fuse starts, as in the game. Without the grip held, the trigger does nothing.
-- Releasing the grip with an armed grenade throws it. The grenade leaves the hand with the hand's
-  throw vector's direction at a launch speed that grows with the hand speed, so a faster arm
-  movement throws further. See "How the throw
-  vector is measured" below.
+- Releasing the grip with an armed grenade throws it. The grenade leaves the hand in the direction
+  the hand moved at the release, at a launch speed that grows with the hand speed, so a faster arm
+  movement throws further. See "How the release velocity is measured" below.
+- Releasing the grip while the grenade is still arming throws it as soon as it is armed, with the
+  hand's velocity at the release.
 - Releasing the grip with an unarmed grenade does nothing; the grenade stays in the hand.
 - The vanilla throw and toss animations and their messages do not run for the frag grenade.
 - Contact damage comes from the release speed, with the game's `GetContactDamageFromSpeed`.
@@ -368,67 +369,23 @@ gas grenades and proximity mines keep the vanilla throw.
 - The game's difficulty rule stays: on combat difficulty 0 the fuse does not run while the grenade is
   held, so it never explodes in the hand. After the throw it gets at least 0.4 s.
 
-**How the throw vector is measured** (`vr_hand_motion.cpp`)
+**How the release velocity is measured** (`vr_hand_motion.cpp`)
 
-The throw vector is built from the time the trigger starts arming until the grip opens. Each engine
-tick adds one sample: the world location of the hand's motion controller component on the VR body.
+Each engine tick reads the world location of each hand's motion controller component on the VR
+body. The hand's velocity is the move since the tick before, divided by the tick time. When the grip
+opens, the plugin takes that velocity. It is measured in the world, so it includes the pawn's own
+movement.
 
-1. A sample the VR runtime reports as **not tracked** is invalid (see "Controller tracking state"
-   below). Every other sample is checked against a prediction: the last valid location plus the last
-   valid velocity times the tick time. The sample is invalid when it is a **jump** (too far from the
-   prediction). Without the runtime's state it is also invalid when it is a **slowdown** (the speed
-   drops too fast) or a **turn back** (the direction turns too far while the hand moves fast). With
-   the runtime's state these two checks are off: they rejected the real end of a wind-up, where the
-   hand turns round fast.
-2. A valid sample moves the throw vector towards its velocity with `VInterpTo`. This is how
-   `_BP_MeleeWeaponHandler.UpdateMotionVector` builds `GripVelocityVector`. The difference is that
-   the throw divides by the tick time, so the vector is in units per second and does not depend on
-   the frame rate.
-3. An invalid sample is replaced by the prediction, and the vector moves towards the last valid
-   velocity.
-4. After 3 invalid samples in a row, tracking counts as lost. The vector built so far is kept when it
-   has at least 3 valid samples. A new vector starts with the next tracked sample, so a hand that
-   loses tracking while it waits, and is tracked again for the swing, is measured normally. Samples
-   before the first tracked one are skipped.
+The launch speed comes from the hand speed `v` in one of two modes, set by the throwable's profile
+(`speed_mode`):
 
-Each valid sample also gives the controller's spin: its angular velocity from the change of its
-orientation since the last valid sample. The spin is smoothed with the same `VInterpTo` speed as the
-vector (`vr_hand_spin.cpp`).
+- **Linear:** `speed_scale * v`. The frag grenade uses this, with `speed_scale` 3.0.
+- **Quadratic:** `quadratic_a * v² + quadratic_b * v`. `quadratic_a` makes fast throws gain more
+  than slow ones. The frag grenade's `quadratic_a` is 0.0185 and its `quadratic_b` 0, which
+  reaches 1200 at a hand speed of about 255.
 
-The vector is an average over the last samples, about `1 / interp speed` seconds (40 ms at 20 and
-90 frames per second). On the arc of a swing it therefore points where the hand was going that long
-ago: too high and too far back in an overhand throw. At the release the vector is turned forward
-about the spin axis by spin × that age × **spin lead** (0.5), at most 15 degrees. For an arm that
-turns stiffly about the shoulder a spin lead of 1 is exact. A wrist flick turns the controller faster
-than the hand's path, so the default is lower. The turn changes only the direction, not the speed.
-
-At the release the new vector is used when it was built from at least 4 valid samples. Otherwise
-the kept vector from before the last loss is used, if there is one and it is at least 100 units per
-second. A slower kept vector measured the hand waiting before the swing, while the swing itself was
-not tracked, so it gets the lost tracking toss. A new vector slower than 15 units per second drops
-the grenade: the hand was held still.
-
-The launch speed comes from the hand speed `v` with three values of the throwable's profile:
-
-- up to `gain_start_speed` (150 for the frag grenade) it is `speed_scale * v` (3.0);
-- above it, `speed_scale * (v + speed_gain * (v - gain_start_speed)² / gain_start_speed)`, with
-  `speed_gain` 2.0.
-
-The curve has no kink at the start speed. Slow throws keep the linear scale; a frag grenade reaches
-its `ThrowSpeed` of 1200 at a hand speed of about 255 instead of 400. The launch speed never goes
-above `ThrowSpeed`.
-
-When the runtime's tracking state was not known for every sample, two more checks must pass:
-
-- the controller travelled at least 60 units over the valid samples;
-- the vector is at least 100 units per second.
-
-These checks are needed because lost tracking on WMR does not look like a jump. The controller
-moves slowly and smoothly towards the body, so every sample passes the checks in step 1.
-
-When a condition fails, the grenade gets the lost tracking toss: the vanilla toss speed from the
-throwing side's hip towards the point 500 units along the view, raised by 25 degrees. The thrown
-grenade gets no spin.
+In both modes the launch speed never goes above the profile's `max_speed` (1200 for the frag
+grenade, its vanilla `ThrowSpeed`).
 
 **Controller tracking state** (`controller_tracking.cpp`, `openxr_locate_hook.cpp`)
 
@@ -448,15 +405,12 @@ plugin hooks `xrLocateSpace` of the runtime itself, which works the same on ever
    grip pose for that hand.
 
 The plugin window shows the result under "Controller tracking", and the log has a
-`[controller_tracking]` line for it. When any step fails, or under OpenVR, the state is unknown and
-the throw uses the travel and speed checks. The log has a `[controller_tracking][set_state]` line
-each time a hand's state changes.
+`[controller_tracking]` line for it. When any step fails, or under OpenVR, the state is unknown. The
+log has a `[controller_tracking][set_state]` line each time a hand's state changes. The throw does
+not use the state yet; the `[vr_throwable][use_grip_release]` line logs it with the release speed.
 
-All of these values, the `VInterpTo` speed (20), each throwable's three launch speed values and a
-switch to ignore
-the runtime's tracking state are in the
-"Throw tuning" section of the plugin window. They are for testing and are not saved; the defaults
-are in `HandMotionSettings` and in the profiles.
+Each throwable's speed mode and its values are in the "Throw tuning" section of the plugin window,
+with the tracking state. They are for testing and are not saved; the defaults are in the profiles.
 
 ## Open questions
 

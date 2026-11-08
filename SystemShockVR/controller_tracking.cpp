@@ -24,14 +24,6 @@ const char* hand_name(VRHand hand) {
     return hand == VRHand::Left ? "left" : "right";
 }
 
-const char* state_name(ControllerTrackingState state) {
-    switch (state) {
-    case ControllerTrackingState::Tracked: return "tracked";
-    case ControllerTrackingState::NotTracked: return "not tracked";
-    default: return "unknown";
-    }
-}
-
 bool same_position(const XrVector3f& located, const UEVR_Vector3f& grip) {
     return std::fabs(located.x - grip.x) < kMatchMeters && std::fabs(located.y - grip.y) < kMatchMeters &&
            std::fabs(located.z - grip.z) < kMatchMeters;
@@ -51,6 +43,14 @@ void ControllerTracking::update() {
 
 ControllerTrackingState ControllerTracking::state(VRHand hand) {
     return hand_space(hand).state;
+}
+
+const char* ControllerTracking::state_name(ControllerTrackingState state) {
+    switch (state) {
+    case ControllerTrackingState::Tracked: return "tracked";
+    case ControllerTrackingState::NotTracked: return "not tracked";
+    default: return "unknown";
+    }
 }
 
 const std::string& ControllerTracking::status() {
