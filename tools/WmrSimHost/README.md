@@ -41,6 +41,7 @@ One JSON object per `send`. The reply is `{"ok":true,"result":...}` or
 |---|---|---|
 | `status` | `{"cmd":"status"}` | Headset, device flags, body, head and both controllers. |
 | `stick` | `{"cmd":"stick","hand":"left","x":0,"y":1,"ms":2000}` | Thumbstick, -1 to 1. Without `ms` it stays. |
+| `touchpad` | `{"cmd":"touchpad","hand":"right","x":0,"y":0.8,"press":true,"ms":300}` | Touches the trackpad at x, y (-1 to 1); with `press` it also clicks there. After `ms` the finger lifts and the position goes back to the center. |
 | `button` | `{"cmd":"button","hand":"right","button":"grip","down":true,"ms":300}` | Buttons: `trigger`, `grip`, `menu`, `home`, `stick_click`, `touchpad_press`, `touchpad_touch`. |
 | `analog` | `{"cmd":"analog","hand":"right","button":"trigger","value":0.6}` | Analog value of `trigger` or `grip`, 0 to 1. |
 | `tracking` | `{"cmd":"tracking","hand":"right","state":"lost"}` | `tracked`, `lost` or `off`. |
@@ -48,6 +49,6 @@ One JSON object per `send`. The reply is `{"ok":true,"result":...}` or
 | `head` | `{"cmd":"head","rotation":[30,-10,0]}` | Head rotation relative to the body. A positive yaw raises the game's yaw by the same amount. |
 | `turn` | `{"cmd":"turn","degrees":90}` | Turns the body. A positive angle raises the game's yaw by the same amount. |
 | `move` | `{"cmd":"move","offset":[0,0,-0.5]}` | Moves the body in meters, relative to its facing. |
-| `release` | `{"cmd":"release","hand":"right"}` | Stick to center, buttons and analog values up. Without `hand`: both. |
+| `release` | `{"cmd":"release","hand":"right"}` | Stick and trackpad to center, buttons and analog values up. Without `hand`: both. |
 | `device` | `{"cmd":"device","user_present":true,"head_tracker":"default"}` | `head_tracker`: `default`, `orientation` or `position`. |
 | `shutdown` | `{"cmd":"shutdown"}` | Stops the host and removes the headset. |

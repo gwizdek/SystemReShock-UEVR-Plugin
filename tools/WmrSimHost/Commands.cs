@@ -24,6 +24,7 @@ namespace WmrSimHost
             {
                 ["status"] = _ => Status(),
                 ["stick"] = Stick,
+                ["touchpad"] = Touchpad,
                 ["button"] = Button,
                 ["analog"] = Analog,
                 ["tracking"] = Tracking,
@@ -90,6 +91,26 @@ namespace WmrSimHost
             c.SetThumbstickPosition(args.Float("x"), args.Float("y"));
             Later(args, () => c.SetThumbstickPosition(0f, 0f));
             return "ok";
+        }
+
+        // {"cmd":"touchpad","hand":"right","x":0,"y":0.8,"press":true,"ms":300}: touches the pad at
+        // x, y (-1 to 1) and, with "press", clicks it there. After "ms" the finger lifts.
+        private object Touchpad(JsonArgs args)
+        {
+            var c = _session.Controller(args.Required("hand"));
+            bool press = args.Bool("press", false);
+            c.SetTouchpadPosition(args.Float("x"), args.Float("y"));
+            c.PressButton(SimulatedSixDofControllerButton.TouchpadTouch);
+            if (press) c.PressButton(SimulatedSixDofControllerButton.TouchpadPress);
+            Later(args, () => LiftTouchpad(c));
+            return "ok";
+        }
+
+        private static void LiftTouchpad(ISimulatedSixDofController3 c)
+        {
+            c.ReleaseButton(SimulatedSixDofControllerButton.TouchpadPress);
+            c.ReleaseButton(SimulatedSixDofControllerButton.TouchpadTouch);
+            c.SetTouchpadPosition(0f, 0f);
         }
 
         // {"cmd":"button","hand":"right","button":"grip","down":true,"ms":300}
@@ -165,6 +186,7 @@ namespace WmrSimHost
         private static void ReleaseController(ISimulatedSixDofController3 c)
         {
             c.SetThumbstickPosition(0f, 0f);
+            c.SetTouchpadPosition(0f, 0f);
             foreach (string name in ControllerInput.ButtonNames)
                 c.ReleaseButton(ControllerInput.Button(name));
             c.SetAnalogButtonPosition(SimulatedSixDofControllerButton.Select, 0f);
