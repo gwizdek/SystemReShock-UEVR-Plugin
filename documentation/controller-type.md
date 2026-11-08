@@ -73,11 +73,13 @@ same classes bind to it.
 
 UEVR feeds the VR controllers to the game as an XInput gamepad, so the game switches to gamepad
 mode at the first button press and back to keyboard and mouse mode when the real mouse is used.
-The plugin steers this: while the MFD is open, `handle_mfd_interactions` calls
-`SetIsUsingGamepad(false)` every input tick, because in keyboard and mouse mode the game draws
-the MFD cursor. During play, `handle_citadel_station_xinput` calls `SetIsUsingGamepad(true)`
-every input tick, so legends and tutorial texts show controller icons. `hide_mfd` also switches
-to gamepad mode when the MFD closes.
+The plugin keeps the game in gamepad mode: `handle_citadel_station_xinput` during play and
+`handle_mfd_interactions` while the MFD is open call `SetIsUsingGamepad(true)` every input tick,
+so legends and tutorial texts show controller icons. `hide_mfd` also switches to gamepad mode
+when the MFD closes. The game draws the MFD cursor at the virtual mouse in both modes. Gamepad
+mode in the MFD matters because in keyboard and mouse mode the camera panel copies the Windows
+cursor into the virtual mouse whenever Slate sends a mouse move, and the game centres that
+cursor when the MFD opens.
 
 The plugin sends no Windows input for the MFD. `VRMFDPointer` (`vr_mfd_pointer.cpp`) drives
 the game's own virtual mouse on `WIDGET_PlayerHUD.PANEL_Camera`, a `UCameraPanelWidget`. The
@@ -92,9 +94,14 @@ virtual mouse for gamepads:
   window mode, the monitor and the DPI scale need no code in the plugin. The pointer moves in
   `on_pre_engine_tick`, because the game stops polling XInput while it thinks the gamepad is
   disconnected, and then the XInput callback does not run. The callback sets it once more right
-  before it presses a button: in keyboard and mouse mode the panel copies the Windows cursor
-  into the virtual mouse when Slate sends a mouse move, and the game centres that cursor when
-  the MFD opens, so a press could otherwise land in the middle of the screen.
+  before it presses a button, so a press always lands where the hand points, also if the game
+  was in keyboard and mouse mode for a moment (a real mouse or keyboard was used).
+- Hover in gamepad mode: some widgets take the hover only while the gamepad has moved the cursor
+  in the last second. `WIDGET_MediaListElement` and `WIDGET_MediaCategoryListElement` check
+  `PAWN_Hacker_Simple::HasGamepadMovedCursorRecently`, which reads `GamepadCursorMoveTimestamp`;
+  the game sets it in `UpdateGamepadCursor` when the stick moves the cursor. The plugin sets it
+  too whenever the hand moves the pointer, before it moves the pointer, because the panel sends
+  the enter events from inside `SetVirtualMouseScreenLocation`.
 - Buttons: the trigger is `VirtualMouseButtonDown/Up(LeftMouseButton)`, the grip the right
   button. The grip that closes the MFD at the left wrist is not also a right click.
   `hide_mfd` calls `ResetMouseStates`, so a button held while the MFD closes is released.
@@ -103,8 +110,8 @@ virtual mouse for gamepads:
   scrolls the media list, or the open log, directly; the game gets the wheel for these
   scroll boxes from Slate, which the virtual mouse does not send. The open tab is read from
   `CurrentMFDTab`, because the tab panels report `IsVisible()` true on every tab.
-- In keyboard and mouse mode the panel copies the OS cursor position into the virtual mouse
-  when the real mouse moves. The plugin sets the position again on the next tick.
+- When the MFD opens, the game puts the virtual mouse on the first inventory item (its gamepad
+  behaviour). The plugin moves it to the hand on the next tick.
 
 Gamepad mode has one effect on play that does not work in VR: `ShouldFocusOnInteract` on
 `INTERACT_Focusable_Base`, overridden by `INTERACT_Keypad` and `PUZZLE_Base`, returns

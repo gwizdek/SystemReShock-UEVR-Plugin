@@ -1832,8 +1832,9 @@ void UEVRPlugin::handle_mfd_interactions(XINPUT_STATE* state, bool closing_mfd) 
             return;
         }
 
-        // Keyboard and mouse mode makes the game draw the MFD cursor.
-        static_cast<SDK::ACON_Hacker_C*>(m_pawn.get()->Controller)->SetIsUsingGamepad(false);
+        // Gamepad mode: the game draws the MFD cursor at the virtual mouse in both modes, but in
+        // keyboard and mouse mode the camera panel copies the Windows cursor into the virtual mouse.
+        static_cast<SDK::ACON_Hacker_C*>(m_pawn.get()->Controller)->SetIsUsingGamepad(true);
 
         m_gamepad_btn_a.mute_state(state);
         m_gamepad_btn_b.mute_state(state);

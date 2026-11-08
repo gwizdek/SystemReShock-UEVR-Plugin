@@ -15,7 +15,7 @@ public:
 
     // Moves the virtual mouse to where the right hand points at the MFD mask. Does nothing
     // while the hand points elsewhere.
-    static void move_to_hand(SDK::UWIDGET_PlayerHUD_C* hud, SDK::UObject* world_context);
+    static void move_to_hand(SDK::UWIDGET_PlayerHUD_C* hud, SDK::APawn* pawn);
     // Presses or releases a virtual mouse button. A release is only sent for a button this
     // class pressed.
     static void set_button(SDK::UWIDGET_PlayerHUD_C* hud, Button button, bool down);
@@ -38,11 +38,16 @@ private:
     static inline constexpr SDK::ENUM_MFDTabCategory MAP_TAB{ 1 };
     static inline constexpr SDK::ENUM_MFDTabCategory MEDIA_TAB{ 3 };
 
+    // A pointer movement smaller than this does not count as a gamepad cursor movement.
+    static inline constexpr float MOVED_PX{ 1.f };
+
+    static inline SDK::FVector2D m_last_pointer{};
     static inline bool m_left_down{ false };
     static inline bool m_right_down{ false };
     static inline int m_scroll_direction{ 0 };
     static inline std::chrono::steady_clock::time_point m_next_scroll_step{};
 
+    static void mark_cursor_moved(SDK::APawn* pawn, const SDK::FVector2D& desktop);
     static SDK::FKey mouse_key(Button button);
     static bool& button_state(Button button);
     static bool is_scroll_step_due(int direction);
