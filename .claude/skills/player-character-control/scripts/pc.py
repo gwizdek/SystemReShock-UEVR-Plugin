@@ -11,6 +11,7 @@
   python pc.py aim <actor | x y z>           point the right-hand weapon at an actor or a point
   python pc.py shoot <actor> [--max-shots 10]  shoot until the actor's IsAlive is false
   python pc.py interact                      what the B button does (the simulator has no B)
+  python pc.py select [slot | item]          list hotbar slots, or select one through the VR item selector
   python pc.py god on|off|status             god mode (health locked); a save load clears it
   python pc.py press <actor> [--component BoxCollision] [--hand right] [--field HasBeenActivated]
   python pc.py shot <file.jpg>               desktop screenshot
@@ -26,6 +27,7 @@ import combat
 import hands
 import navigation
 import pathing
+import selector
 import simhost
 import uevr
 
@@ -115,6 +117,18 @@ def cmd_interact(_):
     combat.interact()
 
 
+def cmd_select(args):
+    if args.item is None:
+        for index, _, item in selector.slots():
+            print(f"{index}: {selector.item_name(item)}")
+        return 0
+    if not selector.select(args.item):
+        return 1
+    weapon = uevr.field(combat.inventory(), "CurrentEquippedWeapon")
+    print(f"equipped weapon: {selector.item_name(weapon) if weapon else 'none'}")
+    return 0
+
+
 def cmd_god(args):
     locked = uevr.health_locked() if args.state == "status" else uevr.set_god_mode(args.state == "on")
     print(f"god mode {'on' if locked else 'off'}")
@@ -199,6 +213,9 @@ def parser():
     shoot.add_argument("--max-shots", type=int, default=10)
     shoot.set_defaults(run=cmd_shoot)
     sub.add_parser("interact").set_defaults(run=cmd_interact)
+    select = sub.add_parser("select")
+    select.add_argument("item", nargs="?", help="slot number or part of the item name; none lists the slots")
+    select.set_defaults(run=cmd_select)
     god = sub.add_parser("god")
     god.add_argument("state", choices=["on", "off", "status"])
     god.set_defaults(run=cmd_god)
