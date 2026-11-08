@@ -384,19 +384,23 @@ The beep then always measures 0 s since arming and keeps its slowest interval. A
 **How the release velocity is measured** (`vr_controllers.cpp`)
 
 Each engine tick, `VRControllers` reads the world location of each hand's motion controller
-component on the VR body. The hand's velocity is the move since the tick before, divided by the
-tick time. When the grip
-opens, the plugin takes that velocity. It is measured in the world, so it includes the pawn's own
-movement.
+component on the VR body and of the pawn. The hand's velocity is its move since the tick before,
+divided by the tick time. The hand's velocity relative to the pawn is that velocity minus the
+pawn's move in the same tick, so walking, lifts and pushes are not in it. Snap and smooth turns
+of the view still are: they turn the VR body around the pawn. A head turn is not, because the
+measure takes out only the pawn's move, not its rotation, which follows the head.
 
-Optionally the velocity is smoothed: it is then the average of the last 2 to 4 ticks' velocities
-(`VRControllers::smoothed_velocity`). Ticks in which the runtime reported the controller as not
+When the grip opens, the plugin takes the hand's velocity relative to the pawn, and the pawn's
+velocity from its movement component (`GetVelocity`).
+
+Optionally the velocities are smoothed: they are then the average of the last 2 to 4 ticks'
+velocities (`VRControllers::smoothed_velocity`). Ticks in which the runtime reported the controller as not
 tracked, or its state is unknown, are left out. When no tick is left, the raw velocity of the
-current tick is used. Smoothing is off by default; "Throw tuning" in the plugin window turns it on
-and sets the number of ticks.
+current tick is used. Smoothing is on by default, over 3 ticks; "Throw tuning" in the plugin window
+turns it off or on and sets the number of ticks.
 
-The launch speed comes from the hand speed `v` in one of two modes, set by the throwable's profile
-(`speed_mode`):
+The launch speed comes from the hand speed `v` relative to the pawn, in one of two modes, set by
+the throwable's profile (`speed_mode`):
 
 - **Linear:** `speed_scale * v`. The frag grenade's `speed_scale` is 3.0.
 - **Quadratic:** `quadratic_a * v² + quadratic_b * v`. `quadratic_a` makes fast throws gain more
@@ -404,8 +408,10 @@ The launch speed comes from the hand speed `v` in one of two modes, set by the t
   2.0: slower than the linear mode for slow throws (233 at a hand speed of 100), 1200 at a hand
   speed of about 372.
 
-In both modes the launch speed never goes above the profile's `max_speed` (1200 for the frag
-grenade, its vanilla `ThrowSpeed`).
+The grenade flies in the direction of the hand's relative velocity at that speed. Then
+`pawn_velocity_share` of the pawn's velocity is added, unscaled: 0.7 for the frag grenade, so
+walking at about 275 units per second adds about 190. The result never goes above the profile's
+`max_speed` (1200 for the frag grenade, its vanilla `ThrowSpeed`).
 
 **Controller tracking state** (`vr_controllers_tracking.cpp`, `openxr_runtime.cpp`)
 

@@ -106,7 +106,7 @@ void VRThrowable::update_hand(const ThrowContext& context, VRHand hand) {
         hand_state = {};
     }
     else if (hand_state.release_pending) {
-        throw_from_hand(context, hand, current, hand_state.release_velocity);
+        throw_from_hand(context, hand, current, hand_state.release);
     }
     else {
         keep_hot(context, current.item);
@@ -153,19 +153,27 @@ bool VRThrowable::use_grip_release(const ThrowContext& context, VRHand hand, con
     if (hand_state.phase == Phase::Idle) {
         return false;
     }
-    const ControllerState& controller = VRControllers::get(hand);
-    const FVector velocity = controller.velocity;
-    API::get()->log_warn("[vr_throwable][use_grip_release] %s hand let go at %.0f units/s (raw %.0f), runtime tracking: %s",
-        VRControllers::hand_name(hand), velocity.Magnitude(), controller.raw_velocity.Magnitude(),
-        VRControllers::tracking_name(controller.tracking));
+    const ReleaseMotion motion = release_motion(context, hand);
     if (hand_state.phase == Phase::Armed) {
-        throw_from_hand(context, hand, current, velocity);
+        throw_from_hand(context, hand, current, motion);
     }
     else {
-        hand_state.release_velocity = velocity;
+        hand_state.release = motion;
         hand_state.release_pending = true;
     }
     return true;
+}
+
+// The pawn's velocity from its movement component, so a step of the player's real body does
+// not count.
+VRThrowable::ReleaseMotion VRThrowable::release_motion(const ThrowContext& context, VRHand hand) {
+    const ControllerState& controller = VRControllers::get(hand);
+    const ReleaseMotion motion{ controller.relative_velocity, context.pawn->GetVelocity() };
+    API::get()->log_warn("[vr_throwable][release_motion] %s hand let go at %.0f units/s relative to the pawn "
+        "(raw %.0f, world %.0f), pawn %.0f, runtime tracking: %s",
+        VRControllers::hand_name(hand), motion.hand_velocity.Magnitude(), controller.raw_relative_velocity.Magnitude(),
+        controller.velocity.Magnitude(), motion.pawn_velocity.Magnitude(), VRControllers::tracking_name(controller.tracking));
+    return motion;
 }
 
 // TryArmExplosive starts FuseTimerHandle, which would make the game throw the item when it runs
@@ -183,13 +191,13 @@ void VRThrowable::keep_hot(const ThrowContext& context, UITEM_HandheldExplosive_
     item->ArmTimestamp = play_time(context);
 }
 
-void VRThrowable::throw_from_hand(const ThrowContext& context, VRHand hand, const Held& current, const FVector& hand_velocity) {
+void VRThrowable::throw_from_hand(const ThrowContext& context, VRHand hand, const Held& current, const ReleaseMotion& motion) {
     keep_hot(context, current.item);
     const ThrowRelease release{
         .profile = current.profile,
         .item = current.item,
         .hand = hand,
-        .velocity = ThrowableProfiles::launch_velocity(*current.profile, hand_velocity),
+        .velocity = ThrowableProfiles::launch_velocity(*current.profile, motion.hand_velocity, motion.pawn_velocity),
     };
     state(hand) = {};
     VRThrowableLaunch::throw_item(context, release);

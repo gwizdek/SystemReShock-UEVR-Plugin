@@ -53,6 +53,7 @@ ThrowableProfile kFragGrenade{
     .speed_scale = 3.0f,
     .quadratic_a = 0.0033f,
     .quadratic_b = 2.0f,
+    .pawn_velocity_share = 0.7f,
     .max_speed = 1200.f,
     .on_released = stop_hand_beep,
     .on_spawned = initialize_grenade,
@@ -79,7 +80,14 @@ std::span<ThrowableProfile* const> ThrowableProfiles::all() {
     return kProfiles;
 }
 
-FVector ThrowableProfiles::launch_velocity(const ThrowableProfile& profile, const FVector& hand_velocity) {
+FVector ThrowableProfiles::launch_velocity(const ThrowableProfile& profile, const FVector& hand_velocity,
+                                           const FVector& pawn_velocity) {
+    const FVector velocity = hand_launch_velocity(profile, hand_velocity) + pawn_velocity * profile.pawn_velocity_share;
+    const float speed = static_cast<float>(velocity.Magnitude());
+    return speed > profile.max_speed ? velocity * (profile.max_speed / speed) : velocity;
+}
+
+FVector ThrowableProfiles::hand_launch_velocity(const ThrowableProfile& profile, const FVector& hand_velocity) {
     const float hand_speed = static_cast<float>(hand_velocity.Magnitude());
     if (hand_speed <= 0.f) {
         return {};

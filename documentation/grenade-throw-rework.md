@@ -45,10 +45,10 @@ Idea for later: OpenXR can return a space's velocity with `XrSpaceVelocity` in t
 
 ## Items
 
-1. **Walking.** The pawn's own movement must add to the release speed only a little. Now the
-   whole world velocity of the hand goes through the speed curve, so a player who walks and
-   holds the hand still throws at full speed. Measure the hand's velocity relative to the pawn,
-   scale that, and add a small part of the pawn's velocity.
+1. **Walking.** Done: the speed curve gets the hand's velocity relative to the pawn, and
+   `pawn_velocity_share` (0.7) of the pawn's velocity is added. Still open: snap and smooth
+   turns show in the relative velocity. Taking them out needs the rotation of UEVR's tracking
+   origin, not the pawn's, which follows the head.
 2. **Arm earlier.** Check whether the plugin can arm the grenade itself instead of waiting for
    the `armexplosive` notify of `ArmExplosiveMontage`. The notify reaches
    `ReceiveAnimationMessage`, which calls `TryArmExplosive`. Calling one of these directly could

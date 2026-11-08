@@ -53,6 +53,7 @@ void VRThrowableTuning::draw_profiles() {
         else {
             ImGui::SliderFloat("Speed scale", &profile->speed_scale, 0.5f, 6.f, "%.2f");
         }
+        ImGui::SliderFloat("Pawn velocity share", &profile->pawn_velocity_share, 0.f, 1.f, "%.2f");
         ImGui::SliderFloat("Max speed [u/s]", &profile->max_speed, 100.f, 3000.f, "%.0f");
         ImGui::PopID();
     }

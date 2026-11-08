@@ -52,6 +52,9 @@ struct ThrowableProfile {
     // The quadratic mode's a (seconds per unit) and b (no unit).
     float quadratic_a;
     float quadratic_b;
+    // The part of the pawn's own velocity added to the throw, unscaled by speed_mode.
+    float pawn_velocity_share;
+    // The largest launch speed, with the pawn's part included.
     float max_speed;
 
     // Before the item leaves the hand. The frag grenade stops the fuse beep of the hand here.
@@ -71,10 +74,13 @@ public:
     // Every profile, for tuning.
     static std::span<ThrowableProfile* const> all();
 
-    // The velocity a projectile of this profile gets for the hand's velocity at the release:
-    // the hand's direction at the launch speed for the hand's speed (speed_mode, max_speed).
-    static SDK::FVector launch_velocity(const ThrowableProfile& profile, const SDK::FVector& hand_velocity);
+    // The velocity a projectile of this profile gets at the release: the hand's velocity
+    // relative to the pawn at the launch speed for its speed (speed_mode), plus
+    // pawn_velocity_share of the pawn's velocity, at most max_speed.
+    static SDK::FVector launch_velocity(const ThrowableProfile& profile, const SDK::FVector& hand_velocity,
+                                        const SDK::FVector& pawn_velocity);
 
 private:
+    static SDK::FVector hand_launch_velocity(const ThrowableProfile& profile, const SDK::FVector& hand_velocity);
     static float launch_speed(const ThrowableProfile& profile, float hand_speed);
 };

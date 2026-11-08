@@ -8,6 +8,7 @@
 #include "openxr_runtime.hpp"
 
 namespace SDK {
+class AActor;
 class A_BP_VRBody_C;
 class UMotionControllerComponent;
 }
@@ -31,9 +32,9 @@ struct ControllerAxes {
 
 // Optional smoothing of ControllerState::velocity. The plugin window changes it while testing.
 struct VelocitySmoothing {
-    bool enabled{ false };
+    bool enabled{ true };
     // Ticks averaged, VRControllers::kMinSmoothingTicks to kMaxSmoothingTicks.
-    int ticks{ 2 };
+    int ticks{ 3 };
 };
 
 // One controller in the current engine tick.
@@ -47,6 +48,11 @@ struct ControllerState {
     SDK::FVector raw_velocity{};
     // raw_velocity, or with smoothing on the average over the last ticks (VelocitySmoothing).
     SDK::FVector velocity{};
+    // raw_velocity minus the pawn's move in the same tick: the hand's own motion, without
+    // walking, lifts or pushes. Turns of the view (snap and smooth turn) still show in it.
+    SDK::FVector raw_relative_velocity{};
+    // raw_relative_velocity, smoothed like velocity.
+    SDK::FVector relative_velocity{};
     // The turn since the tick before, in radians per second about a world axis. Zero until two reads.
     SDK::FVector angular_velocity{};
     ControllerTrackingState tracking{ ControllerTrackingState::Unknown };
@@ -70,7 +76,8 @@ public:
     static constexpr int kMaxSmoothingTicks = 4;
 
     // Called once per engine tick. Installs the runtime hook once the OpenXR runtime is ready.
-    static void update(SDK::A_BP_VRBody_C* vr_body, float delta);
+    // Without a pawn the relative velocities equal the world ones.
+    static void update(SDK::A_BP_VRBody_C* vr_body, SDK::AActor* pawn, float delta);
 
     // Forgets both controllers' motion, for example after a level change.
     static void reset();
@@ -101,9 +108,10 @@ private:
 
     using Spaces = std::array<LocatedSpace, OpenXRRuntime::kMaxSpaces>;
 
-    // One tick's raw velocity, and whether the runtime tracked the controller in that tick.
+    // One tick's raw velocities, and whether the runtime tracked the controller in that tick.
     struct VelocitySample {
-        SDK::FVector velocity{};
+        SDK::FVector world{};
+        SDK::FVector relative{};
         bool tracked{ false };
     };
 
@@ -115,9 +123,12 @@ private:
     };
 
     // vr_controllers.cpp: motion.
-    static void read_motion(SDK::A_BP_VRBody_C* vr_body, VRHand hand, float delta);
+    static SDK::FVector pawn_move_velocity(SDK::AActor* pawn, float delta);
+    static void read_motion(SDK::A_BP_VRBody_C* vr_body, VRHand hand, float delta, const SDK::FVector& pawn_velocity);
     static void record(VelocityHistory& history, const VelocitySample& sample);
-    static SDK::FVector smoothed_velocity(const VelocityHistory& history, int ticks, const SDK::FVector& raw);
+    static void apply_smoothing(ControllerState& current, const VelocityHistory& history);
+    static SDK::FVector smoothed_velocity(const VelocityHistory& history, int ticks,
+                                          SDK::FVector VelocitySample::* field, const SDK::FVector& raw);
     static ControllerState& state(VRHand hand);
     static VelocityHistory& history(VRHand hand);
 
@@ -132,6 +143,9 @@ private:
     static HandSpace& hand_space(VRHand hand);
 
     static SDK::A_BP_VRBody_C* s_vr_body;
+    static SDK::AActor* s_pawn;
+    static bool s_has_pawn_location;
+    static SDK::FVector s_pawn_location;
     static ControllerState s_left;
     static ControllerState s_right;
     static VelocityHistory s_left_history;

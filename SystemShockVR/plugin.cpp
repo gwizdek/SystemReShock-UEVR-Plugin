@@ -358,7 +358,7 @@ void UEVRPlugin::on_pre_engine_tick(API::UGameEngine* engine, float delta) {
 
         handle_deferred_camera_reset(delta);
         VRMinimap::update(delta);
-        VRControllers::update(g_vr_body, delta);
+        VRControllers::update(g_vr_body, m_pawn.get(), delta);
         if (m_game_state.get() == GAME_STATE_CITADEL_STATION) {
             VRThrowable::handle_tick(throw_context());
             if (PluginUtils::is_a<APAWN_Hacker_Implant_C>(m_pawn.get())) {

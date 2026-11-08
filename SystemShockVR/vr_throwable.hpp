@@ -28,8 +28,8 @@ struct ThrowInputResult {
 // - An armed item is hot but has no countdown in the hand: the plugin stops the game's fuse and
 //   moves ArmTimestamp to the current time every tick, so the fuse beep keeps its slowest rhythm.
 // - A second trigger press disarms it.
-// - Releasing the grip takes the hand's velocity at that moment (VRControllers). An armed item
-//   is thrown from the hand with it and gets its full fuse from the throw. Released while still
+// - Releasing the grip takes the hand's velocity relative to the pawn and the pawn's velocity
+//   at that moment (VRControllers). An armed item is thrown from the hand with them and gets its full fuse from the throw. Released while still
 //   arming, it is thrown as soon as it is armed.
 //
 // See documentation/grenades.md.
@@ -47,12 +47,18 @@ public:
 private:
     enum class Phase { Idle, Arming, Armed };
 
+    // The motion when the grip opened, in world units per second.
+    struct ReleaseMotion {
+        // The hand relative to the pawn (ControllerState::relative_velocity).
+        SDK::FVector hand_velocity{};
+        SDK::FVector pawn_velocity{};
+    };
+
     struct HandState {
         Phase phase{ Phase::Idle };
         bool release_pending{ false };
         float arming_started{ 0.f };
-        // The hand's velocity when the grip opened, in world units per second.
-        SDK::FVector release_velocity{};
+        ReleaseMotion release{};
     };
 
     struct Held {
@@ -70,7 +76,8 @@ private:
     static bool use_grip_release(const ThrowContext& context, VRHand hand, const Held& held);
     static void stop_game_fuse(SDK::UITEM_HandheldExplosive_Base_C* item);
     static void keep_hot(const ThrowContext& context, SDK::UITEM_HandheldExplosive_Base_C* item);
-    static void throw_from_hand(const ThrowContext& context, VRHand hand, const Held& held, const SDK::FVector& hand_velocity);
+    static ReleaseMotion release_motion(const ThrowContext& context, VRHand hand);
+    static void throw_from_hand(const ThrowContext& context, VRHand hand, const Held& held, const ReleaseMotion& motion);
 
     static HandState s_left;
     static HandState s_right;
