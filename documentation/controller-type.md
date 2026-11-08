@@ -112,6 +112,15 @@ virtual mouse for gamepads:
   `CurrentMFDTab`, because the tab panels report `IsVisible()` true on every tab.
 - When the MFD opens, the game puts the virtual mouse on the first inventory item (its gamepad
   behaviour). The plugin moves it to the hand on the next tick.
+- Software cursor: the title screen registers its crosshair as the mouse cursor widget for
+  `EMouseCursor` None and Default, and the game does not set it back. In the MFD, where the game
+  shows the mouse cursor, Slate would draw it as a second cursor at the Windows cursor, which
+  the game centres and the plugin does not move. `VRMFD::hide_software_cursor` registers a new
+  `WIDGET_EmptyCursor` (the game's configured default cursor) for both whenever the MFD opens.
+- Tab legends: in gamepad mode the tab bar shows LB and RB as "previous tab" and "next tab"
+  (`WIDGET_MFDControllerBumpers`). The plugin does not switch tabs with them and uses RB (the
+  grip) as the right click, so `VRMFD::hide_tab_bumper_legends` hides them (Hidden, so the tabs
+  keep their places) whenever the MFD opens.
 
 Gamepad mode has one effect on play that does not work in VR: `ShouldFocusOnInteract` on
 `INTERACT_Focusable_Base`, overridden by `INTERACT_Keypad` and `PUZZLE_Base`, returns

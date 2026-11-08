@@ -13,6 +13,8 @@ public:
     static void save_view_rotation(const UEVR_Rotatorf* rotation);
     static void face_head(SDK::APawn* pawn, const UEVR_VRData* vr);
     static void align_mfd_panel(SDK::UWIDGET_PlayerHUD_C* neural_hud);
+    static void hide_software_cursor();
+    static void hide_tab_bumper_legends();
     static void show_mfd();
     static void hide_mfd(SDK::ACON_Hacker_C* ctrl, SDK::UWIDGET_PlayerHUD_C* neural_hud);
     static void set_crosshair_cursor_scale(SDK::UWIDGET_PlayerHUD_C* neural_hud, float* scale);

@@ -10,6 +10,8 @@
 #include "SDK/WIDGET_SimpleHUD_classes.hpp"
 #include "SDK/WIDGET_CrosshairCursor_classes.hpp"
 #include "SDK/WIDGET_Minimap_classes.hpp"
+#include "SDK/WIDGET_MultiFunctionDisplayTabs_classes.hpp"
+#include "SDK/WIDGET_MFDControllerBumpers_classes.hpp"
 
 #include "BridgeSDK/_BP_DebugWidgetComponent_classes.hpp"
 #include "BridgeSDK/_BP_MFDMaskComponent_classes.hpp"
@@ -74,6 +76,48 @@ void VRMFD::align_mfd_panel(UWIDGET_PlayerHUD_C* neural_hud) {
     slot->SetAnchors(SDK::FAnchors{ {0.5f, 0.9f}, {0.5f, 0.9f} });
 }
 
+// The title screen (WIDGET_SplashScreen_Title.ToggleCursor, WIDGET_PreGameScreen) registers its
+// crosshair as the software mouse cursor for EMouseCursor None and Default, and the game does not
+// set it back. In the MFD the game shows the mouse cursor, so Slate draws that crosshair at the
+// Windows cursor, which the game centres when the MFD opens and the plugin does not move: a
+// second cursor that never moves. WIDGET_EmptyCursor, the game's configured default software
+// cursor, replaces it. The title screen registers its crosshair again when it opens.
+void VRMFD::hide_software_cursor() {
+    static const wchar_t* kEmptyCursorClass = L"/Game/Blueprints/UI/HUD/Widgets/WIDGET_EmptyCursor.WIDGET_EmptyCursor_C";
+    auto* ctrl = static_cast<SDK::APlayerController*>(g_vr_body->HackerPawn()->Controller);
+    SDK::UClass* empty_class = PluginUtils::load_class(kEmptyCursorClass);
+    if (ctrl == nullptr || empty_class == nullptr) {
+        API::get()->log_error("[vr_mfd][hide_software_cursor] No controller or no WIDGET_EmptyCursor class");
+        return;
+    }
+    SDK::UUserWidget* empty = SDK::UWidgetBlueprintLibrary::Create(ctrl, empty_class, ctrl);
+    if (empty == nullptr) {
+        API::get()->log_error("[vr_mfd][hide_software_cursor] Could not create WIDGET_EmptyCursor");
+        return;
+    }
+    ctrl->SetMouseCursorWidget(SDK::EMouseCursor::None, empty);
+    ctrl->SetMouseCursorWidget(SDK::EMouseCursor::Default, empty);
+}
+
+// The tab bar shows the gamepad's LB and RB as "previous tab" and "next tab" in gamepad mode.
+// In VR the plugin does not switch tabs with them, and RB (the grip) is the right click, so the
+// legends are hidden. Hidden, not collapsed, so the tabs keep their places. The game does not
+// change this widget's visibility, but a new HUD comes with every level, so it runs on every
+// MFD opening.
+void VRMFD::hide_tab_bumper_legends() {
+    SDK::UWIDGET_PlayerHUD_C* hud{ nullptr };
+    // show_mfd runs only for the station pawn (PAWN_Hacker_Implant).
+    static_cast<SDK::APAWN_Hacker_Implant_C*>(g_vr_body->HackerPawn())->GetNeuralHUD(&hud);
+    if (!SDK::UKismetSystemLibrary::IsValid(hud) || hud->WIDGET_MultiFunctionDisplayTabs == nullptr) {
+        API::get()->log_error("[vr_mfd][hide_tab_bumper_legends] No HUD or tab bar");
+        return;
+    }
+    auto* bumpers = hud->WIDGET_MultiFunctionDisplayTabs->WIDGET_MFDControllerBumpers;
+    if (bumpers != nullptr) {
+        bumpers->SetVisibility(SDK::ESlateVisibility::Hidden);
+    }
+}
+
 void VRMFD::show_mfd() {
     try {
         if (g_vr_body == nullptr) {
@@ -100,6 +144,8 @@ void VRMFD::show_mfd() {
             WIDGET_INTERACTION_TRACE_CHANNEL, SDK::ECollisionResponse::ECR_Block
         );
         g_vr_body->MFDMaskComponent()->Show(1.0f, VRMFD::m_mfd_depth);
+        hide_software_cursor();
+        hide_tab_bumper_legends();
     }
     catch (...) {
         API::get()->log_error("[plugin][show_mfd] Exception");
