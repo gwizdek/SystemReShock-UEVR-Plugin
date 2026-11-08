@@ -65,6 +65,7 @@
 #include "vr_item_selector.hpp"
 #include "vr_mfd.hpp"
 #include "vr_mfd_pointer.hpp"
+#include "vr_mfd_inventory.hpp"
 #include "vr_avatar.hpp"
 #include "vr_options_menu.hpp"
 #include "vr_snap_turn.hpp"
@@ -383,6 +384,7 @@ void UEVRPlugin::on_pre_engine_tick(API::UGameEngine* engine, float delta) {
         // XInput while it thinks the gamepad is disconnected, and the callback runs only then.
         if (m_game_state.get() == GAME_STATE_MFD && g_vr_body != nullptr && UKismetSystemLibrary::IsValid(m_neural_hud)) {
             VRMFDPointer::move_to_hand(m_neural_hud, m_pawn.get());
+            VRMFDInventory::handle_tick(m_neural_hud);
         }
         handle_media_display();
         update_trailing_rotation(delta);
@@ -1879,6 +1881,7 @@ void UEVRPlugin::cleanup_pointers() {
         }
         // The HUD dies with the level; prepare_pointers finds the next one.
         m_neural_hud = nullptr;
+        VRMFDInventory::forget();
         VROptionsMenu::reset();
     }
     catch (...) {

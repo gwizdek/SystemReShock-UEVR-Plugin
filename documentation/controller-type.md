@@ -121,6 +121,13 @@ virtual mouse for gamepads:
   (`WIDGET_MFDControllerBumpers`). The plugin does not switch tabs with them and uses RB (the
   grip) as the right click, so `VRMFD::hide_tab_bumper_legends` hides them (Hidden, so the tabs
   keep their places) whenever the MFD opens.
+- Auto-equip: the game equips an item when it lands in a bag slot while no weapon is
+  equipped (`InventoryBag.CreateItemInSlot` checks `ITEM_Base.ShouldAutoEquip`, the item's
+  `AutoEquip` or `ForceEquip` flag, then calls `SetEquipSlotActive`). Dropping a weapon in the
+  MFD puts it into a slot again, so an empty-handed player got it drawn into the hand.
+  `VRMFDInventory` (`vr_mfd_inventory.cpp`) turns the held item's `AutoEquip` flag off while it
+  is on the MFD cursor and puts it back on the tick after the drop and when the MFD closes. A
+  weapon picked up in the world still equips. `tests\features\weapon-auto-equip` checks this.
 
 Gamepad mode has one effect on play that does not work in VR: `ShouldFocusOnInteract` on
 `INTERACT_Focusable_Base`, overridden by `INTERACT_Keypad` and `PUZZLE_Base`, returns

@@ -22,6 +22,7 @@
 
 #include "vr_mfd.hpp"
 #include "vr_mfd_pointer.hpp"
+#include "vr_mfd_inventory.hpp"
 #include "vr_plugin_shared.hpp"
 #include "plugin_utils.hpp"
 
@@ -182,6 +183,7 @@ void VRMFD::hide_mfd(SDK::ACON_Hacker_C* ctrl, UWIDGET_PlayerHUD_C* neural_hud) 
         if (SDK::UKismetSystemLibrary::IsValid(neural_hud)) {
             VRMFDPointer::release_buttons(neural_hud);
         }
+        VRMFDInventory::restore();
         // A keyboard key or mouse button switches the game to keyboard and mouse mode
         // (CON_Hacker's any-key handler), for example Escape closing the pause menu. The
         // per-tick SetIsUsingGamepad(true) runs only in the XInput callback, so without VR input
