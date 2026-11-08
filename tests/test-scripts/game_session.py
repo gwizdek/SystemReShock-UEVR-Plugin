@@ -1,7 +1,6 @@
 """Puts the game into a known state: title screen, video settings, a loaded save."""
 import subprocess
 import time
-from contextlib import contextmanager
 
 from game_api import REPO, cdo, out, pawn, uevr
 
@@ -67,15 +66,3 @@ def start_level(save, display=DEFAULT_DISPLAY):
     apply_video_settings(*display)
     load_save(save)
 
-
-@contextmanager
-def player_settings_restored(save):
-    """Puts the player's video settings back after the with-block, also after an error, and
-    loads `save` again, so the game is left in the player's display."""
-    original = video_settings()
-    try:
-        yield original
-    finally:
-        go_to_main_menu()
-        apply_video_settings(*original)
-        load_save(save)

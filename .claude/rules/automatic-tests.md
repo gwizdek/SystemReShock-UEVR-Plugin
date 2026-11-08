@@ -25,6 +25,8 @@ The modules in `tests\test-scripts\`:
 | `waits.py` | Waits that poll for a state. |
 | `hand_pointer.py` | Points the right hand at a screen pixel with the fewest poses. |
 | `mfd.py`, `mfd_actions.py` | MFD state, element positions, and clicks made of real input. |
+| `inventory.py` | The inventory grid in the MFD: items, free cells, where to point to pick up or drop an item, the equipped weapon. |
+| `test_saves.py` | Creates and deletes the per-feature test saves (see "Test saves" below). |
 | `report.py` | Collects checks, prints them, gives the exit code. |
 
 Put a function in `tests\test-scripts\` as soon as a second feature could use it. Keep a
@@ -47,11 +49,32 @@ feature's own steps in its test file. Keep modules short and functions under 50 
 6. **Describe the test in its docstring:** what it checks, what it needs, how to run it.
 7. **Exit with code 1 when a check failed**, so a script or a person can tell at once.
 
+## Test saves
+
+Each feature loads its own save, named **`test-save_{feature}`**, for example
+`test-save_weapon-auto-equip`. Use lowercase letters, digits and `-` in the feature name.
+
+- `test_saves.ensure(feature, source_save, prepare)` creates it the first time: it loads
+  `source_save`, runs `prepare()` to set up the state the feature needs (for example holster the
+  weapon), and lets the game save it. Later runs load it as it is.
+- **The game must write a test save itself** (`GI_SinglePlayer.SaveGameInternal`). A `.sav` file
+  copied into the Steam save folder is not seen while Steam runs, Steam Cloud puts its own version
+  back when the game starts, and replacing a file the game wrote crashed the game once.
+- When `source_save` or `prepare` change, delete the save with `test_saves.delete(feature)`, which
+  goes through the game and also removes the file.
+- Test saves never overwrite a player's save, but they appear in the player's Load menu.
+- Check the starting state the test needs after the load, and wait for it to settle: right after
+  a load the game reports no equipped weapon and equips the saved one a moment later.
+
 ## Display
 
 Every test runs in the default display, `game_session.DEFAULT_DISPLAY`: **windowed 1920x1080**.
-`game_session.start_level(save)` sets it on the title screen before it loads the save, and
-`game_session.player_settings_restored(save)` puts the player's video settings back at the end.
+`game_session.start_level(save)` sets it on the title screen before it loads the save.
+
+In simulator sessions the default display is the normal state of the game. Tests,
+investigations and short scripts all use it; the player's own resolution does not matter there
+and is not restored. Only a test that needs other display settings changes them, and it puts
+the default display back at the end.
 
 - **Windowed, not borderless.** Borderless ignores the resolution setting and always uses the
   desktop's resolution, so it would differ between machines.

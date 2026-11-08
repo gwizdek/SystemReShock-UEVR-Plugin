@@ -14,8 +14,8 @@ What it checks, for each display configuration:
 - the trigger opens the Inventory tab again;
 - windowed modes only: after the window moves, clicks still land on the tabs.
 
-Each configuration starts from the title screen: video settings, then the save is loaded. The
-video settings and UEVR's attach smoothing are put back at the end.
+Each configuration starts from the title screen: video settings, then the save is loaded. At
+the end the game goes back to the default test display, and UEVR's attach smoothing is put back.
 
 Needs: the game running with UEVR and the UEVR MCP plugin, tools/WmrSimHost running
 (`run 0`). See .claude/rules/automatic-tests.md.
@@ -202,14 +202,17 @@ def main():
     args = parser.parse_args()
     report = Report("MFD virtual mouse")
     # This feature depends on the display, so it runs its own configurations instead of
-    # game_session.DEFAULT_DISPLAY.
-    with mod_value(ATTACH_LERP, False), game_session.player_settings_restored(SAVE) as original:
-        for name in args.config or configs:
-            try:
-                run_config(report, name, *configs[name])
-            except Exception as error:  # noqa: BLE001
-                report.error("setup", error)
-        report.begin(f"restore window mode {original[0]}, {original[1]}x{original[2]}")
+    # game_session.DEFAULT_DISPLAY, and puts the default back at the end.
+    with mod_value(ATTACH_LERP, False):
+        try:
+            for name in args.config or configs:
+                try:
+                    run_config(report, name, *configs[name])
+                except Exception as error:  # noqa: BLE001
+                    report.error("setup", error)
+        finally:
+            report.begin("back to the default test display")
+            game_session.start_level(SAVE)
     return report.summary()
 
 

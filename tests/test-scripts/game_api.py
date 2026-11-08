@@ -42,6 +42,12 @@ def controller():
     return uevr.player()["controller"]["address"]
 
 
+def game_instance():
+    """The engine's GameInstance (GI_SinglePlayer), from the singletons list."""
+    singletons = uevr.get("/explorer/singletons")["singletons"]
+    return next(s["address"] for s in singletons if s.get("name") == "GameInstance")
+
+
 def class_name(value):
     """Class name of an object field value, or None for an empty field."""
     return value.get("className") if isinstance(value, dict) else None
