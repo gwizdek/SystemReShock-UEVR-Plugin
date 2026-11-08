@@ -402,8 +402,11 @@ velocity from its movement component (`GetVelocity`).
 Optionally the velocities are smoothed: they are then the average of the last 2 to 4 ticks'
 velocities (`VRControllers::smoothed_velocity`). Ticks in which the runtime reported the controller as not
 tracked, or its state is unknown, are left out. When no tick is left, the raw velocity of the
-current tick is used. Smoothing is on by default, over 3 ticks; "Throw tuning" in the plugin window
-turns it off or on and sets the number of ticks.
+current tick is used. By default only the direction is smoothed: the result has the speed of the
+current tick (`speed_from_last_tick`). In a throw the hand speeds up until the release, so an
+average of the speeds is lower than the release speed, and more so for throws that speed up late,
+such as an overhead or backhand throw. Smoothing is on by default, over 3 ticks; "Throw tuning" in
+the plugin window turns it and the speed option off or on and sets the number of ticks.
 
 The launch speed comes from the hand speed `v` relative to the pawn, in one of two modes, set by
 the throwable's profile (`speed_mode`):

@@ -128,8 +128,25 @@ void VRControllers::apply_smoothing(ControllerState& current, const VelocityHist
         current.relative_velocity = current.raw_relative_velocity;
         return;
     }
-    current.velocity = smoothed_velocity(history, s_smoothing.ticks, &VelocitySample::world, current.raw_velocity);
-    current.relative_velocity = smoothed_velocity(history, s_smoothing.ticks, &VelocitySample::relative, current.raw_relative_velocity);
+    current.velocity = smoothed(history, &VelocitySample::world, current.raw_velocity);
+    current.relative_velocity = smoothed(history, &VelocitySample::relative, current.raw_relative_velocity);
+}
+
+// The smoothed velocity, with the newest tick's speed when speed_from_last_tick is on.
+FVector VRControllers::smoothed(const VelocityHistory& history, FVector VelocitySample::* field, const FVector& raw) {
+    const FVector average = smoothed_velocity(history, s_smoothing.ticks, field, raw);
+    return s_smoothing.speed_from_last_tick ? with_speed_of(average, raw) : average;
+}
+
+// The direction of one vector at the length of another. Without a usable direction, as when the
+// samples cancel out at a turn, the second vector itself.
+FVector VRControllers::with_speed_of(const FVector& direction, const FVector& speed) {
+    constexpr float kMinDirectionLength = 1.f;
+    const float length = static_cast<float>(direction.Magnitude());
+    if (length < kMinDirectionLength) {
+        return speed;
+    }
+    return direction * (static_cast<float>(speed.Magnitude()) / length);
 }
 
 // The average of one velocity of the tracked samples among the last ticks. Samples the runtime

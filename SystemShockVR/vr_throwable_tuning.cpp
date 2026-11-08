@@ -30,6 +30,7 @@ void VRThrowableTuning::draw_velocity() {
     ImGui::Checkbox("Smooth velocity", &smoothing.enabled);
     ImGui::SliderInt("Smoothing ticks", &smoothing.ticks,
         VRControllers::kMinSmoothingTicks, VRControllers::kMaxSmoothingTicks);
+    ImGui::Checkbox("Speed from last tick", &smoothing.speed_from_last_tick);
 }
 
 void VRThrowableTuning::draw_speed_mode(ThrowableProfile& profile) {

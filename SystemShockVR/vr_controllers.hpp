@@ -35,6 +35,9 @@ struct VelocitySmoothing {
     bool enabled{ true };
     // Ticks averaged, VRControllers::kMinSmoothingTicks to kMaxSmoothingTicks.
     int ticks{ 3 };
+    // Only the direction is smoothed; the speed is the newest tick's. In a throw the hand speeds
+    // up until the release, so an average of the speeds lags behind.
+    bool speed_from_last_tick{ true };
 };
 
 // One controller in the current engine tick.
@@ -127,6 +130,8 @@ private:
     static void read_motion(SDK::A_BP_VRBody_C* vr_body, VRHand hand, float delta, const SDK::FVector& pawn_velocity);
     static void record(VelocityHistory& history, const VelocitySample& sample);
     static void apply_smoothing(ControllerState& current, const VelocityHistory& history);
+    static SDK::FVector smoothed(const VelocityHistory& history, SDK::FVector VelocitySample::* field, const SDK::FVector& raw);
+    static SDK::FVector with_speed_of(const SDK::FVector& direction, const SDK::FVector& speed);
     static SDK::FVector smoothed_velocity(const VelocityHistory& history, int ticks,
                                           SDK::FVector VelocitySample::* field, const SDK::FVector& raw);
     static ControllerState& state(VRHand hand);
