@@ -4,7 +4,6 @@
 #define INPUT_DEADZONE_LO  ( 0.01f * FLOAT(0x7FFF) )  // Default to 01% of the +/- 32767 range.
 #define INPUT_DEADZONE_MED ( 0.45f * FLOAT(0x7FFF) )  // Default to 45% of the +/- 32767 range.
 #define INPUT_DEADZONE_HI  ( 0.80f * FLOAT(0x7FFF) )  // Default to 80% of the +/- 32767 range.
-#define MOUSE_WHEEL_DEBOUNCE_TIME 0.066f
 
 // this engine channel shouldn't be used, but would need to change all defined collision profiles to ignore my own dedicated game channel
 // anyway, this one works
