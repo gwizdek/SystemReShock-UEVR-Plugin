@@ -1,4 +1,6 @@
-#include "controller_tracking.hpp"
+// The runtime's tracking state of VRControllers. See vr_controllers.hpp.
+
+#include "vr_controllers.hpp"
 
 #include <cmath>
 
@@ -7,10 +9,10 @@
 using namespace openxr;
 using namespace uevr;
 
-ControllerTracking::Phase ControllerTracking::s_phase{ Phase::WaitingForRuntime };
-std::string ControllerTracking::s_status{ "waiting for the VR runtime" };
-ControllerTracking::HandSpace ControllerTracking::s_left{};
-ControllerTracking::HandSpace ControllerTracking::s_right{};
+VRControllers::HookPhase VRControllers::s_hook_phase{ HookPhase::WaitingForRuntime };
+std::string VRControllers::s_tracking_status{ "waiting for the VR runtime" };
+VRControllers::HandSpace VRControllers::s_left_space{};
+VRControllers::HandSpace VRControllers::s_right_space{};
 
 namespace {
 
@@ -20,10 +22,6 @@ constexpr float kMatchMeters = 0.0001f;
 // after UEVR restarted its OpenXR session with new spaces.
 constexpr int kStaleTicks = 90;
 
-const char* hand_name(VRHand hand) {
-    return hand == VRHand::Left ? "left" : "right";
-}
-
 bool same_position(const XrVector3f& located, const UEVR_Vector3f& grip) {
     return std::fabs(located.x - grip.x) < kMatchMeters && std::fabs(located.y - grip.y) < kMatchMeters &&
            std::fabs(located.z - grip.z) < kMatchMeters;
@@ -31,21 +29,7 @@ bool same_position(const XrVector3f& located, const UEVR_Vector3f& grip) {
 
 } // namespace
 
-void ControllerTracking::update() {
-    if (!ensure_hook()) {
-        return;
-    }
-    Spaces spaces{};
-    const std::size_t count = OpenXRLocateHook::snapshot(spaces);
-    update_hand(VRHand::Left, spaces, count);
-    update_hand(VRHand::Right, spaces, count);
-}
-
-ControllerTrackingState ControllerTracking::state(VRHand hand) {
-    return hand_space(hand).state;
-}
-
-const char* ControllerTracking::state_name(ControllerTrackingState state) {
+const char* VRControllers::tracking_name(ControllerTrackingState state) {
     switch (state) {
     case ControllerTrackingState::Tracked: return "tracked";
     case ControllerTrackingState::NotTracked: return "not tracked";
@@ -53,13 +37,23 @@ const char* ControllerTracking::state_name(ControllerTrackingState state) {
     }
 }
 
-const std::string& ControllerTracking::status() {
-    return s_status;
+const std::string& VRControllers::tracking_status() {
+    return s_tracking_status;
 }
 
-bool ControllerTracking::ensure_hook() {
-    if (s_phase != Phase::WaitingForRuntime) {
-        return s_phase == Phase::Hooked;
+void VRControllers::update_tracking() {
+    if (!ensure_hook()) {
+        return;
+    }
+    Spaces spaces{};
+    const std::size_t count = OpenXRRuntime::snapshot(spaces);
+    update_hand_tracking(VRHand::Left, spaces, count);
+    update_hand_tracking(VRHand::Right, spaces, count);
+}
+
+bool VRControllers::ensure_hook() {
+    if (s_hook_phase != HookPhase::WaitingForRuntime) {
+        return s_hook_phase == HookPhase::Hooked;
     }
     const UEVR_VRData* vr = API::get()->param()->vr;
     if (!vr->is_runtime_ready()) {
@@ -70,32 +64,31 @@ bool ControllerTracking::ensure_hook() {
         return false;
     }
     const auto instance = reinterpret_cast<XrInstance>(API::get()->param()->openxr->get_xr_instance());
-    const LocateHookResult result = OpenXRLocateHook::install(instance);
+    const RuntimeHookResult result = OpenXRRuntime::install(instance);
     if (!result.installed) {
         set_unavailable(result.message);
         return false;
     }
-    s_phase = Phase::Hooked;
-    s_status = result.message;
-    API::get()->log_warn("[controller_tracking][ensure_hook] %s", s_status.c_str());
+    s_hook_phase = HookPhase::Hooked;
+    s_tracking_status = result.message;
+    API::get()->log_warn("[vr_controllers][ensure_hook] %s", s_tracking_status.c_str());
     return true;
 }
 
-void ControllerTracking::set_unavailable(const std::string& reason) {
-    s_phase = Phase::Unavailable;
-    s_status = "not available: " + reason;
-    API::get()->log_warn("[controller_tracking][set_unavailable] Runtime tracking state not available: %s. "
-        "The throw uses its travel and speed checks instead.", reason.c_str());
+void VRControllers::set_unavailable(const std::string& reason) {
+    s_hook_phase = HookPhase::Unavailable;
+    s_tracking_status = "not available: " + reason;
+    API::get()->log_warn("[vr_controllers][set_unavailable] Runtime tracking state not available: %s", reason.c_str());
 }
 
-void ControllerTracking::update_hand(VRHand hand, const Spaces& spaces, std::size_t count) {
+void VRControllers::update_hand_tracking(VRHand hand, const Spaces& spaces, std::size_t count) {
     HandSpace& current = hand_space(hand);
     if (const XrSpace matched = matching_space(hand, spaces, count)) {
         current.space = matched;
     }
     const LocatedSpace* located = find(current.space, spaces, count);
     if (located == nullptr) {
-        set_state(hand, current, ControllerTrackingState::Unknown);
+        set_tracking(hand, ControllerTrackingState::Unknown);
         return;
     }
     if (located->sequence != current.last_sequence) {
@@ -104,15 +97,15 @@ void ControllerTracking::update_hand(VRHand hand, const Spaces& spaces, std::siz
     }
     else if (++current.ticks_without_update > kStaleTicks) {
         current.space = nullptr;
-        set_state(hand, current, ControllerTrackingState::Unknown);
+        set_tracking(hand, ControllerTrackingState::Unknown);
         return;
     }
     const bool tracked = (located->flags & kPositionTracked) != 0;
-    set_state(hand, current, tracked ? ControllerTrackingState::Tracked : ControllerTrackingState::NotTracked);
+    set_tracking(hand, tracked ? ControllerTrackingState::Tracked : ControllerTrackingState::NotTracked);
 }
 
 // Only spaces located against UEVR's stage space with a valid position can be a grip space.
-XrSpace ControllerTracking::matching_space(VRHand hand, const Spaces& spaces, std::size_t count) {
+XrSpace VRControllers::matching_space(VRHand hand, const Spaces& spaces, std::size_t count) {
     const UEVR_VRData* vr = API::get()->param()->vr;
     const auto index = hand == VRHand::Left ? vr->get_left_controller_index() : vr->get_right_controller_index();
     UEVR_Vector3f grip{};
@@ -131,7 +124,7 @@ XrSpace ControllerTracking::matching_space(VRHand hand, const Spaces& spaces, st
     return nullptr;
 }
 
-const LocatedSpace* ControllerTracking::find(XrSpace space, const Spaces& spaces, std::size_t count) {
+const LocatedSpace* VRControllers::find(XrSpace space, const Spaces& spaces, std::size_t count) {
     if (space == nullptr) {
         return nullptr;
     }
@@ -144,15 +137,16 @@ const LocatedSpace* ControllerTracking::find(XrSpace space, const Spaces& spaces
 }
 
 // Logs each change, so the log shows when the runtime loses and finds a controller.
-void ControllerTracking::set_state(VRHand hand, HandSpace& current, ControllerTrackingState state) {
-    if (current.state == state) {
+void VRControllers::set_tracking(VRHand hand, ControllerTrackingState tracking) {
+    ControllerState& current = state(hand);
+    if (current.tracking == tracking) {
         return;
     }
-    API::get()->log_warn("[controller_tracking][set_state] %s hand: %s -> %s",
-        hand_name(hand), state_name(current.state), state_name(state));
-    current.state = state;
+    API::get()->log_warn("[vr_controllers][set_tracking] %s hand: %s -> %s",
+        hand_name(hand), tracking_name(current.tracking), tracking_name(tracking));
+    current.tracking = tracking;
 }
 
-ControllerTracking::HandSpace& ControllerTracking::hand_space(VRHand hand) {
-    return hand == VRHand::Left ? s_left : s_right;
+VRControllers::HandSpace& VRControllers::hand_space(VRHand hand) {
+    return hand == VRHand::Left ? s_left_space : s_right_space;
 }

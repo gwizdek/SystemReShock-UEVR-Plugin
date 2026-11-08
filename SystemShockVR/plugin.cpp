@@ -87,8 +87,7 @@
 #include "vr_button_atlas_index_patch.hpp"
 #include "tutorial_head_view.hpp"
 #include "vr_game_options.hpp"
-#include "vr_hand_motion.hpp"
-#include "controller_tracking.hpp"
+#include "vr_controllers.hpp"
 #include "vr_throwable.hpp"
 #include "vr_throwable_tuning.hpp"
 #include "vr_minimap.hpp"
@@ -359,8 +358,7 @@ void UEVRPlugin::on_pre_engine_tick(API::UGameEngine* engine, float delta) {
 
         handle_deferred_camera_reset(delta);
         VRMinimap::update(delta);
-        ControllerTracking::update();
-        VRHandMotion::sample(g_vr_body, delta);
+        VRControllers::update(g_vr_body, delta);
         if (m_game_state.get() == GAME_STATE_CITADEL_STATION) {
             VRThrowable::handle_tick(throw_context());
             if (PluginUtils::is_a<APAWN_Hacker_Implant_C>(m_pawn.get())) {
@@ -1571,7 +1569,7 @@ void UEVRPlugin::handle_level_change() {
 
             VRGameOptions::apply();
             VRThrowable::reset();
-            VRHandMotion::reset();
+            VRControllers::reset();
             VRMinimap::reset();
             VRWristVitals::reset();
             WorldUi::reset();

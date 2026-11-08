@@ -2,7 +2,7 @@
 
 #include "imgui/imgui.h"
 
-#include "controller_tracking.hpp"
+#include "vr_controllers.hpp"
 #include "vr_throwable_profiles.hpp"
 
 void VRThrowableTuning::draw() {
@@ -15,12 +15,11 @@ void VRThrowableTuning::draw() {
 
 // The runtime's tracking state, so a test shows whether the runtime clears it on a lost controller.
 void VRThrowableTuning::draw_tracking() {
-    static const char* const kStateNames[]{ "unknown", "tracked", "NOT TRACKED" };
     ImGui::SeparatorText("Controller tracking");
-    ImGui::TextWrapped("Runtime state: %s", ControllerTracking::status().c_str());
+    ImGui::TextWrapped("Runtime state: %s", VRControllers::tracking_status().c_str());
     ImGui::Text("Left: %s   Right: %s",
-        kStateNames[static_cast<int>(ControllerTracking::state(VRHand::Left))],
-        kStateNames[static_cast<int>(ControllerTracking::state(VRHand::Right))]);
+        VRControllers::tracking_name(VRControllers::get(VRHand::Left).tracking),
+        VRControllers::tracking_name(VRControllers::get(VRHand::Right).tracking));
 }
 
 void VRThrowableTuning::draw_speed_mode(ThrowableProfile& profile) {

@@ -3,7 +3,7 @@
 struct ThrowableProfile;
 
 // The physical throw's tuning in the plugin window, for testing: the controller tracking state
-// (controller_tracking.hpp) and each throwable's launch speed (vr_throwable_profiles.hpp).
+// (vr_controllers.hpp) and each throwable's launch speed (vr_throwable_profiles.hpp).
 // The values are not saved; the next start uses the defaults in the code.
 class VRThrowableTuning final
 {

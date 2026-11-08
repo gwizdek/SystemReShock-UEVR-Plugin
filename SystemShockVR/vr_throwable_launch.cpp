@@ -16,12 +16,9 @@
 #include "SDK/HeadMountedDisplay_classes.hpp"
 #include "BridgeSDK/_BP_VRBody_classes.hpp"
 
-#include <algorithm>
-
 #include "uevr/API.hpp"
 #include "plugin_utils.hpp"
 #include "virtual_call.hpp"
-#include "vr_hand_motion.hpp"
 #include "vr_throwable_profiles.hpp"
 #include "vr_throwable_body_clearance.hpp"
 
@@ -70,16 +67,6 @@ FName none_name() {
 }
 
 } // namespace
-
-ThrowRelease VRThrowableLaunch::measure(const ThrowableProfile& profile, UITEM_HandheldExplosive_Base_C* item,
-                                        VRHand hand, const FVector& hand_velocity) {
-    ThrowRelease release{};
-    release.profile = &profile;
-    release.item = item;
-    release.hand = hand;
-    release.velocity = launch_velocity(hand_velocity, profile);
-    return release;
-}
 
 AExplosiveProjectile_Base_C* VRThrowableLaunch::throw_item(const ThrowContext& context, const ThrowRelease& release) {
     UITEM_HandheldExplosive_Base_C* item = release.item;
@@ -166,7 +153,7 @@ UITEM_ExplosiveBase_C* VRThrowableLaunch::take_armed_item(UITEM_HandheldExplosiv
 }
 
 AExplosiveProjectile_Base_C* VRThrowableLaunch::spawn_at_hand(const ThrowContext& context, UITEM_ExplosiveBase_C* removed, VRHand hand) {
-    USceneComponent* controller = VRHandMotion::controller(context.vr_body, hand);
+    USceneComponent* controller = VRControllers::component(context.vr_body, hand);
     if (controller == nullptr) {
         return nullptr;
     }
@@ -219,23 +206,6 @@ FVector VRThrowableLaunch::clear_of_walls(const ThrowContext& context, const FVe
     }
     const FVector towards_body = (start - target).GetNormalized();
     return FVector(hit.Location) + towards_body * kWallClearance;
-}
-
-// The hand's direction at the profile's launch speed for the hand speed.
-FVector VRThrowableLaunch::launch_velocity(const FVector& hand_velocity, const ThrowableProfile& profile) {
-    const float hand_speed = static_cast<float>(hand_velocity.Magnitude());
-    if (hand_speed <= 0.f) {
-        return {};
-    }
-    return hand_velocity * (launch_speed(profile, hand_speed) / hand_speed);
-}
-
-// The function of the profile's speed_mode, never above its max_speed.
-float VRThrowableLaunch::launch_speed(const ThrowableProfile& profile, float hand_speed) {
-    const float speed = profile.speed_mode == ThrowSpeedMode::Quadratic
-        ? (profile.quadratic_a * hand_speed + profile.quadratic_b) * hand_speed
-        : profile.speed_scale * hand_speed;
-    return std::min(speed, profile.max_speed);
 }
 
 // Sets the health directly, so the loss is exactly this part of the maximum. A damage mod

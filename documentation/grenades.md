@@ -369,10 +369,11 @@ gas grenades and proximity mines keep the vanilla throw.
 - The game's difficulty rule stays: on combat difficulty 0 the fuse does not run while the grenade is
   held, so it never explodes in the hand. After the throw it gets at least 0.4 s.
 
-**How the release velocity is measured** (`vr_hand_motion.cpp`)
+**How the release velocity is measured** (`vr_controllers.cpp`)
 
-Each engine tick reads the world location of each hand's motion controller component on the VR
-body. The hand's velocity is the move since the tick before, divided by the tick time. When the grip
+Each engine tick, `VRControllers` reads the world location of each hand's motion controller
+component on the VR body. The hand's velocity is the move since the tick before, divided by the
+tick time. When the grip
 opens, the plugin takes that velocity. It is measured in the world, so it includes the pawn's own
 movement.
 
@@ -387,7 +388,7 @@ The launch speed comes from the hand speed `v` in one of two modes, set by the t
 In both modes the launch speed never goes above the profile's `max_speed` (1200 for the frag
 grenade, its vanilla `ThrowSpeed`).
 
-**Controller tracking state** (`controller_tracking.cpp`, `openxr_locate_hook.cpp`)
+**Controller tracking state** (`vr_controllers_tracking.cpp`, `openxr_runtime.cpp`)
 
 OpenXR marks each located pose with `XR_SPACE_LOCATION_POSITION_TRACKED_BIT`. A runtime that has lost
 a controller still reports a position but clears that bit. UEVR reads the bit for each grip space
@@ -405,8 +406,8 @@ plugin hooks `xrLocateSpace` of the runtime itself, which works the same on ever
    grip pose for that hand.
 
 The plugin window shows the result under "Controller tracking", and the log has a
-`[controller_tracking]` line for it. When any step fails, or under OpenVR, the state is unknown. The
-log has a `[controller_tracking][set_state]` line each time a hand's state changes. The throw does
+`[vr_controllers]` line for it. When any step fails, or under OpenVR, the state is unknown. The
+log has a `[vr_controllers][set_tracking]` line each time a hand's state changes. The throw does
 not use the state yet; the `[vr_throwable][use_grip_release]` line logs it with the release speed.
 
 Each throwable's speed mode and its values are in the "Throw tuning" section of the plugin window,

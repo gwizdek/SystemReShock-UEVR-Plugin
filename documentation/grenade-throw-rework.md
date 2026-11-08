@@ -13,19 +13,17 @@ from a simple throw, and add back only what a test shows is needed.
 
 All code that tells us more about the controllers. We will use it later.
 
-- `controller_tracking.*`: the runtime's tracking state for each hand.
-- `openxr_locate_hook.*`, `openxr_runtime_module.*`, `openxr_minimal.hpp`: the `xrLocateSpace`
-  hook that gives that state.
+- `vr_controllers.*`, `vr_controllers_tracking.cpp`: the state of each controller every tick:
+  location, axes, velocity, angular velocity and the runtime's tracking state.
+- `openxr_runtime.*`, `openxr_minimal.hpp`: the `xrLocateSpace` hook that gives the tracking
+  state.
 - The "Controller tracking" part of the plugin window.
 - The hot loader change that removes inline hooks before a swap (c18de60).
 - `virtual_call.*`: calls the most derived Blueprint function. Not specific to the throw.
 - The launch speed: linear or quadratic mode, both capped by `max_speed`.
-- `vr_hand.hpp`.
 
 To decide while removing:
 
-- `vr_hand_spin.*`: the controller's orientation and angular velocity are controller state. The
-  spin lead that used them is removed, so nothing calls this code now.
 - `vr_throwable_body_clearance.*`: lets the grenade pass through the player's own body for
   0.3 s. It works around the collision setup: `VRBodyMesh` has the object type
   `PickupPhysicsBody` with `QueryAndPhysics`, and the grenade capsule blocks that channel. Later:

@@ -183,7 +183,7 @@
     <ClInclude Include="vr_avatar.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="vr_hand_motion.hpp">
+    <ClInclude Include="vr_controllers.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="virtual_call.hpp">
@@ -207,22 +207,10 @@
     <ClInclude Include="world_ui_layer.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="controller_tracking.hpp">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="openxr_locate_hook.hpp">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="openxr_minimal.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="openxr_runtime_module.hpp">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="vr_hand.hpp">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="vr_hand_spin.hpp">
+    <ClInclude Include="openxr_runtime.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="vr_throwable_launch.hpp">
@@ -560,7 +548,10 @@
     <ClCompile Include="vr_avatar.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="vr_hand_motion.cpp">
+    <ClCompile Include="vr_controllers.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="vr_controllers_tracking.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="virtual_call.cpp">
@@ -584,16 +575,7 @@
     <ClCompile Include="world_ui_layer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="controller_tracking.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="openxr_locate_hook.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="openxr_runtime_module.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="vr_hand_spin.cpp">
+    <ClCompile Include="openxr_runtime.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="vr_throwable_launch.cpp">

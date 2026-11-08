@@ -104,7 +104,7 @@ Every function table is the real one, except:
   those hooks and reloads everything.
 
 `SystemReShockVR.dll` installs one inline hook, on the OpenXR runtime's
-`xrLocateSpace` (`openxr_locate_hook.cpp`), and no UFunction hook, so it is never
+`xrLocateSpace` (`openxr_runtime.cpp`), and no UFunction hook, so it is never
 pinned. A UFunction hook would pin it until "Reload Plugins" in the UEVR overlay;
 note that such a hook only sees calls that enter the function through
 `ProcessEvent`, not calls from one Blueprint function to another.

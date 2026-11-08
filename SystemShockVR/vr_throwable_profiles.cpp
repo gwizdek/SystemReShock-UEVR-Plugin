@@ -7,6 +7,8 @@
 #include "SDK/ITEM_ExplosiveBase_classes.hpp"
 #include "SDK/GrenadeProjectile_Base_classes.hpp"
 
+#include <algorithm>
+
 #include "uevr/API.hpp"
 #include "plugin_utils.hpp"
 
@@ -75,4 +77,19 @@ const ThrowableProfile* ThrowableProfiles::find(const UITEM_WeaponBase_C* weapon
 
 std::span<ThrowableProfile* const> ThrowableProfiles::all() {
     return kProfiles;
+}
+
+FVector ThrowableProfiles::launch_velocity(const ThrowableProfile& profile, const FVector& hand_velocity) {
+    const float hand_speed = static_cast<float>(hand_velocity.Magnitude());
+    if (hand_speed <= 0.f) {
+        return {};
+    }
+    return hand_velocity * (launch_speed(profile, hand_speed) / hand_speed);
+}
+
+float ThrowableProfiles::launch_speed(const ThrowableProfile& profile, float hand_speed) {
+    const float speed = profile.speed_mode == ThrowSpeedMode::Quadratic
+        ? (profile.quadratic_a * hand_speed + profile.quadratic_b) * hand_speed
+        : profile.speed_scale * hand_speed;
+    return std::min(speed, profile.max_speed);
 }

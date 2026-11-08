@@ -2,6 +2,8 @@
 
 #include <span>
 
+#include "SDK/Engine_classes.hpp"
+
 namespace SDK {
 class UITEM_WeaponBase_C;
 class UITEM_HandheldExplosive_Base_C;
@@ -72,4 +74,11 @@ public:
 
     // Every profile, for tuning.
     static std::span<ThrowableProfile* const> all();
+
+    // The velocity a projectile of this profile gets for the hand's velocity at the release:
+    // the hand's direction at the launch speed for the hand's speed (speed_mode, max_speed).
+    static SDK::FVector launch_velocity(const ThrowableProfile& profile, const SDK::FVector& hand_velocity);
+
+private:
+    static float launch_speed(const ThrowableProfile& profile, float hand_speed);
 };

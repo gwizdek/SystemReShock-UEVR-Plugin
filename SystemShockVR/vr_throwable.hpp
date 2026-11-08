@@ -25,7 +25,7 @@ struct ThrowInputResult {
 //
 // - The trigger arms while the grip is held: the plugin calls the game's primary attack, so
 //   the game's arm animation plays and its own TryArmExplosive runs.
-// - Releasing the grip takes the hand's velocity at that moment (VRHandMotion). An armed item
+// - Releasing the grip takes the hand's velocity at that moment (VRControllers). An armed item
 //   is thrown from the hand with it. Released while still arming, it is thrown with it as soon
 //   as it is armed.
 // - The plugin, not the game, runs the fuse in the hand, from the time the game would have
@@ -38,7 +38,7 @@ class VRThrowable final
 public:
     static ThrowInputResult handle_input(const ThrowContext& context, VRHand hand, const ThrowButtons& buttons);
 
-    // Called once per engine tick, after VRHandMotion::sample.
+    // Called once per engine tick, after VRControllers::update.
     static void handle_tick(const ThrowContext& context);
 
     // Forgets every hand's state, for example after a level change.

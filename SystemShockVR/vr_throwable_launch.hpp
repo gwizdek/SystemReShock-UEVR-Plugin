@@ -1,7 +1,7 @@
 #pragma once
 
 #include "SDK/Engine_classes.hpp"
-#include "vr_hand.hpp"
+#include "vr_controllers.hpp"
 
 namespace SDK {
 class APAWN_Hacker_Simple_C;
@@ -37,11 +37,6 @@ struct ThrowRelease {
 class VRThrowableLaunch final
 {
 public:
-    // The velocity the projectile gets for the hand's velocity at the release: the hand's
-    // direction at the profile's launch speed for the hand's speed (ThrowableProfile::speed_mode).
-    static ThrowRelease measure(const ThrowableProfile& profile, SDK::UITEM_HandheldExplosive_Base_C* item,
-                                VRHand hand, const SDK::FVector& hand_velocity);
-
     // Throws the armed item: takes it out of the inventory, spawns its projectile at the hand
     // and launches it. Returns the projectile, or nullptr when the game spawned none.
     static SDK::AExplosiveProjectile_Base_C* throw_item(const ThrowContext& context, const ThrowRelease& release);
@@ -58,7 +53,5 @@ private:
     static SDK::UPrimitiveComponent* physics_component(SDK::AExplosiveProjectile_Base_C* projectile);
     static void set_velocity(SDK::UPrimitiveComponent* body, const ThrowRelease& release);
     static SDK::FVector clear_of_walls(const ThrowContext& context, const SDK::FVector& target);
-    static SDK::FVector launch_velocity(const SDK::FVector& hand_velocity, const ThrowableProfile& profile);
-    static float launch_speed(const ThrowableProfile& profile, float hand_speed);
     static void take_health(SDK::APAWN_Hacker_Simple_C* pawn, float part_of_max);
 };

@@ -1,0 +1,111 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <string>
+
+#include "SDK/Engine_classes.hpp"
+#include "openxr_runtime.hpp"
+
+namespace SDK {
+class A_BP_VRBody_C;
+class UMotionControllerComponent;
+}
+
+enum class VRHand { Left, Right };
+
+enum class ControllerTrackingState {
+    // The runtime's state is not available: no hook, OpenVR, or the hand's space not found yet.
+    Unknown,
+    Tracked,
+    // The runtime still reports a position, but an estimated one: the controller lost tracking.
+    NotTracked,
+};
+
+// A controller's orientation, as its three world axes.
+struct ControllerAxes {
+    SDK::FVector forward{};
+    SDK::FVector right{};
+    SDK::FVector up{};
+};
+
+// One controller in the current engine tick.
+struct ControllerState {
+    // False until the controller has been read once, for example right after a level change.
+    bool valid{ false };
+    // World location and axes of the hand's motion controller component on the VR body.
+    SDK::FVector location{};
+    ControllerAxes axes{};
+    // The move since the tick before, in world units per second. Zero until two reads.
+    SDK::FVector velocity{};
+    // The turn since the tick before, in radians per second about a world axis. Zero until two reads.
+    SDK::FVector angular_velocity{};
+    ControllerTrackingState tracking{ ControllerTrackingState::Unknown };
+};
+
+// The state of both VR controllers, read once per engine tick, for any feature that needs it.
+//
+// Location, axes and the velocities come from the VR body's motion controller components, which
+// UEVR moves with the controllers and which hold what the hand holds. They are measured in the
+// world, so they include the pawn's own movement. The game camera is no reference for this: the
+// mod attaches it to the right hand or to the weapon barrel.
+//
+// The tracking state comes from the VR runtime (OpenXRRuntime): the location flags of the
+// controller's grip space (XR_SPACE_LOCATION_POSITION_TRACKED_BIT). The hook sees every located
+// space but not which hand it belongs to. A hand's grip space is the one whose last position
+// equals UEVR's grip pose for that hand: UEVR copies the position of the grip location unchanged.
+class VRControllers final
+{
+public:
+    // Called once per engine tick. Installs the runtime hook once the OpenXR runtime is ready.
+    static void update(SDK::A_BP_VRBody_C* vr_body, float delta);
+
+    // Forgets both controllers' motion, for example after a level change.
+    static void reset();
+
+    static const ControllerState& get(VRHand hand);
+
+    // The hand's motion controller component, or nullptr without a VR body.
+    static SDK::UMotionControllerComponent* component(SDK::A_BP_VRBody_C* vr_body, VRHand hand);
+
+    // "left" or "right", for the log.
+    static const char* hand_name(VRHand hand);
+    // "tracked", "not tracked" or "unknown", for the log and the plugin window.
+    static const char* tracking_name(ControllerTrackingState state);
+    // For the plugin window: what is hooked, or why the runtime's tracking state is not available.
+    static const std::string& tracking_status();
+
+private:
+    enum class HookPhase { WaitingForRuntime, Hooked, Unavailable };
+
+    // What the runtime hook knows about one hand's grip space.
+    struct HandSpace {
+        openxr::XrSpace space{ nullptr };
+        uint64_t last_sequence{ 0 };
+        int ticks_without_update{ 0 };
+    };
+
+    using Spaces = std::array<LocatedSpace, OpenXRRuntime::kMaxSpaces>;
+
+    // vr_controllers.cpp: motion.
+    static void read_motion(SDK::A_BP_VRBody_C* vr_body, VRHand hand, float delta);
+    static ControllerState& state(VRHand hand);
+
+    // vr_controllers_tracking.cpp: the runtime's tracking state.
+    static void update_tracking();
+    static bool ensure_hook();
+    static void set_unavailable(const std::string& reason);
+    static void update_hand_tracking(VRHand hand, const Spaces& spaces, std::size_t count);
+    static openxr::XrSpace matching_space(VRHand hand, const Spaces& spaces, std::size_t count);
+    static const LocatedSpace* find(openxr::XrSpace space, const Spaces& spaces, std::size_t count);
+    static void set_tracking(VRHand hand, ControllerTrackingState tracking);
+    static HandSpace& hand_space(VRHand hand);
+
+    static SDK::A_BP_VRBody_C* s_vr_body;
+    static ControllerState s_left;
+    static ControllerState s_right;
+    static HookPhase s_hook_phase;
+    static std::string s_tracking_status;
+    static HandSpace s_left_space;
+    static HandSpace s_right_space;
+};
