@@ -44,14 +44,15 @@ void initialize_grenade(const SpawnedThrowable& spawned) {
 
 // The vanilla throw is 800 (toss) or 1200 (throw) units per second; max_speed keeps the vanilla
 // throw speed. The linear scale 3.0 was tested in the game and reaches 1200 at a hand speed of
-// 400. The quadratic a with b 0 reaches 1200 at about 255.
+// 400. The quadratic mode is slower for slow throws and faster for fast ones: 233 at 100 units
+// per second, 897 at 300, and 1200 at about 372.
 ThrowableProfile kFragGrenade{
     .name = "frag grenade",
     .matches = is_frag_grenade,
-    .speed_mode = ThrowSpeedMode::Linear,
+    .speed_mode = ThrowSpeedMode::Quadratic,
     .speed_scale = 3.0f,
-    .quadratic_a = 0.0185f,
-    .quadratic_b = 0.f,
+    .quadratic_a = 0.0033f,
+    .quadratic_b = 2.0f,
     .max_speed = 1200.f,
     .on_released = stop_hand_beep,
     .on_spawned = initialize_grenade,

@@ -392,10 +392,11 @@ movement.
 The launch speed comes from the hand speed `v` in one of two modes, set by the throwable's profile
 (`speed_mode`):
 
-- **Linear:** `speed_scale * v`. The frag grenade uses this, with `speed_scale` 3.0.
+- **Linear:** `speed_scale * v`. The frag grenade's `speed_scale` is 3.0.
 - **Quadratic:** `quadratic_a * v² + quadratic_b * v`. `quadratic_a` makes fast throws gain more
-  than slow ones. The frag grenade's `quadratic_a` is 0.0185 and its `quadratic_b` 0, which
-  reaches 1200 at a hand speed of about 255.
+  than slow ones. The frag grenade uses this mode, with `quadratic_a` 0.0033 and `quadratic_b`
+  2.0: slower than the linear mode for slow throws (233 at a hand speed of 100), 1200 at a hand
+  speed of about 372.
 
 In both modes the launch speed never goes above the profile's `max_speed` (1200 for the frag
 grenade, its vanilla `ThrowSpeed`).
