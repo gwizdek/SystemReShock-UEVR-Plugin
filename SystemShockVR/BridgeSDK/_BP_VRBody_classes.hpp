@@ -11,6 +11,7 @@
 #include "../SDK/Engine_classes.hpp"
 #include "../SDK/Engine_structs.hpp"
 #include "_ENUM_DebugWidgetEntryType_structs.hpp"
+#include "_ENUM_ItemCategory_structs.hpp"
 #include "_ENUM_VRHand_structs.hpp"
 
 namespace SDK
@@ -183,6 +184,33 @@ public:
 	bool& AutoADS() { return BridgeProp_AutoADS().ref<bool>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_BoundHackerInventory() { static bridge::Prop Ref{ L"BoundHackerInventory" }; return Ref; }
 	class UCOMP_HackerInventory_C*& BoundHackerInventory() { return BridgeProp_BoundHackerInventory().ref<class UCOMP_HackerInventory_C*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_bPhysicalGrenadeThrow() { static bridge::Prop Ref{ L"bPhysicalGrenadeThrow" }; return Ref; }
+	bool& bPhysicalGrenadeThrow() { return BridgeProp_bPhysicalGrenadeThrow().ref<bool>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_bPhysicalMineThrow() { static bridge::Prop Ref{ L"bPhysicalMineThrow" }; return Ref; }
+	bool& bPhysicalMineThrow() { return BridgeProp_bPhysicalMineThrow().ref<bool>(this, BridgeClass()); }
+
+	// Function GetLaserAttachmentParams (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_GetLaserAttachmentParams() { static bridge::Func Ref{ L"GetLaserAttachmentParams", { L"Weapon", L"Mesh", L"ItemCategory", L"AttachParent", L"Socket", L"Dot", L"Beam", L"Timeout", L"RangedInteractions" } }; return Ref; }
+	void GetLaserAttachmentParams(class UITEM_WeaponBase_C* Weapon, class USkeletalMeshComponent* Mesh, E_ENUM_ItemCategory ItemCategory, class USceneComponent** AttachParent, class FName* Socket, bool* Dot, bool* Beam, float* Timeout, bool* RangedInteractions)
+	{
+		bridge::Call BridgeCall(BridgeFunc_GetLaserAttachmentParams(), bridge::as_uobject(this));
+		BridgeCall.set<class UITEM_WeaponBase_C*>(0, Weapon);
+		BridgeCall.set<class USkeletalMeshComponent*>(1, Mesh);
+		BridgeCall.set<E_ENUM_ItemCategory>(2, ItemCategory);
+		if (AttachParent != nullptr) { BridgeCall.set<class USceneComponent*>(3, *AttachParent); }
+		if (Socket != nullptr) { BridgeCall.set<class FName>(4, *Socket); }
+		if (Dot != nullptr) { BridgeCall.set_bool(5, *Dot); }
+		if (Beam != nullptr) { BridgeCall.set_bool(6, *Beam); }
+		if (Timeout != nullptr) { BridgeCall.set<float>(7, *Timeout); }
+		if (RangedInteractions != nullptr) { BridgeCall.set_bool(8, *RangedInteractions); }
+		BridgeCall.invoke();
+		if (AttachParent != nullptr) { *AttachParent = BridgeCall.get<class USceneComponent*>(3); }
+		if (Socket != nullptr) { *Socket = BridgeCall.get<class FName>(4); }
+		if (Dot != nullptr) { *Dot = BridgeCall.get_bool(5); }
+		if (Beam != nullptr) { *Beam = BridgeCall.get_bool(6); }
+		if (Timeout != nullptr) { *Timeout = BridgeCall.get<float>(7); }
+		if (RangedInteractions != nullptr) { *RangedInteractions = BridgeCall.get_bool(8); }
+	}
 
 	// Function CreateWeaponInteractionSourceComponents (BlueprintCallable, BlueprintEvent)
 	static bridge::Func& BridgeFunc_CreateWeaponInteractionSourceComponents() { static bridge::Func Ref{ L"CreateWeaponInteractionSourceComponents", { L"InteractionSources" } }; return Ref; }
@@ -426,10 +454,11 @@ public:
 	}
 
 	// Function HolsterWeapon (BlueprintCallable, BlueprintEvent)
-	static bridge::Func& BridgeFunc_HolsterWeapon() { static bridge::Func Ref{ L"HolsterWeapon", {  } }; return Ref; }
-	void HolsterWeapon()
+	static bridge::Func& BridgeFunc_HolsterWeapon() { static bridge::Func Ref{ L"HolsterWeapon", { L"Weapon" } }; return Ref; }
+	void HolsterWeapon(class UITEM_WeaponBase_C* Weapon)
 	{
 		bridge::Call BridgeCall(BridgeFunc_HolsterWeapon(), bridge::as_uobject(this));
+		BridgeCall.set<class UITEM_WeaponBase_C*>(0, Weapon);
 		BridgeCall.invoke();
 	}
 
@@ -627,8 +656,11 @@ public:
 			&BridgeProp_HackerCurrentMontage(),
 			&BridgeProp_AutoADS(),
 			&BridgeProp_BoundHackerInventory(),
+			&BridgeProp_bPhysicalGrenadeThrow(),
+			&BridgeProp_bPhysicalMineThrow(),
 		});
 		Ok &= bridge::warm(Cls, {
+			&BridgeFunc_GetLaserAttachmentParams(),
 			&BridgeFunc_CreateWeaponInteractionSourceComponents(),
 			&BridgeFunc_IsTwoHandingWeapon(),
 			&BridgeFunc_IsEmptyHanded(),

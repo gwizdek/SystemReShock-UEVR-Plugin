@@ -59,7 +59,9 @@ void VRThrowableTuning::draw_profiles() {
             ImGui::SliderFloat("Speed scale", &profile->speed_scale, 0.5f, 6.f, "%.2f");
         }
         ImGui::SliderFloat("Pawn velocity share", &profile->pawn_velocity_share, 0.f, 1.f, "%.2f");
+        ImGui::SliderFloat("Min speed [u/s]", &profile->min_speed, 0.f, 3000.f, "%.0f");
         ImGui::SliderFloat("Max speed [u/s]", &profile->max_speed, 100.f, 3000.f, "%.0f");
+        ImGui::SliderFloat("Launch pitch offset [deg]", &profile->launch_pitch_offset, -45.f, 45.f, "%.1f");
         ImGui::PopID();
     }
 }

@@ -251,13 +251,18 @@ and the same spin as above.
 
 - The mod's `ANIMBP_FragGrenade` implements `_BI_VRWeapon`. Its `GetDefaultParams` returns socket
   `RightHandGunSocket`, offset (-2, -1, -2.8), `OutHand = Right`, `OutUseHackerPawnWeaponAnims = true`,
-  `OutIsHandheldConsumable = false`, `OutIsHandheldExplosive = true`, item category 3. The hand is fixed
-  to the right hand.
+  `OutIsHandheldConsumable = false`, `OutIsHandheldExplosive = true`, item category `HandheldGrenade`.
+  The hand is fixed to the right hand. `ANIMBP_ProximityMine` returns `HandheldProximityMine`.
 - `_BP_HandInteractionComponent.HandleEventWeaponDrawn` stores these values on the hand.
   `IsHandheldExplosive` is not stored.
-- `plugin.cpp` mutes the right trigger only when `IsHoldingHandheldConsumable` is true. That is false
-  for grenades, so the trigger runs the vanilla arm and throw. The throw goes along `PlayerCamera`, the
-  headset view.
+- `_BP_VRBody` has two flags, `bPhysicalGrenadeThrow` and `bPhysicalMineThrow`. The plugin sets them
+  (`VRBody::apply_physical_throw_flags`): the grenade flag is always true, the mine flag follows
+  `proximity_mine_physical_throw`. It sets them before the VR body's BeginPlay and again after each
+  save of the VR options. A held grenade or mine gets the laser pointer only while its flag is
+  false, so the laser shows for the vanilla throw, which aims along the view.
+- With a throwable profile, `VRThrowable` mutes the right trigger and throws from the hand (see
+  "VR throw: agreed behaviour"). Without one, the trigger runs the vanilla arm and throw, which goes
+  along `PlayerCamera`.
 - World objects tagged `VRGrabbable` get a VR Template `GrabComponent` from `_BP_GrabEnablingComponent`.
   On release, `GrabComponent.TryRelease` only turns physics back on. The hand's velocity is not passed
   on, so a released object drops.
@@ -342,8 +347,21 @@ change. Two armed grenades at once would need more than the game's handheld logi
 
 ## VR throw: agreed behaviour
 
-This is the behaviour agreed for the VR physical throw. It applies to the frag grenade only. EMP and
-gas grenades and proximity mines keep the vanilla throw.
+This is the behaviour agreed for the VR physical throw. It applies to the frag, gas and EMP
+grenades and to proximity mines. Each kind has a throwable profile in `vr_throwable_profiles.cpp`:
+
+- **grenade:** matches `WEAPON_GrenadeManager` and its children, the frag, gas and EMP grenade
+  managers. It stops the fuse beep of the hand and calls `InitializeGrenade`.
+- **proximity mine:** matches `WEAPON_ProximityMineManager` while `proximity_mine_physical_throw`
+  in `[mines_grenades]` of `system_reshock_vr_config.ini` is `1`, the default. With `0` the mine has no profile and keeps the vanilla throw. The key has no row on
+  the VR options page. The plugin reads the file once, so a change takes effect after the game
+  restarts. The profile does what that manager's `LaunchExplosiveFromCamera` does: `InitializeProximityMine` (physics on, hit events, the tick
+  that arms the mine when it lands) and a spin of (0, 0, 1080) degrees per second. The mine has
+  no fuse beep. Its contact damage is fixed: `ContactDamage` 10 on the projectile, applied when
+  it hits an actor. It spawns level, with only the hand's yaw (`spawn_level`), because its hover
+  needs that (see "The proximity mine in flight" below).
+
+The text below says "grenade" for both.
 
 **Taking a grenade into a hand**
 
@@ -358,13 +376,14 @@ gas grenades and proximity mines keep the vanilla throw.
 - The trigger of the hand that holds the grenade arms it, while the grip is held. The vanilla arm
   animation plays. Without the grip held, the trigger does nothing.
 - An armed grenade in the hand is hot but has no countdown. The fuse beep keeps its slowest rhythm
-  (0.4 s) for as long as it is held.
+  (0.4 s) for as long as it is held. A mine has no beep.
 - A second trigger press disarms it (`TryDisarmExplosive`); the arms go back to their idle and the
   grenade stays in the inventory. A press while the arm animation still runs does nothing.
 - Releasing the grip with an armed grenade throws it. The grenade leaves the hand in the direction
   the hand moved at the release, at a launch speed that grows with the hand speed, so a faster arm
   movement throws further. See "How the release velocity is measured" below. The thrown grenade gets
-  its full fuse (`DetonationTimer`, 3 s) from the throw, with the vanilla beep that speeds up.
+  its full fuse (`DetonationTimer`, 3 s) from the throw, with the vanilla beep that speeds up. A
+  thrown mine arms itself when it lands, as in the vanilla game.
 - Releasing the grip while the grenade is still arming throws it as soon as it is armed, with the
   hand's velocity at the release.
 - When the VR runtime reports the hand as not tracked at the release, the hand's pose is only an
@@ -374,10 +393,12 @@ gas grenades and proximity mines keep the vanilla throw.
   holding does nothing, so it can come back before the throw. Without the runtime's state
   (unknown), the throw works as usual.
 - Releasing the grip with an unarmed grenade does nothing; the grenade stays in the hand.
-- The vanilla throw and toss animations and their messages do not run for the frag grenade.
-- Contact damage comes from the release speed, with the game's `GetContactDamageFromSpeed`.
-- The explosion damage is the game's: the values from `DT_FragGrenade` with the vanilla falloff over
-  the blast radius. The throw speed does not change it.
+- The vanilla throw and toss animations and their messages do not run for these grenades.
+- A grenade's contact damage comes from the release speed, with the game's
+  `GetContactDamageFromSpeed`.
+- The explosion damage and effects are the game's: for the frag grenade the values from
+  `DT_FragGrenade` with the vanilla falloff over the blast radius. The throw speed does not change
+  them.
 
 **How the hot grenade works** (`vr_throwable.cpp`)
 
@@ -421,16 +442,42 @@ then follows the hand. Only tracked ticks set a peak. The direction stays the sm
 The launch speed comes from the hand speed `v` relative to the pawn, in one of two modes, set by
 the throwable's profile (`speed_mode`):
 
-- **Linear:** `speed_scale * v`. The frag grenade's `speed_scale` is 3.0.
+- **Linear:** `speed_scale * v`. The proximity mine uses this mode with `speed_scale` 5.0, but
+  its `min_speed` and `max_speed` are equal, so its speed is always 1500 (see below).
 - **Quadratic:** `quadratic_a * v² + quadratic_b * v`. `quadratic_a` makes fast throws gain more
-  than slow ones. The frag grenade uses this mode, with `quadratic_a` 0.0033 and `quadratic_b`
+  than slow ones. The grenade profile uses this mode, with `quadratic_a` 0.0033 and `quadratic_b`
   2.0: slower than the linear mode for slow throws (233 at a hand speed of 100), 1200 at a hand
   speed of about 372.
 
-The grenade flies in the direction of the hand's relative velocity at that speed. Then
-`pawn_velocity_share` of the pawn's velocity is added, unscaled: 0.7 for the frag grenade, so
+The grenade flies in the direction of the hand's relative velocity at that speed, with
+`launch_pitch_offset` degrees added to its pitch (the speed stays). At the release the hand still
+moves up along the arc of the swing, so the launch is higher than where the player aims. Mines
+thrown in the game left on average 25° above the head's pitch (12° to 32°); the vanilla mine flies
+along the view. The mine's offset is -15°; the grenades' is 0, because they fall in a normal
+arc. Then
+`pawn_velocity_share` of the pawn's velocity is added, unscaled: 0.7 for both profiles, so
 walking at about 275 units per second adds about 190. The result never goes above the profile's
-`max_speed` (1200 for the frag grenade, its vanilla `ThrowSpeed`).
+`max_speed`, the vanilla `ThrowSpeed` of each: 1200 for the grenades, 1500 for the mine. A
+result slower than the profile's `min_speed` is raised to it in the same direction: 0 for the
+grenades, 1500 for the mine. The mine therefore always flies at its vanilla speed, with the full
+hover, and the hand gives only the direction.
+
+**The proximity mine in flight** (`ProximityMineProjectile.UpdateHoverMotion`)
+
+The vanilla mine flies flatter than a grenade. Every tick while it simulates physics, the mine
+turns its gravity off and pulls itself down with its own force instead:
+
+- `HoverAmount = Ease(0, 1, SpeedFactor * |up.Z|, EaseIn, exponent 10)`, that is
+  `(SpeedFactor * |up.Z|)^10`. `SpeedFactor` is the horizontal speed / 1500, at most 1 (1 on the
+  first tick). `up.Z` is how level the mine mesh is.
+- The down force is `lerp(980, 200, HoverAmount)` (`AddForce`, not an acceleration, so the
+  mesh's mass scales it).
+- A force of `25 * HoverAmount` at one edge makes it wobble.
+
+Because of the exponent, the lift only counts near 1500 with the mine level: at a horizontal
+speed of 1350 `HoverAmount` is 0.35, at 1200 only 0.11. A tilt of 25° cuts it to about a third.
+When the mine hits something (`EVENT_OnProximityMineHit`), its gravity comes back, the spin and
+physics stop, it attaches to what it hit and starts to arm.
 
 **Controller tracking state** (`vr_controllers_tracking.cpp`, `openxr_runtime.cpp`)
 

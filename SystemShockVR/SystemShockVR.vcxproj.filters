@@ -644,6 +644,9 @@
     <ClCompile Include="SDK\GrenadeProjectile_Base_functions.cpp">
       <Filter>SDK Files</Filter>
     </ClCompile>
+    <ClCompile Include="SDK\ProximityMineProjectile_functions.cpp">
+      <Filter>SDK Files</Filter>
+    </ClCompile>
     <ClCompile Include="SDK\StreamingSaveGameSystem_functions.cpp">
       <Filter>SDK Files</Filter>
     </ClCompile>

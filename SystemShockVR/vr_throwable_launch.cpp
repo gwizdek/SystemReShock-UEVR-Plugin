@@ -78,7 +78,7 @@ AExplosiveProjectile_Base_C* VRThrowableLaunch::throw_item(const ThrowContext& c
         API::get()->log_error("[vr_throwable_launch][throw_item] No armed %s to throw", release.profile->name);
         return nullptr;
     }
-    AExplosiveProjectile_Base_C* projectile = spawn_at_hand(context, removed, release.hand);
+    AExplosiveProjectile_Base_C* projectile = spawn_at_hand(context, removed, release);
     if (projectile == nullptr) {
         API::get()->log_error("[vr_throwable_launch][throw_item] SpawnExplosive returned no %s", release.profile->name);
         return nullptr;
@@ -95,10 +95,23 @@ AExplosiveProjectile_Base_C* VRThrowableLaunch::throw_item(const ThrowContext& c
         API::get()->log_error("[vr_throwable_launch][throw_item] %s has no physics component", release.profile->name);
     }
     item->EVENT_OnThrowFinished();
-    const FVector direction = speed > 0.f ? release.velocity * (1.f / speed) : FVector{};
-    API::get()->log_warn("[vr_throwable_launch][throw_item] Threw %s at %.0f units/s, direction (%.2f, %.2f, %.2f)",
-        release.profile->name, speed, direction.X, direction.Y, direction.Z);
+    log_throw(context, release, speed);
     return projectile;
+}
+
+// The launch direction next to where the hand and the head point, to compare the throw with
+// what the player aimed at.
+void VRThrowableLaunch::log_throw(const ThrowContext& context, const ThrowRelease& release, float speed) {
+    const FVector direction = speed > 0.f ? release.velocity * (1.f / speed) : FVector{};
+    const FRotator launch = UKismetMathLibrary::Conv_VectorToRotator(direction);
+    USceneComponent* controller = VRControllers::component(context.vr_body, release.hand);
+    USceneComponent* head = context.vr_body != nullptr ? context.vr_body->HMDComponent() : nullptr;
+    const FRotator hand = controller != nullptr ? controller->K2_GetComponentRotation() : FRotator{};
+    const FRotator view = head != nullptr ? head->K2_GetComponentRotation() : FRotator{};
+    API::get()->log_warn("[vr_throwable_launch][throw_item] Threw %s at %.0f units/s, direction (%.2f, %.2f, %.2f), "
+        "launch pitch %.1f yaw %.1f, hand pitch %.1f yaw %.1f roll %.1f, head pitch %.1f yaw %.1f",
+        release.profile->name, speed, direction.X, direction.Y, direction.Z, launch.Pitch, launch.Yaw,
+        hand.Pitch, hand.Yaw, hand.Roll, view.Pitch, view.Yaw);
 }
 
 // The most derived TryDisarmExplosive: the grenade manager's stops the fuse beep, the base's
@@ -155,17 +168,28 @@ UITEM_ExplosiveBase_C* VRThrowableLaunch::take_armed_item(UITEM_HandheldExplosiv
     return PluginUtils::is_a<UITEM_ExplosiveBase_C>(removed) ? static_cast<UITEM_ExplosiveBase_C*>(removed) : nullptr;
 }
 
-AExplosiveProjectile_Base_C* VRThrowableLaunch::spawn_at_hand(const ThrowContext& context, UITEM_ExplosiveBase_C* removed, VRHand hand) {
-    USceneComponent* controller = VRControllers::component(context.vr_body, hand);
+AExplosiveProjectile_Base_C* VRThrowableLaunch::spawn_at_hand(const ThrowContext& context, UITEM_ExplosiveBase_C* removed,
+                                                             const ThrowRelease& release) {
+    USceneComponent* controller = VRControllers::component(context.vr_body, release.hand);
     if (controller == nullptr) {
         return nullptr;
     }
     const FVector location = clear_of_walls(context, controller->K2_GetComponentLocation());
     const FTransform transform = UKismetMathLibrary::MakeTransform(
-        location, controller->K2_GetComponentRotation(), FVector{ 1.f, 1.f, 1.f });
+        location, spawn_rotation(*release.profile, *controller), FVector{ 1.f, 1.f, 1.f });
     AExplosiveProjectile_Base_C* projectile = nullptr;
     removed->SpawnExplosive(transform, context.pawn, &projectile);
     return projectile;
+}
+
+// The hand's rotation, or only its yaw for a profile that spawns level.
+FRotator VRThrowableLaunch::spawn_rotation(const ThrowableProfile& profile, const USceneComponent& controller) {
+    FRotator rotation = controller.K2_GetComponentRotation();
+    if (profile.spawn_level) {
+        rotation.Pitch = 0.f;
+        rotation.Roll = 0.f;
+    }
+    return rotation;
 }
 
 // ThrowExplosive: damage, armour penetration, blast radius and impulse of the weapon's mode.

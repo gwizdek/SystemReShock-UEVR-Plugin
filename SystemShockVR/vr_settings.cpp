@@ -59,6 +59,7 @@ constexpr FileOnlyKey kFileOnlyKeys[] = {
     { VRSettings::kGeneral, "menu_recenter_angle", "25" },
     { VRSettings::kGeneral, "menu_recenter_delay", "2.5" },
     { VRSettings::kGeneral, "menu_recenter_duration", "0.1" },
+    { VRSettings::kMinesGrenades, "proximity_mine_physical_throw", "1" },
 };
 
 // Returns true when a key was added.
@@ -181,6 +182,11 @@ float VRSettings::menu_recenter_delay()
 float VRSettings::menu_recenter_duration()
 {
     return std::clamp(get_float(kGeneral, "menu_recenter_duration", 0.1f), 0.f, 5.f);
+}
+
+bool VRSettings::proximity_mine_physical_throw()
+{
+    return get_bool(kMinesGrenades, "proximity_mine_physical_throw", true);
 }
 
 bool VRSettings::pitch_snap_turn()

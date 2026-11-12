@@ -4,7 +4,8 @@
 
 // The mod's settings file, system_reshock_vr_config.ini in the UEVR profile folder. The values
 // the VR options page manages live in [general], [movement] and [cyberspace], keyed by the row's
-// SettingName. The menu recenter keys in [general] have no row; they are set in the file only.
+// SettingName. The menu recenter keys in [general] and the keys in [mines_grenades] have no
+// row; they are set in the file only.
 // The file is read once on first use. save() writes the changed values back and keeps
 // everything else in the file as it is.
 class VRSettings final
@@ -13,6 +14,7 @@ public:
     static constexpr const char* kGeneral = "general";
     static constexpr const char* kMovement = "movement";
     static constexpr const char* kCyberspace = "cyberspace";
+    static constexpr const char* kMinesGrenades = "mines_grenades";
 
     static bool has(const std::string& section, const std::string& key);
     static std::string get(const std::string& section, const std::string& key, const std::string& fallback);
@@ -36,4 +38,5 @@ public:
     static float pitch_snap_duration(); // [cyberspace] 0..1 seconds, default 0.7
     static int crosshair_scale();       // [cyberspace] 50..150 percent, default 100
     static int vital_bars_style();      // [general] 0 Worm, 1 Radial, default 0
+    static bool proximity_mine_physical_throw(); // [mines_grenades] default on
 };

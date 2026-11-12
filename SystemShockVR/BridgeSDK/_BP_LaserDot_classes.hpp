@@ -94,6 +94,14 @@ public:
 	static bridge::Prop& BridgeProp_Magnitude() { static bridge::Prop Ref{ L"Magnitude" }; return Ref; }
 	float& Magnitude() { return BridgeProp_Magnitude().ref<float>(this, BridgeClass()); }
 
+	// Function DrawLaserDot (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_DrawLaserDot() { static bridge::Func Ref{ L"DrawLaserDot", {  } }; return Ref; }
+	void DrawLaserDot()
+	{
+		bridge::Call BridgeCall(BridgeFunc_DrawLaserDot(), bridge::as_uobject(this));
+		BridgeCall.invoke();
+	}
+
 	// Function SetPseudospaceParams (BlueprintCallable, BlueprintEvent)
 	static bridge::Func& BridgeFunc_SetPseudospaceParams() { static bridge::Func Ref{ L"SetPseudospaceParams", {  } }; return Ref; }
 	void SetPseudospaceParams()
@@ -259,6 +267,7 @@ public:
 			&BridgeProp_Magnitude(),
 		});
 		Ok &= bridge::warm(Cls, {
+			&BridgeFunc_DrawLaserDot(),
 			&BridgeFunc_SetPseudospaceParams(),
 			&BridgeFunc_IsVisible(),
 			&BridgeFunc_EmulateScanner(),

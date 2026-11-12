@@ -46,9 +46,12 @@ public:
     static bool disarm(const ThrowContext& context, SDK::UITEM_HandheldExplosive_Base_C* item);
 
 private:
+    static void log_throw(const ThrowContext& context, const ThrowRelease& release, float speed);
     static void prepare_hands(const ThrowContext& context, const ThrowRelease& release);
     static SDK::UITEM_ExplosiveBase_C* take_armed_item(SDK::UITEM_HandheldExplosive_Base_C* item);
-    static SDK::AExplosiveProjectile_Base_C* spawn_at_hand(const ThrowContext& context, SDK::UITEM_ExplosiveBase_C* removed, VRHand hand);
+    static SDK::AExplosiveProjectile_Base_C* spawn_at_hand(const ThrowContext& context, SDK::UITEM_ExplosiveBase_C* removed,
+                                                           const ThrowRelease& release);
+    static SDK::FRotator spawn_rotation(const ThrowableProfile& profile, const SDK::USceneComponent& controller);
     static void apply_damage_settings(SDK::UITEM_HandheldExplosive_Base_C* item, SDK::AExplosiveProjectile_Base_C* projectile);
     static SDK::UPrimitiveComponent* physics_component(SDK::AExplosiveProjectile_Base_C* projectile);
     static void set_velocity(SDK::UPrimitiveComponent* body, const ThrowRelease& release);

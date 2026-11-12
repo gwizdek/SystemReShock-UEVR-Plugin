@@ -56,6 +56,17 @@ struct ThrowableProfile {
     float pawn_velocity_share;
     // The largest launch speed, with the pawn's part included.
     float max_speed;
+    // The smallest launch speed, with the pawn's part included. A slower throw keeps its
+    // direction at this speed. A release without any motion stays at 0.
+    float min_speed{ 0.f };
+    // Degrees added to the pitch of the hand's launch direction; negative throws lower. At the
+    // release the hand still moves up along the arc of the swing, so a throw leaves higher than
+    // the player aims. Grenades fall enough for this not to matter; the hovering mine does not.
+    float launch_pitch_offset{ 0.f };
+
+    // True to spawn the projectile level, with only the hand's yaw, instead of with the hand's
+    // rotation. The proximity mine needs it: its hover in flight works only while it is level.
+    bool spawn_level{ false };
 
     // Before the item leaves the hand. The frag grenade stops the fuse beep of the hand here.
     void (*on_released)(SDK::UITEM_HandheldExplosive_Base_C* item);
@@ -75,12 +86,14 @@ public:
     static std::span<ThrowableProfile* const> all();
 
     // The velocity a projectile of this profile gets at the release: the hand's velocity
-    // relative to the pawn at the launch speed for its speed (speed_mode), plus
-    // pawn_velocity_share of the pawn's velocity, at most max_speed.
+    // relative to the pawn at the launch speed for its speed (speed_mode), turned by
+    // launch_pitch_offset, plus pawn_velocity_share of the pawn's velocity, between min_speed
+    // and max_speed.
     static SDK::FVector launch_velocity(const ThrowableProfile& profile, const SDK::FVector& hand_velocity,
                                         const SDK::FVector& pawn_velocity);
 
 private:
     static SDK::FVector hand_launch_velocity(const ThrowableProfile& profile, const SDK::FVector& hand_velocity);
     static float launch_speed(const ThrowableProfile& profile, float hand_speed);
+    static SDK::FVector with_pitch_offset(const SDK::FVector& velocity, float offset_degrees);
 };

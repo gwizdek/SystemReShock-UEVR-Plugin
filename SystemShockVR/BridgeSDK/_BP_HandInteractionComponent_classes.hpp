@@ -128,6 +128,15 @@ public:
 	static bridge::Prop& BridgeProp_OnLaserPointerDetached() { static bridge::Prop Ref{ L"OnLaserPointerDetached" }; return Ref; }
 	TMulticastInlineDelegate<void(class A_BP_LaserDot_C* LaserPointer, E_ENUM_VRHand Hand)>& OnLaserPointerDetached() { return BridgeProp_OnLaserPointerDetached().ref<TMulticastInlineDelegate<void(class A_BP_LaserDot_C* LaserPointer, E_ENUM_VRHand Hand)>>(this, BridgeClass()); }
 
+	// Function GetHandName (BlueprintCallable, BlueprintPure, BlueprintEvent)
+	static bridge::Func& BridgeFunc_GetHandName() { static bridge::Func Ref{ L"GetHandName", { L"ReturnValue" } }; return Ref; }
+	class FString GetHandName()
+	{
+		bridge::Call BridgeCall(BridgeFunc_GetHandName(), bridge::as_uobject(this));
+		BridgeCall.invoke();
+		return BridgeCall.get<class FString>(0);
+	}
+
 	// Function SetHeldItemCategory (BlueprintCallable, BlueprintEvent)
 	static bridge::Func& BridgeFunc_SetHeldItemCategory() { static bridge::Func Ref{ L"SetHeldItemCategory", { L"ItemCategory" } }; return Ref; }
 	void SetHeldItemCategory(E_ENUM_ItemCategory ItemCategory)
@@ -145,16 +154,6 @@ public:
 		if (Result != nullptr) { BridgeCall.set_bool(0, *Result); }
 		BridgeCall.invoke();
 		if (Result != nullptr) { *Result = BridgeCall.get_bool(0); }
-	}
-
-	// Function AttachLaserPointer (BlueprintCallable, BlueprintEvent)
-	static bridge::Func& BridgeFunc_AttachLaserPointer() { static bridge::Func Ref{ L"AttachLaserPointer", { L"InEnabled", L"InTimeout" } }; return Ref; }
-	void AttachLaserPointer(bool InEnabled, float InTimeout)
-	{
-		bridge::Call BridgeCall(BridgeFunc_AttachLaserPointer(), bridge::as_uobject(this));
-		BridgeCall.set_bool(0, InEnabled);
-		BridgeCall.set<float>(1, InTimeout);
-		BridgeCall.invoke();
 	}
 
 	// Function IsEmptyHand (BlueprintCallable, BlueprintPure, BlueprintEvent)
@@ -420,9 +419,9 @@ public:
 			&BridgeProp_OnLaserPointerDetached(),
 		});
 		Ok &= bridge::warm(Cls, {
+			&BridgeFunc_GetHandName(),
 			&BridgeFunc_SetHeldItemCategory(),
 			&BridgeFunc_IsChannelingSnappableSource(),
-			&BridgeFunc_AttachLaserPointer(),
 			&BridgeFunc_IsEmptyHand(),
 			&BridgeFunc_IsItemSelectorActive(),
 			&BridgeFunc_IsMainHand(),

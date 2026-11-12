@@ -3,22 +3,32 @@
 #include "SDK/Engine_classes.hpp"
 #include "SDK/ITEM_HandheldExplosive_Base_classes.hpp"
 #include "SDK/WEAPON_GrenadeManager_classes.hpp"
-#include "SDK/WEAPON_FragGrenadeManager_classes.hpp"
+#include "SDK/WEAPON_ProximityMineManager_classes.hpp"
 #include "SDK/ITEM_ExplosiveBase_classes.hpp"
 #include "SDK/GrenadeProjectile_Base_classes.hpp"
+#include "SDK/ProximityMineProjectile_classes.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 #include "uevr/API.hpp"
 #include "plugin_utils.hpp"
+#include "vr_settings.hpp"
 
 using namespace SDK;
 using namespace uevr;
 
 namespace {
 
-bool is_frag_grenade(const UITEM_HandheldExplosive_Base_C* item) {
-    return PluginUtils::is_a<UWEAPON_FragGrenadeManager_C>(item);
+// The frag, gas and EMP grenade managers are data-only children of WEAPON_GrenadeManager, so
+// all three throw the same way. The proximity mine's manager is not one of them.
+bool is_grenade(const UITEM_HandheldExplosive_Base_C* item) {
+    return PluginUtils::is_a<UWEAPON_GrenadeManager_C>(item);
+}
+
+// With the setting off, the held mine has no profile and keeps the vanilla throw.
+bool is_proximity_mine(const UITEM_HandheldExplosive_Base_C* item) {
+    return PluginUtils::is_a<UWEAPON_ProximityMineManager_C>(item) && VRSettings::proximity_mine_physical_throw();
 }
 
 // WEAPON_GrenadeManager.ThrowExplosive clears the beep timer before the base throw.
@@ -46,9 +56,9 @@ void initialize_grenade(const SpawnedThrowable& spawned) {
 // throw speed. The linear scale 3.0 was tested in the game and reaches 1200 at a hand speed of
 // 400. The quadratic mode is slower for slow throws and faster for fast ones: 233 at 100 units
 // per second, 897 at 300, and 1200 at about 372.
-ThrowableProfile kFragGrenade{
-    .name = "frag grenade",
-    .matches = is_frag_grenade,
+ThrowableProfile kGrenade{
+    .name = "grenade",
+    .matches = is_grenade,
     .speed_mode = ThrowSpeedMode::Quadratic,
     .speed_scale = 3.0f,
     .quadratic_a = 0.0033f,
@@ -59,7 +69,56 @@ ThrowableProfile kFragGrenade{
     .on_spawned = initialize_grenade,
 };
 
-ThrowableProfile* const kProfiles[]{ &kFragGrenade };
+// The proximity mine has no fuse beep in the hand.
+void no_release_step(UITEM_HandheldExplosive_Base_C*) {
+}
+
+// The spin WEAPON_ProximityMineManager.LaunchExplosiveFromCamera gives the mine, in degrees per
+// second around the world's up axis.
+constexpr float kMineSpinDegrees = 1080.f;
+
+// WEAPON_ProximityMineManager.LaunchExplosiveFromCamera: InitializeProximityMine turns physics on
+// (InitializeExplosive), turns on hit events and the tick that arms the mine when it lands. The
+// game then spins the mine; the spin stays when the plugin sets the launch velocity after this.
+void initialize_proximity_mine(const SpawnedThrowable& spawned) {
+    if (!PluginUtils::is_a<AProximityMineProjectile_C>(spawned.projectile)) {
+        API::get()->log_error("[vr_throwable_profiles][initialize_proximity_mine] Projectile is not a proximity mine");
+        return;
+    }
+    auto* mine = static_cast<AProximityMineProjectile_C*>(spawned.projectile);
+    mine->InitializeProximityMine();
+    UPrimitiveComponent* body = nullptr;
+    mine->GetExplosivePhysicsComponent(&body);
+    if (body != nullptr) {
+        body->SetPhysicsAngularVelocityInDegrees(FVector{ 0.f, 0.f, kMineSpinDegrees }, false,
+            UKismetStringLibrary::Conv_StringToName(L"None"));
+    }
+    API::get()->log_warn("[vr_throwable_profiles][initialize_proximity_mine] speed=%.0f", spawned.speed);
+}
+
+// The vanilla mine flies at its ThrowSpeed of 1500. ProximityMineProjectile.UpdateHoverMotion
+// turns gravity off and pulls the mine down with less force the closer its horizontal speed is
+// to 1500 and the more level it is. min_speed and max_speed are both 1500, so every throw gets
+// the vanilla speed and lift and the hand gives only the direction; speed_scale does not count
+// then. Throws in the game left on average 25 degrees above the head's pitch (12 to 32), where
+// the vanilla mine flies; the pitch offset takes most of that out.
+ThrowableProfile kProximityMine{
+    .name = "proximity mine",
+    .matches = is_proximity_mine,
+    .speed_mode = ThrowSpeedMode::Linear,
+    .speed_scale = 5.0f,
+    .quadratic_a = 0.0033f,
+    .quadratic_b = 2.0f,
+    .pawn_velocity_share = 0.7f,
+    .max_speed = 1500.f,
+    .min_speed = 1500.f,
+    .launch_pitch_offset = -15.f,
+    .spawn_level = true,
+    .on_released = no_release_step,
+    .on_spawned = initialize_proximity_mine,
+};
+
+ThrowableProfile* const kProfiles[]{ &kGrenade, &kProximityMine };
 
 } // namespace
 
@@ -84,7 +143,11 @@ FVector ThrowableProfiles::launch_velocity(const ThrowableProfile& profile, cons
                                            const FVector& pawn_velocity) {
     const FVector velocity = hand_launch_velocity(profile, hand_velocity) + pawn_velocity * profile.pawn_velocity_share;
     const float speed = static_cast<float>(velocity.Magnitude());
-    return speed > profile.max_speed ? velocity * (profile.max_speed / speed) : velocity;
+    if (speed <= 0.f) {
+        return velocity;
+    }
+    const float clamped = std::clamp(speed, std::min(profile.min_speed, profile.max_speed), profile.max_speed);
+    return velocity * (clamped / speed);
 }
 
 FVector ThrowableProfiles::hand_launch_velocity(const ThrowableProfile& profile, const FVector& hand_velocity) {
@@ -92,7 +155,25 @@ FVector ThrowableProfiles::hand_launch_velocity(const ThrowableProfile& profile,
     if (hand_speed <= 0.f) {
         return {};
     }
-    return hand_velocity * (launch_speed(profile, hand_speed) / hand_speed);
+    const FVector velocity = hand_velocity * (launch_speed(profile, hand_speed) / hand_speed);
+    return with_pitch_offset(velocity, profile.launch_pitch_offset);
+}
+
+// Turns the velocity up or down in its vertical plane and keeps its speed. A vertical velocity
+// has no such plane and stays as it is.
+FVector ThrowableProfiles::with_pitch_offset(const FVector& velocity, float offset_degrees) {
+    constexpr double kDegreesToRadians = 3.14159265358979323846 / 180.0;
+    constexpr double kMaxPitch = 89.0 * kDegreesToRadians;
+    const double horizontal = std::sqrt(velocity.X * velocity.X + velocity.Y * velocity.Y);
+    if (offset_degrees == 0.f || horizontal < 1e-3) {
+        return velocity;
+    }
+    const double speed = velocity.Magnitude();
+    const double pitch = std::clamp(std::atan2(static_cast<double>(velocity.Z), horizontal) + offset_degrees * kDegreesToRadians,
+                                    -kMaxPitch, kMaxPitch);
+    const double horizontal_scale = speed * std::cos(pitch) / horizontal;
+    return FVector{ static_cast<float>(velocity.X * horizontal_scale), static_cast<float>(velocity.Y * horizontal_scale),
+                    static_cast<float>(speed * std::sin(pitch)) };
 }
 
 float ThrowableProfiles::launch_speed(const ThrowableProfile& profile, float hand_speed) {

@@ -297,6 +297,7 @@
     <ClCompile Include="SDK\InventoryFunctionLibrary_functions.cpp" />
     <ClCompile Include="SDK\ExplosiveProjectile_Base_functions.cpp" />
     <ClCompile Include="SDK\GrenadeProjectile_Base_functions.cpp" />
+    <ClCompile Include="SDK\ProximityMineProjectile_functions.cpp" />
     <ClCompile Include="SDK\StreamingSaveGameSystem_functions.cpp" />
     <ClCompile Include="SDK\CH_Hacker_AnimBP_functions.cpp" />
     <ClCompile Include="SDK\COMP_HackerInventory_functions.cpp" />
