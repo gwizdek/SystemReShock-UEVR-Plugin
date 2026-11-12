@@ -864,19 +864,19 @@ void UEVRPlugin::handle_vr_menu_xinput(XINPUT_STATE* state, const UEVR_VRData* v
 
 void UEVRPlugin::handle_appartment_xinput(XINPUT_STATE* state, const UEVR_VRData* vr) {
     try {
-        // Right Trigger
-        if (m_gamepad_right_trigger.is_pressed()) {
-            if (g_vr_body->IsEmptyHanded()) {
-                g_vr_body->HandInteractionRight()->AttachLaserPointer(true, 10.f);
-            }
-        }
+        // // Right Trigger
+        // if (m_gamepad_right_trigger.is_pressed()) {
+        //     if (g_vr_body->IsEmptyHanded()) {
+        //         g_vr_body->HandInteractionRight()->AttachLaserPointer(true, 10.f);
+        //     }
+        // }
 
-        // Left Trigger
-        if (m_gamepad_left_trigger.is_pressed()) {
-            if (g_vr_body->IsEmptyHanded()) {
-                g_vr_body->HandInteractionLeft()->AttachLaserPointer(true, 10.f);
-            }
-        }
+        // // Left Trigger
+        // if (m_gamepad_left_trigger.is_pressed()) {
+        //     if (g_vr_body->IsEmptyHanded()) {
+        //         g_vr_body->HandInteractionLeft()->AttachLaserPointer(true, 10.f);
+        //     }
+        // }
 
         // Right Shoulder
         if (m_gamepad_right_shoulder.is_pressed()) {
@@ -1034,9 +1034,10 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
             //    API::get()->log_error("[plugin][handle_citadel_station_xinput] Test physics");
             //}
 
-            // attach laser pointer to an empty hand (only if both hands are empty)
+            // // attach laser pointer to an empty hand (only if both hands are empty)
             if (g_vr_body->IsEmptyHanded()) {
-                g_vr_body->HandInteractionRight()->AttachLaserPointer(true, 10.f);
+                g_vr_body->LaserDot()->SetLaserVisibility(true, true, 10.f);
+                g_vr_body->EnableRangedInteractions(true);
             }
             
             // TODO
@@ -1073,13 +1074,6 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
         // it; auto ADS calls the aim input events itself.
         VRMinimap::set_expanded(m_gamepad_left_trigger.is_pressed() || m_gamepad_left_trigger.is_held());
         m_gamepad_left_trigger.mute_state(state);
-
-        if (m_gamepad_left_trigger.is_pressed()) {
-            // attach laser pointer to an empty hand (only if both hands are empty)
-            //if (g_vr_body->IsEmptyHanded()) {
-            //    g_vr_body->HandInteractionLeft()->AttachLaserPointer(true, 10.f);
-            //}
-        }
 
         // Right Shoulder
         if (m_gamepad_right_shoulder.is_pressed()) {
@@ -1295,6 +1289,8 @@ void UEVRPlugin::update_trailing_rotation(float delta) {
 void UEVRPlugin::handle_game_state_change() {
     try {
         if (m_game_state.has_changed()) {
+            // consume() overwrites prev_value, so the state this change comes from is kept here
+            const auto previous_state = m_game_state.prev_value;
             // consumed first, so the options are applied once per change, even when one throws
             m_game_state.consume();
             API::get()->log_warn("[plugin][handle_game_state_change] New Game State: %s", GameStateName[m_game_state.get()]);
@@ -1388,8 +1384,11 @@ void UEVRPlugin::handle_game_state_change() {
                         if (UKismetSystemLibrary::IsValid(m_neural_hud)) {
                             m_neural_hud->PANEL_Hotbar->SetVisibility(ESlateVisibility::Hidden);
                         }
-                        VRMFD::hide_mfd(static_cast<ACON_Hacker_C*>(m_pawn.get()->Controller), m_neural_hud);
 
+                        if (previous_state == GAME_STATE_MFD) {
+                            VRMFD::close_mfd(m_neural_hud);
+                        }
+                        VRMFD::restore_play_ui(static_cast<ACON_Hacker_C*>(m_pawn.get()->Controller));
                     }
                     break;
 
