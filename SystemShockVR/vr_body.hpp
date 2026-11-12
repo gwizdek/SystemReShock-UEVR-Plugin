@@ -20,6 +20,9 @@ public:
     // turns the laser pointer on for a held grenade or mine only while its flag is false.
     static void apply_physical_throw_flags(SDK::A_BP_VRBody_C* vr_body);
     //static SDK::A_BP_VRBody_C* initialize_vr_body(SDK::APAWN_Hacker_Implant_C* pawn);
+    // Removes the physics bodies of the pawn mesh's forearms, hands and fingers, so they no
+    // longer cut the laser beam. Called from initialize_vr_body.
+    static void remove_pawn_forearm_bodies(SDK::APAWN_Hacker_Simple_C* pawn);
     static void initialize_laser_dot();
     static void overwrite_hacker_crouch_animations();
     static void set_weapon_mesh_visibility(bool visible);

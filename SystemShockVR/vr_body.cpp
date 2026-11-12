@@ -40,6 +40,10 @@ namespace {
 // faces the player. Set by hand in the running game.
 constexpr FVector kMediaReaderLocation{ -0.32f, -1.39f, -0.51f };
 constexpr FRotator kMediaReaderRotation{ 5.47f, 2.63f, -24.64f };
+
+// Bones of the pawn's mesh whose physics bodies remove_pawn_forearm_bodies removes, together
+// with every body below them: the roll bone, the hand and the fingers.
+constexpr const wchar_t* kPawnForearmBones[] = { L"LeftForeArm", L"RightForeArm" };
 }
 
 // disables / enables collisions on close to body meshes to prevent unwanted collisions with the widget interation component trace
@@ -170,11 +174,13 @@ A_BP_VRBody_C* VRBody::initialize_vr_body(APAWN_Hacker_Simple_C* pawn) {
 
         static_cast<APAWN_Hacker_Simple_C*>(pawn)->HeadRangedCollision->SphereRadius = 7.f;
 
-        // an attempt to disable collisions on arms that don't allow laser pointer to go through (unsuccessful)
+        // The VR body replaces the game's first-person arms. ArmsMesh is hidden and has no
+        // collision; the pawn's Mesh, which blocks the laser beam, is handled below.
         static_cast<APAWN_Hacker_Simple_C*>(pawn)->ArmsMesh->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Ignore);
         static_cast<APAWN_Hacker_Simple_C*>(pawn)->ArmsMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         static_cast<APAWN_Hacker_Simple_C*>(pawn)->ArmsMesh->SetCollisionObjectType(ECollisionChannel::ECC_EngineTraceChannel6);
         static_cast<APAWN_Hacker_Simple_C*>(pawn)->ArmsMesh->SetVisibility(false, false);
+        remove_pawn_forearm_bodies(pawn);
 
         //
         // Hacker Implant Pawn
@@ -250,6 +256,35 @@ A_BP_VRBody_C* VRBody::initialize_vr_body(APAWN_Hacker_Simple_C* pawn) {
         API::get()->log_error("[vr_body][initialize_vr_body] Exception");
     }
     return nullptr;
+}
+
+// The pawn's Mesh (CharacterMesh0, CH_Hacker_Rig) is never drawn, but the game keeps animating
+// its first-person arms in front of the head, and their physics bodies block ECC_Visibility.
+// The laser beam's Niagara system (NS_SimpleLaser) finds its end with its own Visibility trace,
+// which ignores no actors, so the beam stopped at the invisible hand whenever the real hand was
+// close to it. Only the forearms and below lose their bodies: enemy bullets
+// (BulletProjectile_Base) trace Visibility, and the player's capsule ignores it, so the rest of
+// the mesh is what bullets hit. The bodies come back when the mesh's physics state is created
+// again, so this runs on every VR body setup.
+void VRBody::remove_pawn_forearm_bodies(APAWN_Hacker_Simple_C* pawn) {
+    USkeletalMeshComponent* mesh = pawn != nullptr ? pawn->Mesh : nullptr;
+    if (!UKismetSystemLibrary::IsValid(mesh)) {
+        API::get()->log_error("[vr_body][remove_pawn_forearm_bodies] No pawn mesh");
+        return;
+    }
+    int removed = 0;
+    for (const wchar_t* bone : kPawnForearmBones) {
+        const FName name = UKismetStringLibrary::Conv_StringToName(bone);
+        if (mesh->GetBoneIndex(name) == -1) {
+            API::get()->log_error("[vr_body][remove_pawn_forearm_bodies] Bone %ls not in %s", bone,
+                mesh->SkeletalMesh != nullptr ? mesh->SkeletalMesh->GetName().c_str() : "no mesh");
+            continue;
+        }
+        mesh->TermBodiesBelow(name);
+        removed++;
+    }
+    API::get()->log_warn("[vr_body][remove_pawn_forearm_bodies] Removed the bodies below %d forearm bone(s) of %s",
+        removed, pawn->GetName().c_str());
 }
 
 void VRBody::initialize_laser_dot() {
