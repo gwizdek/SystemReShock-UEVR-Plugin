@@ -219,6 +219,12 @@
     <ClInclude Include="vr_throwable.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="vr_projectile_trace.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="vr_aimed_throw.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="vr_throwable_body_clearance.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -582,6 +588,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="vr_throwable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="vr_projectile_trace.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="vr_aimed_throw.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="vr_throwable_body_clearance.cpp">

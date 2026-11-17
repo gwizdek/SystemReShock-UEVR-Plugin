@@ -10,6 +10,7 @@
 #include "uevr/API.hpp"
 #include "vr_throwable_profiles.hpp"
 #include "vr_throwable_body_clearance.hpp"
+#include "vr_body.hpp"
 
 using namespace SDK;
 using namespace uevr;
@@ -43,6 +44,7 @@ ThrowInputResult VRThrowable::handle_input(const ThrowContext& context, VRHand h
 }
 
 void VRThrowable::handle_tick(const ThrowContext& context) {
+    sync_body_flags(context);
     ThrowBodyClearance::handle_tick(context.world);
     update_hand(context, VRHand::Left);
     update_hand(context, VRHand::Right);
@@ -52,6 +54,14 @@ void VRThrowable::reset() {
     s_left = {};
     s_right = {};
     ThrowBodyClearance::reset();
+}
+
+// The plugin window changes the grenade setting outside the game thread; the VR body gets it
+// here, on the game thread.
+void VRThrowable::sync_body_flags(const ThrowContext& context) {
+    if (context.vr_body != nullptr && context.vr_body->bPhysicalGrenadeThrow() != ThrowableProfiles::physical_grenade_throw()) {
+        VRBody::apply_physical_throw_flags(context.vr_body);
+    }
 }
 
 // The throwable the hand holds, as the VR body's hand interaction knows it.
@@ -217,5 +227,7 @@ void VRThrowable::throw_from_hand(const ThrowContext& context, VRHand hand, cons
         .velocity = ThrowableProfiles::launch_velocity(*current.profile, motion.hand_velocity, motion.pawn_velocity),
     };
     state(hand) = {};
-    VRThrowableLaunch::throw_item(context, release);
+    if (VRThrowableLaunch::throw_item(context, release) != nullptr) {
+        VRThrowableLaunch::finish_throw(current.item);
+    }
 }

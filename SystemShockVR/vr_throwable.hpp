@@ -72,6 +72,7 @@ private:
         const ThrowableProfile* profile{ nullptr };
     };
 
+    static void sync_body_flags(const ThrowContext& context);
     static Held held(const ThrowContext& context, VRHand hand);
     static HandState& state(VRHand hand);
     static float play_time(const ThrowContext& context);

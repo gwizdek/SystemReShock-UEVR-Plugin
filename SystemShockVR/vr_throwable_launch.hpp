@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include "SDK/Engine_classes.hpp"
 #include "vr_controllers.hpp"
 
@@ -39,7 +41,16 @@ class VRThrowableLaunch final
 public:
     // Throws the armed item: takes it out of the inventory, spawns its projectile at the hand
     // and launches it. Returns the projectile, or nullptr when the game spawned none.
+    // The caller then calls finish_throw, when the hand may draw the next item.
     static SDK::AExplosiveProjectile_Base_C* throw_item(const ThrowContext& context, const ThrowRelease& release);
+
+    // EVENT_OnThrowFinished: shows the display mesh again and draws the next item, or holsters
+    // when none is left. The game's own throw calls it when the throw montage ends.
+    static void finish_throw(SDK::UITEM_HandheldExplosive_Base_C* item);
+
+    // Where a projectile thrown from this hand starts: the hand's motion controller, moved out
+    // of walls. Empty when the VR body has no controller component.
+    static std::optional<SDK::FVector> hand_spawn_location(const ThrowContext& context, VRHand hand);
 
     // Disarms the armed item in the hand with the game's TryDisarmExplosive. The item stays in
     // the inventory. Returns false when the game did not disarm it.

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <filesystem>
 
 #include "uevr/API.hpp"
@@ -60,6 +61,8 @@ constexpr FileOnlyKey kFileOnlyKeys[] = {
     { VRSettings::kGeneral, "menu_recenter_delay", "2.5" },
     { VRSettings::kGeneral, "menu_recenter_duration", "0.1" },
     { VRSettings::kMinesGrenades, "proximity_mine_physical_throw", "1" },
+    { VRSettings::kMinesGrenades, "projectile_trace_color", "0.147, 1, 0.22" },
+    { VRSettings::kMinesGrenades, "projectile_trace_brightness", "4" },
 };
 
 // Returns true when a key was added.
@@ -187,6 +190,32 @@ float VRSettings::menu_recenter_duration()
 bool VRSettings::proximity_mine_physical_throw()
 {
     return get_bool(kMinesGrenades, "proximity_mine_physical_throw", true);
+}
+
+// UIBackgroundTint1 of the game's MPC_UserTintParameters, the HUD green.
+constexpr VRSettings::Rgb kHudGreen{ 0.147f, 1.f, 0.22f };
+
+VRSettings::Rgb VRSettings::projectile_trace_color()
+{
+    const std::string text = get(kMinesGrenades, "projectile_trace_color", "");
+    Rgb color = kHudGreen;
+    if (!text.empty() && sscanf_s(text.c_str(), "%f , %f , %f", &color.r, &color.g, &color.b) != 3) {
+        API::get()->log_error("[vr_settings][projectile_trace_color] \"%s\" is not R, G, B; using the HUD green", text.c_str());
+        color = kHudGreen;
+    }
+    return { std::clamp(color.r, 0.f, 1.f), std::clamp(color.g, 0.f, 1.f), std::clamp(color.b, 0.f, 1.f) };
+}
+
+float VRSettings::projectile_trace_brightness()
+{
+    return std::clamp(get_float(kMinesGrenades, "projectile_trace_brightness", 4.f), 0.f, 20.f);
+}
+
+std::string VRSettings::format_rgb(const Rgb& color)
+{
+    char text[64];
+    std::snprintf(text, sizeof(text), "%.3g, %.3g, %.3g", color.r, color.g, color.b);
+    return text;
 }
 
 bool VRSettings::pitch_snap_turn()

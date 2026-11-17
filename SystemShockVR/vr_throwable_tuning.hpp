@@ -2,10 +2,12 @@
 
 struct ThrowableProfile;
 
-// The physical throw's tuning in the plugin window, for testing: the controller tracking state
-// and velocity smoothing (vr_controllers.hpp) and each throwable's launch speed
+// The throw's tuning in the plugin window: the physical grenade throw switch, the grenade
+// path's colour and brightness (vr_projectile_trace.hpp), the controller tracking state and
+// velocity smoothing (vr_controllers.hpp) and each throwable's launch speed
 // (vr_throwable_profiles.hpp).
-// The values are not saved; the next start uses the defaults in the code.
+// Only the path's colour and brightness are saved, to the mod's ini when an edit ends; the
+// next start uses the code's defaults for the rest.
 class VRThrowableTuning final
 {
 public:
@@ -13,6 +15,8 @@ public:
     static void draw();
 
 private:
+    static void draw_physical_throw();
+    static void draw_trace_style();
     static void draw_tracking();
     static void draw_velocity();
     static void draw_profiles();

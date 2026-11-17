@@ -94,9 +94,20 @@ AExplosiveProjectile_Base_C* VRThrowableLaunch::throw_item(const ThrowContext& c
     else {
         API::get()->log_error("[vr_throwable_launch][throw_item] %s has no physics component", release.profile->name);
     }
-    item->EVENT_OnThrowFinished();
     log_throw(context, release, speed);
     return projectile;
+}
+
+void VRThrowableLaunch::finish_throw(UITEM_HandheldExplosive_Base_C* item) {
+    item->EVENT_OnThrowFinished();
+}
+
+std::optional<FVector> VRThrowableLaunch::hand_spawn_location(const ThrowContext& context, VRHand hand) {
+    USceneComponent* controller = VRControllers::component(context.vr_body, hand);
+    if (controller == nullptr) {
+        return std::nullopt;
+    }
+    return clear_of_walls(context, controller->K2_GetComponentLocation());
 }
 
 // The launch direction next to where the hand and the head point, to compare the throw with
@@ -171,12 +182,12 @@ UITEM_ExplosiveBase_C* VRThrowableLaunch::take_armed_item(UITEM_HandheldExplosiv
 AExplosiveProjectile_Base_C* VRThrowableLaunch::spawn_at_hand(const ThrowContext& context, UITEM_ExplosiveBase_C* removed,
                                                              const ThrowRelease& release) {
     USceneComponent* controller = VRControllers::component(context.vr_body, release.hand);
-    if (controller == nullptr) {
+    const std::optional<FVector> location = hand_spawn_location(context, release.hand);
+    if (controller == nullptr || !location) {
         return nullptr;
     }
-    const FVector location = clear_of_walls(context, controller->K2_GetComponentLocation());
     const FTransform transform = UKismetMathLibrary::MakeTransform(
-        location, spawn_rotation(*release.profile, *controller), FVector{ 1.f, 1.f, 1.f });
+        *location, spawn_rotation(*release.profile, *controller), FVector{ 1.f, 1.f, 1.f });
     AExplosiveProjectile_Base_C* projectile = nullptr;
     removed->SpawnExplosive(transform, context.pawn, &projectile);
     return projectile;

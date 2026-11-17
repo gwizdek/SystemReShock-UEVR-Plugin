@@ -89,6 +89,8 @@
 #include "vr_game_options.hpp"
 #include "vr_controllers.hpp"
 #include "vr_throwable.hpp"
+#include "vr_projectile_trace.hpp"
+#include "vr_aimed_throw.hpp"
 #include "vr_throwable_tuning.hpp"
 #include "vr_minimap.hpp"
 #include "vr_wrist_vitals.hpp"
@@ -361,9 +363,14 @@ void UEVRPlugin::on_pre_engine_tick(API::UGameEngine* engine, float delta) {
         VRControllers::update(g_vr_body, m_pawn.get(), delta);
         if (m_game_state.get() == GAME_STATE_CITADEL_STATION) {
             VRThrowable::handle_tick(throw_context());
+            VRAimedThrow::handle_tick(throw_context());
+            VRProjectileTrace::handle_tick(throw_context());
             if (PluginUtils::is_a<APAWN_Hacker_Implant_C>(m_pawn.get())) {
                 VRWristVitals::update(static_cast<APAWN_Hacker_Implant_C*>(m_pawn.get()));
             }
+        }
+        else {
+            VRProjectileTrace::stop(throw_context());
         }
         handle_cyberspace_look_pivot(vr);
         VRAvatar::update_aim(vr, delta);
@@ -1020,6 +1027,9 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
         if (right_throw.mute_trigger) {
             m_gamepad_right_trigger.mute_state(state);
         }
+        else if (m_gamepad_right_trigger.is_released()) {
+            VRAimedThrow::handle_trigger_release(throw_context());
+        }
 
         // Right Trigger
         if (m_gamepad_right_trigger.is_pressed()) {
@@ -1568,6 +1578,8 @@ void UEVRPlugin::handle_level_change() {
 
             VRGameOptions::apply();
             VRThrowable::reset();
+            VRProjectileTrace::reset();
+            VRAimedThrow::reset();
             VRControllers::reset();
             VRMinimap::reset();
             VRWristVitals::reset();

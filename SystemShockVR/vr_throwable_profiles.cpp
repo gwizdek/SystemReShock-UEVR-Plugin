@@ -20,10 +20,12 @@ using namespace uevr;
 
 namespace {
 
+bool g_physical_grenade_throw = true;
+
 // The frag, gas and EMP grenade managers are data-only children of WEAPON_GrenadeManager, so
 // all three throw the same way. The proximity mine's manager is not one of them.
 bool is_grenade(const UITEM_HandheldExplosive_Base_C* item) {
-    return PluginUtils::is_a<UWEAPON_GrenadeManager_C>(item);
+    return g_physical_grenade_throw && PluginUtils::is_a<UWEAPON_GrenadeManager_C>(item);
 }
 
 // With the setting off, the held mine has no profile and keeps the vanilla throw.
@@ -137,6 +139,18 @@ const ThrowableProfile* ThrowableProfiles::find(const UITEM_WeaponBase_C* weapon
 
 std::span<ThrowableProfile* const> ThrowableProfiles::all() {
     return kProfiles;
+}
+
+const ThrowableProfile& ThrowableProfiles::grenade() {
+    return kGrenade;
+}
+
+bool ThrowableProfiles::physical_grenade_throw() {
+    return g_physical_grenade_throw;
+}
+
+void ThrowableProfiles::set_physical_grenade_throw(bool on) {
+    g_physical_grenade_throw = on;
 }
 
 FVector ThrowableProfiles::launch_velocity(const ThrowableProfile& profile, const FVector& hand_velocity,

@@ -27,6 +27,7 @@
 #include "vr_minimap.hpp"
 #include "vr_plugin_shared.hpp"
 #include "vr_settings.hpp"
+#include "vr_throwable_profiles.hpp"
 #include "plugin_utils.hpp"
 #include "sdk_bootstrap.hpp"
 
@@ -90,15 +91,18 @@ void VRBody::apply_custom_vr_game_options(A_BP_VRBody_C* vr_body) {
     }
 }
 
-// Grenades always use the physical throw; the proximity mine only with its setting on.
+// Grenades use the physical throw unless the plugin window turned it off; the proximity mine
+// only with its setting on.
 void VRBody::apply_physical_throw_flags(A_BP_VRBody_C* vr_body) {
     if (vr_body == nullptr) {
         return;
     }
+    const bool grenade = ThrowableProfiles::physical_grenade_throw();
     const bool mine = VRSettings::proximity_mine_physical_throw();
-    vr_body->bPhysicalGrenadeThrow() = true;
+    vr_body->bPhysicalGrenadeThrow() = grenade;
     vr_body->bPhysicalMineThrow() = mine;
-    API::get()->log_warn("[vr_body][apply_physical_throw_flags] bPhysicalGrenadeThrow=1 bPhysicalMineThrow=%d", mine ? 1 : 0);
+    API::get()->log_warn("[vr_body][apply_physical_throw_flags] bPhysicalGrenadeThrow=%d bPhysicalMineThrow=%d",
+        grenade ? 1 : 0, mine ? 1 : 0);
 }
 
 A_BP_VRBody_C* VRBody::initialize_vr_body(APAWN_Hacker_Simple_C* pawn) {

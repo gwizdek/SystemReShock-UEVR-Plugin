@@ -85,6 +85,15 @@ public:
     // Every profile, for tuning.
     static std::span<ThrowableProfile* const> all();
 
+    // The grenade profile, also while the physical grenade throw is off. The aimed throw
+    // (vr_aimed_throw.hpp) uses its release and spawn steps.
+    static const ThrowableProfile& grenade();
+
+    // True while grenades use the physical throw (the default). Off, a held grenade has no
+    // profile and keeps the vanilla throw. Set from the plugin window for testing; not saved.
+    static bool physical_grenade_throw();
+    static void set_physical_grenade_throw(bool on);
+
     // The velocity a projectile of this profile gets at the release: the hand's velocity
     // relative to the pawn at the launch speed for its speed (speed_mode), turned by
     // launch_pitch_offset, plus pawn_velocity_share of the pawn's velocity, between min_speed
