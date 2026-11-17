@@ -43,6 +43,7 @@ class UCOMP_HackerInventory_C;
 class UCOMP_MoveControlManager_C;
 class UITEM_WeaponBase_C;
 class UMotionControllerComponent;
+class UNiagaraComponent;
 class UPostProcessComponent;
 class UPrimitiveComponent;
 class USceneComponent;
@@ -66,6 +67,8 @@ public:
 	static class UClass* StaticClass() { return reinterpret_cast<class UClass*>(BridgeClass()); }
 	static A_BP_VRBody_C* GetDefaultObj() { return reinterpret_cast<A_BP_VRBody_C*>(BridgeClass()->get_class_default_object()); }
 
+	static bridge::Prop& BridgeProp_ExplosiveProjectileTrace() { static bridge::Prop Ref{ L"ExplosiveProjectileTrace" }; return Ref; }
+	class UNiagaraComponent*& ExplosiveProjectileTrace() { return BridgeProp_ExplosiveProjectileTrace().ref<class UNiagaraComponent*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_Subtitles() { static bridge::Prop Ref{ L"Subtitles" }; return Ref; }
 	class UWidgetComponent*& Subtitles() { return BridgeProp_Subtitles().ref<class UWidgetComponent*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_UnreadMediaIcon() { static bridge::Prop Ref{ L"UnreadMediaIcon" }; return Ref; }
@@ -184,10 +187,38 @@ public:
 	bool& AutoADS() { return BridgeProp_AutoADS().ref<bool>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_BoundHackerInventory() { static bridge::Prop Ref{ L"BoundHackerInventory" }; return Ref; }
 	class UCOMP_HackerInventory_C*& BoundHackerInventory() { return BridgeProp_BoundHackerInventory().ref<class UCOMP_HackerInventory_C*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_bProjectileTraceActive() { static bridge::Prop Ref{ L"bProjectileTraceActive" }; return Ref; }
+	bool& bProjectileTraceActive() { return BridgeProp_bProjectileTraceActive().ref<bool>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_bPhysicalGrenadeThrow() { static bridge::Prop Ref{ L"bPhysicalGrenadeThrow" }; return Ref; }
 	bool& bPhysicalGrenadeThrow() { return BridgeProp_bPhysicalGrenadeThrow().ref<bool>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_bPhysicalMineThrow() { static bridge::Prop Ref{ L"bPhysicalMineThrow" }; return Ref; }
 	bool& bPhysicalMineThrow() { return BridgeProp_bPhysicalMineThrow().ref<bool>(this, BridgeClass()); }
+
+	// Function ProjectileTrace (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_ProjectileTrace() { static bridge::Func Ref{ L"ProjectileTrace", { L"StartPosition", L"ForwardVector" } }; return Ref; }
+	void ProjectileTrace(const struct FVector& StartPosition, const struct FVector& ForwardVector)
+	{
+		bridge::Call BridgeCall(BridgeFunc_ProjectileTrace(), bridge::as_uobject(this));
+		BridgeCall.set<struct FVector>(0, StartPosition);
+		BridgeCall.set<struct FVector>(1, ForwardVector);
+		BridgeCall.invoke();
+	}
+
+	// Function StopProjectileTrace (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_StopProjectileTrace() { static bridge::Func Ref{ L"StopProjectileTrace", {  } }; return Ref; }
+	void StopProjectileTrace()
+	{
+		bridge::Call BridgeCall(BridgeFunc_StopProjectileTrace(), bridge::as_uobject(this));
+		BridgeCall.invoke();
+	}
+
+	// Function StartProjectileTrace (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_StartProjectileTrace() { static bridge::Func Ref{ L"StartProjectileTrace", {  } }; return Ref; }
+	void StartProjectileTrace()
+	{
+		bridge::Call BridgeCall(BridgeFunc_StartProjectileTrace(), bridge::as_uobject(this));
+		BridgeCall.invoke();
+	}
 
 	// Function GetLaserAttachmentParams (BlueprintCallable, BlueprintEvent)
 	static bridge::Func& BridgeFunc_GetLaserAttachmentParams() { static bridge::Func Ref{ L"GetLaserAttachmentParams", { L"Weapon", L"Mesh", L"ItemCategory", L"AttachParent", L"Socket", L"Dot", L"Beam", L"Timeout", L"RangedInteractions" } }; return Ref; }
@@ -597,6 +628,7 @@ public:
 		if (Cls == nullptr) { bridge::warm_skipped(BridgeClassPath); return false; }
 		bool Ok = true;
 		Ok &= bridge::warm(Cls, {
+			&BridgeProp_ExplosiveProjectileTrace(),
 			&BridgeProp_Subtitles(),
 			&BridgeProp_UnreadMediaIcon(),
 			&BridgeProp_ActiveHazard(),
@@ -656,10 +688,14 @@ public:
 			&BridgeProp_HackerCurrentMontage(),
 			&BridgeProp_AutoADS(),
 			&BridgeProp_BoundHackerInventory(),
+			&BridgeProp_bProjectileTraceActive(),
 			&BridgeProp_bPhysicalGrenadeThrow(),
 			&BridgeProp_bPhysicalMineThrow(),
 		});
 		Ok &= bridge::warm(Cls, {
+			&BridgeFunc_ProjectileTrace(),
+			&BridgeFunc_StopProjectileTrace(),
+			&BridgeFunc_StartProjectileTrace(),
 			&BridgeFunc_GetLaserAttachmentParams(),
 			&BridgeFunc_CreateWeaponInteractionSourceComponents(),
 			&BridgeFunc_IsTwoHandingWeapon(),
