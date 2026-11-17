@@ -256,8 +256,9 @@ and the same spin as above.
 - `_BP_HandInteractionComponent.HandleEventWeaponDrawn` stores these values on the hand.
   `IsHandheldExplosive` is not stored.
 - `_BP_VRBody` has two flags, `bPhysicalGrenadeThrow` and `bPhysicalMineThrow`. The plugin sets them
-  (`VRBody::apply_physical_throw_flags`): the grenade flag is always true, the mine flag follows
-  `proximity_mine_physical_throw`. It sets them before the VR body's BeginPlay and again after each
+  (`VRBody::apply_physical_throw_flags`): the grenade flag is true unless "Physical grenade throw" is
+  turned off under "Throw tuning" in the plugin window (not saved; a grenade then has no throwable
+  profile), and the mine flag follows `proximity_mine_physical_throw`. It sets them before the VR body's BeginPlay and again after each
   save of the VR options. A held grenade or mine gets the laser pointer only while its flag is
   false, so the laser shows for the vanilla throw, which aims along the view.
 - With a throwable profile, `VRThrowable` mutes the right trigger and throws from the hand (see
@@ -336,8 +337,9 @@ camera, and the camera is no reference for the head or for the left hand. The th
 position, rotation and velocity from the VR body's motion controller components
 (`MotionControllerLeft`, `MotionControllerRight`), which the held item is attached to.
 
-`PropRoot` on the arms mesh, where a vanilla throw spawns, is 10 to 25 cm below and behind the camera,
-not at the hand.
+`PropRoot` on the arms mesh, where a vanilla throw spawns, is not at the hand. The arms mesh hangs on
+the capsule and plays the flat-screen animation (`grenade-path-visualizer.md`, "Why the game's throw
+cannot be used").
 
 ### Either hand
 
