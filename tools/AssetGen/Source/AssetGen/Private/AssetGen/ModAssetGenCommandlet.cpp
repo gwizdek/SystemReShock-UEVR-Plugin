@@ -9,6 +9,7 @@
 #include "HudIconGen/HudIconGen.h"
 #include "MenuGen/MenuGen.h"
 #include "Modules/ModuleManager.h"
+#include "ProjectileTraceGen/ProjectileTraceGen.h"
 #include "WorldUiGen/WorldUiGen.h"
 #include "WristVitalsGen/WristVitalsGen.h"
 
@@ -30,6 +31,7 @@ TArray<FAssetGenerator> Generators(const FString& ModRoot)
         { TEXT("CyberHud"), &CyberHudGen::Generate },
         { TEXT("WorldUi"), &WorldUiGen::Generate },
         { TEXT("WristVitals"), &WristVitalsGen::Generate },
+        { TEXT("ProjectileTrace"), &ProjectileTraceGen::Generate },
     };
 }
 
