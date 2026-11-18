@@ -1044,7 +1044,7 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
             //    API::get()->log_error("[plugin][handle_citadel_station_xinput] Test physics");
             //}
 
-            // // attach laser pointer to an empty hand (only if both hands are empty)
+            // an empty hand (both hands empty) shows the laser dot and turns on ranged interactions
             if (g_vr_body->IsEmptyHanded()) {
                 g_vr_body->LaserDot()->SetLaserVisibility(true, true, 10.f);
                 g_vr_body->EnableRangedInteractions(true);
