@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UITEM_WeaponBase_C class hierarchy</title>
+<style>
+  :root {
+    --bg: #1e1e22;
+    --panel: #26262c;
+    --border: #3a3a44;
+    --text: #d6d6dc;
+    --muted: #8a8a96;
+    --accent: #4ea1ff;
+    --line: #4a4a55;
+    --hit: #fde047;
+    --hit-bg: #5a4a14;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 13px; }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+  }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  header .stats { color: var(--muted); font-size: 12px; }
+  header .spacer { flex: 1; }
+  header input[type="text"] {
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 6px 10px; font: inherit; min-width: 260px;
+  }
+  header input[type="text"]:focus { outline: none; border-color: var(--accent); }
+  header button {
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 6px 12px; font: inherit; cursor: pointer;
+  }
+  header button:hover { border-color: var(--accent); color: var(--accent); }
+  main { padding: 20px 24px 40px; }
+
+  ul.tree, ul.tree ul {
+    list-style: none;
+    margin: 0;
+    padding-left: 22px;
+    position: relative;
+  }
+  ul.tree { padding-left: 0; }
+  ul.tree ul {
+    border-left: 1px dashed var(--line);
+    margin-left: 9px;
+  }
+  li.node {
+    position: relative;
+    padding: 2px 0;
+    line-height: 1.5;
+  }
+  li.node > .row {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  li.node > .row:hover { background: #2f2f37; }
+  li.node.match > .row { background: var(--hit-bg); }
+  li.node.match > .row .name { color: var(--hit); }
+
+  .toggle {
+    width: 14px; height: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; user-select: none;
+    color: var(--muted);
+    font-family: monospace; font-size: 11px;
+  }
+  .toggle.leaf { cursor: default; color: transparent; }
+  .toggle.leaf::before { content: "·"; color: var(--line); font-size: 14px; }
+  .toggle:not(.leaf)::before { content: "▾"; }
+  li.collapsed > .row .toggle:not(.leaf)::before { content: "▸"; }
+  li.collapsed > ul { display: none; }
+
+  .name {
+    font-family: 'Consolas', 'Cascadia Code', monospace;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .name:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .count {
+    color: var(--muted);
+    font-size: 11px;
+    font-family: 'Consolas', monospace;
+  }
+  .file {
+    color: var(--muted); font-size: 11px;
+    margin-left: 4px;
+    font-family: 'Consolas', monospace;
+  }
+  .file a { color: var(--muted); text-decoration: none; }
+  .file a:hover { color: var(--accent); text-decoration: underline; }
+
+  /* category colors based on prefix */
+  .cat-ITEM     .name { color: #ffb86b; }
+  .cat-WEAPON   .name { color: #9cdcfe; }
+  .cat-HANDHELD .name { color: #c586c0; }
+
+  .root > .row { font-weight: 700; }
+  .root > .row .name { color: #ffd966; }
+
+  footer {
+    color: var(--muted); font-size: 11px;
+    padding: 16px 24px; border-top: 1px solid var(--border);
+    margin-top: 24px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>UITEM_WeaponBase_C — class hierarchy</h1>
+  <span class="stats" id="stats"></span>
+  <span class="spacer"></span>
+  <input type="text" id="search" placeholder="Filter class names…" autocomplete="off">
+  <button id="expandAll">Expand all</button>
+  <button id="collapseAll">Collapse all</button>
+</header>
+<main>
+  <ul class="tree" id="tree"></ul>
+</main>
+<footer>
+  Generated from <code>SystemShockVR/SDK/*_classes.hpp</code> — classes that transitively inherit from <code>UITEM_WeaponBase_C</code> (itself a child of <code>UITEM_Base_C</code>).
+  Click a class name to copy it. Click <code>.hpp</code> to open the source file.
+</footer>
+
+<script>
+const SDK_ROOT = "../SystemShockVR/SDK/";
+
+const DATA ={"name":"UITEM_WeaponBase_C","file":"SystemShockVR\\SDK\\ITEM_WeaponBase_classes.hpp","children":[{"name":"UITEM_EnergyWeapon_Base_C","file":"SystemShockVR\\SDK\\ITEM_EnergyWeapon_Base_classes.hpp","children":[{"name":"UWEAPON_IonPulseRifle_C","file":"SystemShockVR\\SDK\\WEAPON_IonPulseRifle_classes.hpp","children":[]},{"name":"UWEAPON_PlasmaRifle_C","file":"SystemShockVR\\SDK\\WEAPON_PlasmaRifle_classes.hpp","children":[]},{"name":"UWEAPON_SparqBeam_C","file":"SystemShockVR\\SDK\\WEAPON_SparqBeam_classes.hpp","children":[]}]},{"name":"UITEM_HandheldConsumable_Base_C","file":"SystemShockVR\\SDK\\ITEM_HandheldConsumable_Base_classes.hpp","children":[{"name":"UITEM_HandheldDevice_Base_C","file":"SystemShockVR\\SDK\\ITEM_HandheldDevice_Base_classes.hpp","children":[{"name":"UHANDHELD_FirstAidKitManager_C","file":"SystemShockVR\\SDK\\HANDHELD_FirstAidKitManager_classes.hpp","children":[]},{"name":"UITEM_HandheldBattery_Base_C","file":"SystemShockVR\\SDK\\ITEM_HandheldBattery_Base_classes.hpp","children":[{"name":"UHANDHELD_BatteryPackManager_C","file":"SystemShockVR\\SDK\\HANDHELD_BatteryPackManager_classes.hpp","children":[]},{"name":"UHANDHELD_ICadBatteryManager_C","file":"SystemShockVR\\SDK\\HANDHELD_ICadBatteryManager_classes.hpp","children":[]}]},{"name":"UITEM_HandheldPatch_Base_C","file":"SystemShockVR\\SDK\\ITEM_HandheldPatch_Base_classes.hpp","children":[{"name":"UHANDHELD_BerserkPatchManager_C","file":"SystemShockVR\\SDK\\HANDHELD_BerserkPatchManager_classes.hpp","children":[]},{"name":"UHANDHELD_DetoxPatchManager_C","file":"SystemShockVR\\SDK\\HANDHELD_DetoxPatchManager_classes.hpp","children":[]},{"name":"UHANDHELD_MedipatchManager_C","file":"SystemShockVR\\SDK\\HANDHELD_MedipatchManager_classes.hpp","children":[]},{"name":"UHANDHELD_ReflexPatchManager_C","file":"SystemShockVR\\SDK\\HANDHELD_ReflexPatchManager_classes.hpp","children":[]},{"name":"UHANDHELD_StaminupManager_C","file":"SystemShockVR\\SDK\\HANDHELD_StaminupManager_classes.hpp","children":[]},{"name":"UHANDHELD_VisionPatchManager_C","file":"SystemShockVR\\SDK\\HANDHELD_VisionPatchManager_classes.hpp","children":[]}]}]},{"name":"UITEM_HandheldExplosive_Base_C","file":"SystemShockVR\\SDK\\ITEM_HandheldExplosive_Base_classes.hpp","children":[{"name":"UWEAPON_GrenadeManager_C","file":"SystemShockVR\\SDK\\WEAPON_GrenadeManager_classes.hpp","children":[{"name":"UWEAPON_EMPGrenadeManager_C","file":"SystemShockVR\\SDK\\WEAPON_EMPGrenadeManager_classes.hpp","children":[]},{"name":"UWEAPON_FragGrenadeManager_C","file":"SystemShockVR\\SDK\\WEAPON_FragGrenadeManager_classes.hpp","children":[]},{"name":"UWEAPON_GasGrenadeManager_C","file":"SystemShockVR\\SDK\\WEAPON_GasGrenadeManager_classes.hpp","children":[]}]},{"name":"UWEAPON_ProximityMineManager_C","file":"SystemShockVR\\SDK\\WEAPON_ProximityMineManager_classes.hpp","children":[]}]}]},{"name":"UITEM_MeleeWeapon_Base_C","file":"SystemShockVR\\SDK\\ITEM_MeleeWeapon_Base_classes.hpp","children":[{"name":"UWEAPON_LaserRapier_C","file":"SystemShockVR\\SDK\\WEAPON_LaserRapier_classes.hpp","children":[]},{"name":"UWEAPON_LeadPipe_C","file":"SystemShockVR\\SDK\\WEAPON_LeadPipe_classes.hpp","children":[{"name":"UWEAPON_MonkeyWrench_C","file":"SystemShockVR\\SDK\\WEAPON_MonkeyWrench_classes.hpp","children":[]}]}]},{"name":"UITEM_ProjectileWeapon_Base_C","file":"SystemShockVR\\SDK\\ITEM_ProjectileWeapon_Base_classes.hpp","children":[{"name":"UWEAPON_AssaultRifle_C","file":"SystemShockVR\\SDK\\WEAPON_AssaultRifle_classes.hpp","children":[]},{"name":"UWEAPON_GrenadeLauncher_C","file":"SystemShockVR\\SDK\\WEAPON_GrenadeLauncher_classes.hpp","children":[]},{"name":"UWEAPON_MagnumPistol_C","file":"SystemShockVR\\SDK\\WEAPON_MagnumPistol_classes.hpp","children":[]},{"name":"UWEAPON_MagPulse_C","file":"SystemShockVR\\SDK\\WEAPON_MagPulse_classes.hpp","children":[]},{"name":"UWEAPON_MiniPistol_C","file":"SystemShockVR\\SDK\\WEAPON_MiniPistol_classes.hpp","children":[]},{"name":"UWEAPON_RailGun_C","file":"SystemShockVR\\SDK\\WEAPON_RailGun_classes.hpp","children":[]},{"name":"UWEAPON_Shotgun_C","file":"SystemShockVR\\SDK\\WEAPON_Shotgun_classes.hpp","children":[]},{"name":"UWEAPON_Skorpion_C","file":"SystemShockVR\\SDK\\WEAPON_Skorpion_classes.hpp","children":[]}]},{"name":"UWEAPON_Cybergun_C","file":"SystemShockVR\\SDK\\WEAPON_Cybergun_classes.hpp","children":[]},{"name":"UWEAPON_PseudoDiscLauncher_C","file":"SystemShockVR\\SDK\\WEAPON_PseudoDiscLauncher_classes.hpp","children":[]},{"name":"UWEAPON_PseudoNova_C","file":"SystemShockVR\\SDK\\WEAPON_PseudoNova_classes.hpp","children":[]},{"name":"UWEAPON_PseudoPulser_C","file":"SystemShockVR\\SDK\\WEAPON_PseudoPulser_classes.hpp","children":[]}]};
+
+function categoryClass(name) {
+  // strip leading A or U
+  const core = name.replace(/^[AU]/, '');
+  const prefix = core.split('_')[0];
+  return 'cat-' + prefix;
+}
+
+function fileLink(file) {
+  if (!file) return '';
+  const rel = file.replace(/\\\\/g, '/').replace(/^SystemShockVR\//, '../SystemShockVR/');
+  const display = file.split(/[\\\\/]/).pop();
+  return `<span class="file"><a href="${rel}" title="${rel}">${display}</a></span>`;
+}
+
+function countDescendants(node) {
+  let n = 0;
+  for (const c of node.children || []) {
+    n += 1 + countDescendants(c);
+  }
+  return n;
+}
+
+let totalNodes = 0;
+function buildNode(node, isRoot=false) {
+  totalNodes++;
+  const li = document.createElement('li');
+  li.className = 'node ' + categoryClass(node.name);
+  if (isRoot) li.classList.add('root');
+
+  const hasKids = node.children && node.children.length > 0;
+  const desc = hasKids ? countDescendants(node) : 0;
+
+  const row = document.createElement('span');
+  row.className = 'row';
+
+  const tog = document.createElement('span');
+  tog.className = 'toggle' + (hasKids ? '' : ' leaf');
+  if (hasKids) {
+    tog.addEventListener('click', () => li.classList.toggle('collapsed'));
+  }
+  row.appendChild(tog);
+
+  const nm = document.createElement('span');
+  nm.className = 'name';
+  nm.textContent = node.name;
+  nm.title = 'click to copy';
+  nm.addEventListener('click', () => {
+    navigator.clipboard && navigator.clipboard.writeText(node.name);
+    nm.style.outline = '1px solid var(--accent)';
+    setTimeout(() => nm.style.outline = '', 400);
+  });
+  row.appendChild(nm);
+
+  if (hasKids) {
+    const cnt = document.createElement('span');
+    cnt.className = 'count';
+    cnt.textContent = `(${node.children.length} direct, ${desc} total)`;
+    row.appendChild(cnt);
+  }
+
+  row.appendChild(document.createRange().createContextualFragment(fileLink(node.file)));
+
+  li.appendChild(row);
+
+  if (hasKids) {
+    const ul = document.createElement('ul');
+    for (const c of node.children) ul.appendChild(buildNode(c));
+    li.appendChild(ul);
+  }
+  return li;
+}
+
+const tree = document.getElementById('tree');
+tree.appendChild(buildNode(DATA, true));
+
+const stats = document.getElementById('stats');
+stats.textContent = `${totalNodes} classes`;
+
+// expand/collapse all
+document.getElementById('expandAll').addEventListener('click', () => {
+  document.querySelectorAll('li.node.collapsed').forEach(li => li.classList.remove('collapsed'));
+});
+document.getElementById('collapseAll').addEventListener('click', () => {
+  document.querySelectorAll('#tree li.node').forEach(li => {
+    if (li.querySelector(':scope > ul')) li.classList.add('collapsed');
+  });
+  // keep root expanded
+  const rootLi = document.querySelector('#tree > li.root');
+  if (rootLi) rootLi.classList.remove('collapsed');
+});
+
+// search filter — highlight matches and reveal ancestors
+const search = document.getElementById('search');
+function applyFilter(q) {
+  q = q.trim().toLowerCase();
+  const allLi = document.querySelectorAll('#tree li.node');
+  // clear previous
+  allLi.forEach(li => li.classList.remove('match'));
+  if (!q) return;
+  let hits = 0;
+  allLi.forEach(li => {
+    const nm = li.querySelector(':scope > .row > .name').textContent.toLowerCase();
+    if (nm.includes(q)) {
+      li.classList.add('match');
+      hits++;
+      // reveal ancestors
+      let p = li.parentElement;
+      while (p && p.id !== 'tree') {
+        if (p.tagName === 'LI') p.classList.remove('collapsed');
+        p = p.parentElement;
+      }
+    }
+  });
+  stats.textContent = `${totalNodes} classes — ${hits} match`;
+}
+search.addEventListener('input', e => applyFilter(e.target.value));
+applyFilter('');
+</script>
+</body>
+</html>
