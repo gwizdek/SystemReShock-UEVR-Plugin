@@ -48,7 +48,7 @@ under `Resources/` for its PNGs and the scripts that make them:
 | `CyberHud` | `CyberHudGen/` | `Resources/CyberHud/` | The cyberspace HUD materials and textures | `documentation/hud-materials-in-vr.md` |
 | `WorldUi` | `WorldUiGen/` | none | The post-process material that draws up to 12 widget components after DLSS | `documentation/world-ui-panels.md` |
 | `WristVitals` | `WristVitalsGen/` | `Resources/WristVitals/` | The health and energy ring flipbooks for the wrist device and their material, which also plays the reader's own flipbook in the inner ring | `Resources/WristVitals/README.md` |
-| `ProjectileTrace` | `ProjectileTraceGen/` | none | `M_ProjectileTrace`, the grenade path's ribbon material in the laser's style, coloured by the particle colour | `documentation/grenade-path-visualizer.md` |
+| `ProjectileTrace` | `ProjectileTraceGen/` | none | `M_ProjectileTrace`, the grenade path's ribbon material in the laser's style, coloured by the particle colour, and a chunk-0 stand-in for the game's `VT_VolumetricNoise` that it samples | `documentation/grenade-path-visualizer.md` |
 
 `AssetGen/` holds the commandlet and what the generators share: the asset and material helpers
 and the dummy of the game's tint collection, which is made before any generator runs.

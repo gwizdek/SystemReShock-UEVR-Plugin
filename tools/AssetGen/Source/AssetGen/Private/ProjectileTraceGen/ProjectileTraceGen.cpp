@@ -4,20 +4,22 @@
 #include "AssetGen/AssetGenContext.h"
 #include "AssetGen/AssetGenMaterial.h"
 #include "AssetGenLog.h"
+#include "Engine/VolumeTexture.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionAbs.h"
-#include "Materials/MaterialExpressionAdd.h"
+#include "Materials/MaterialExpressionAppendVector.h"
 #include "Materials/MaterialExpressionComponentMask.h"
-#include "Materials/MaterialExpressionConstant3Vector.h"
-#include "Materials/MaterialExpressionNoise.h"
+#include "Materials/MaterialExpressionDynamicParameter.h"
+#include "Materials/MaterialExpressionLinearInterpolate.h"
 #include "Materials/MaterialExpressionOneMinus.h"
 #include "Materials/MaterialExpressionPower.h"
 #include "Materials/MaterialExpressionSaturate.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
 #include "Materials/MaterialExpressionSubtract.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
+#include "Materials/MaterialExpressionTextureSample.h"
 #include "Materials/MaterialExpressionTime.h"
-#include "Materials/MaterialExpressionWorldPosition.h"
+#include "VolumetricNoiseStandIn.h"
 
 namespace
 {
@@ -27,12 +29,26 @@ constexpr const TCHAR* MaterialPath = TEXT("/Game/Mods/VFX/M_ProjectileTrace");
 
 const FName SharpnessParameter(TEXT("Sharpness"));
 
+// The noise settings come from the particle's dynamic material parameter, which
+// NS_ProjectileTrace fills from its user parameters NoiseTiling, NoisePan, NoiseStrength and
+// NoiseContrast:
+// x tiling (repeats along the ribbon), y pan (texture widths per second along the ribbon),
+// z strength (0 no noise, 1 full), w contrast (exponent on the noise; higher, darker gaps).
+constexpr int32 NoiseTilingOutput = 0;
+constexpr int32 NoisePanOutput = 1;
+constexpr int32 NoiseStrengthOutput = 2;
+constexpr int32 NoiseContrastOutput = 3;
+// Used where no particle data is bound, for example in the editor's material preview. A look
+// tuned in the headset next to the laser; in the game the NS user parameters' defaults apply.
+const FLinearColor NoiseDefaults(23.7f, 0.23f, 1.f, 0.63f);
+
+// The noise also moves through the texture's depth at this part of the pan speed, so the pattern
+// changes as it flows.
+constexpr float EvolvePart = 0.2f;
+
 // U runs from 0 at the hand to 1 at the hit (ribbon UV mode Scaled Uniformly). The ribbon
 // fades in over the first 1/40 of its length, so it does not start inside the hand.
 constexpr float FadeInScale = 40.f;
-
-// The noise moves up through the world at this speed (units per second), for the shimmer.
-const FLinearColor ShimmerDrift(0.f, 0.f, 20.f);
 
 UMaterialExpressionComponentMask* Mask(UMaterial* Material, UMaterialExpression* Input, int32 Output, bool R, bool G, bool B, int32 X, int32 Y)
 {
@@ -73,24 +89,55 @@ UMaterialExpression* MakeCore(UMaterial* Material, UMaterialExpression* UV)
     return Core;
 }
 
-// Noise at the world position, drifting up over time, between 0.7 and 1.
-UMaterialExpression* MakeShimmer(UMaterial* Material)
+UMaterialExpressionDynamicParameter* MakeNoiseSettings(UMaterial* Material)
 {
-    auto* World = Add<UMaterialExpressionWorldPosition>(Material, -1700, 150);
-    auto* Time = Add<UMaterialExpressionTime>(Material, -1700, 260);
-    auto* Drift = Add<UMaterialExpressionConstant3Vector>(Material, -1700, 340);
-    Drift->Constant = ShimmerDrift;
-    auto* Offset = Multiply(Material, Time, 0, Drift, 0, -1500, 280);
-    auto* Position = Add<UMaterialExpressionAdd>(Material, -1350, 180);
-    Position->A.Connect(0, World);
-    Position->B.Connect(0, Offset);
-    auto* Noise = Add<UMaterialExpressionNoise>(Material, -1200, 180);
-    Noise->Position.Connect(0, Position);
-    Noise->Scale = 0.05f;
-    Noise->Levels = 2;
-    Noise->OutputMin = 0.7f;
-    Noise->OutputMax = 1.f;
-    return Noise;
+    auto* Settings = Add<UMaterialExpressionDynamicParameter>(Material, -1900, 300);
+    Settings->ParamNames = { TEXT("NoiseTiling"), TEXT("NoisePan"), TEXT("NoiseStrength"), TEXT("NoiseContrast") };
+    Settings->DefaultValue = NoiseDefaults;
+    return Settings;
+}
+
+// The coordinate in the 3D noise, like the laser's: U × tiling − Time × pan flows the noise from
+// the hand towards the hit, V runs across the ribbon, and Time × pan × EvolvePart moves through
+// the texture's depth.
+UMaterialExpression* MakeNoiseCoordinate(UMaterial* Material, UMaterialExpression* UV, UMaterialExpression* Settings)
+{
+    auto* Time = Add<UMaterialExpressionTime>(Material, -1700, 300);
+    auto* U = Mask(Material, UV, 0, true, false, false, -1700, 150);
+    auto* TiledU = Multiply(Material, U, 0, Settings, NoiseTilingOutput, -1500, 150);
+    auto* PanOffset = Multiply(Material, Time, 0, Settings, NoisePanOutput, -1500, 300);
+    auto* FlowU = Add<UMaterialExpressionSubtract>(Material, -1350, 150);
+    FlowU->A.Connect(0, TiledU);
+    FlowU->B.Connect(0, PanOffset);
+    auto* V = Mask(Material, UV, 0, false, true, false, -1500, 230);
+    auto* Depth = MultiplyConst(Material, PanOffset, 0, EvolvePart, -1350, 420);
+    auto* UVPart = Add<UMaterialExpressionAppendVector>(Material, -1200, 180);
+    UVPart->A.Connect(0, FlowU);
+    UVPart->B.Connect(0, V);
+    auto* Coordinate = Add<UMaterialExpressionAppendVector>(Material, -1050, 250);
+    Coordinate->A.Connect(0, UVPart);
+    Coordinate->B.Connect(0, Depth);
+    return Coordinate;
+}
+
+// lerp(1, noise ^ contrast, strength): strength 0 leaves the ribbon even, 1 applies the full noise.
+// The contrast exponent pushes the noise's middle values down, which makes dark gaps that stay
+// visible on a ribbon bright enough to clip.
+UMaterialExpression* MakeShimmer(UMaterial* Material, UMaterialExpression* UV, UVolumeTexture* Noise)
+{
+    UMaterialExpressionDynamicParameter* Settings = MakeNoiseSettings(Material);
+    auto* Sample = Add<UMaterialExpressionTextureSample>(Material, -900, 250);
+    Sample->Texture = Noise;
+    Sample->SamplerType = SAMPLERTYPE_Grayscale;
+    Sample->Coordinates.Connect(0, MakeNoiseCoordinate(Material, UV, Settings));
+    auto* Contrasted = Add<UMaterialExpressionPower>(Material, -750, 250);
+    Contrasted->Base.Connect(OutR, Sample);
+    Contrasted->Exponent.Connect(NoiseContrastOutput, Settings);
+    auto* Shimmer = Add<UMaterialExpressionLinearInterpolate>(Material, -600, 300);
+    Shimmer->ConstA = 1.f;
+    Shimmer->B.Connect(0, Contrasted);
+    Shimmer->Alpha.Connect(NoiseStrengthOutput, Settings);
+    return Shimmer;
 }
 
 // The particle colour times its alpha. The plugin sets the colour with the brightness already in
@@ -103,12 +150,12 @@ UMaterialExpression* MakeColor(UMaterial* Material)
     return Multiply(Material, ParticleRgb, 0, Particle, OutA, -1350, 540);
 }
 
-bool Build(UMaterial* Material)
+bool Build(UMaterial* Material, UVolumeTexture* Noise)
 {
     auto* UV = Add<UMaterialExpressionTextureCoordinate>(Material, -1900, -200);
     UMaterialExpression* Fade = MakeFadeIn(Material, UV);
     UMaterialExpression* Core = MakeCore(Material, UV);
-    UMaterialExpression* Shimmer = MakeShimmer(Material);
+    UMaterialExpression* Shimmer = MakeShimmer(Material, UV, Noise);
     UMaterialExpression* Color = MakeColor(Material);
     if (Color == nullptr) return false;
 
@@ -131,18 +178,24 @@ UMaterial* NewTraceMaterial()
     // Without the usage flag the cooked game has no ribbon shaders for it and draws the
     // default material instead.
     Material->bUsedWithNiagaraRibbons = true;
+    // A thin line far away covers a pixel in one frame and misses it in the next; this keeps TAA
+    // and DLSS from smearing it over time. The emitter also keeps it at least about two render
+    // pixels wide (vr_projectile_trace.hpp).
+    Material->bEnableResponsiveAA = true;
     return Material;
 }
 } // namespace
 
 bool ProjectileTraceGen::Generate(const FAssetGenContext& Context)
 {
+    UVolumeTexture* Noise = VolumetricNoiseStandIn::Make(Context.bOverwrite);
+    if (Noise == nullptr) return false;
     if (AssetGenAsset::Exists(MaterialPath) && !Context.bOverwrite)
     {
         return AssetGenAsset::LoadExisting<UMaterial>(MaterialPath) != nullptr;
     }
     UMaterial* Material = NewTraceMaterial();
-    if (!Build(Material)) return false;
+    if (!Build(Material, Noise)) return false;
     UE_LOG(LogAssetGen, Display, TEXT("Made %s"), MaterialPath);
     return Save(Material, { AssetGen::ModChunk });
 }
