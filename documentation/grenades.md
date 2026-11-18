@@ -260,10 +260,11 @@ and the same spin as above.
   turned off under "Throw tuning" in the plugin window (not saved; a grenade then has no throwable
   profile), and the mine flag follows `proximity_mine_physical_throw`. It sets them before the VR body's BeginPlay and again after each
   save of the VR options. A held grenade or mine gets the laser pointer only while its flag is
-  false, so the laser shows for the vanilla throw, which aims along the view.
+  false, so the laser shows for a throw that aims along the view.
 - With a throwable profile, `VRThrowable` mutes the right trigger and throws from the hand (see
-  "VR throw: agreed behaviour"). Without one, the trigger runs the vanilla arm and throw, which goes
-  along `PlayerCamera`.
+  "VR throw: agreed behaviour"). Without one, the trigger runs the vanilla arm. A grenade is then
+  thrown by the aimed throw (`grenade-path-visualizer.md`, "The aimed throw"), the proximity mine
+  by the vanilla throw. Both go along `PlayerCamera`.
 - World objects tagged `VRGrabbable` get a VR Template `GrabComponent` from `_BP_GrabEnablingComponent`.
   On release, `GrabComponent.TryRelease` only turns physics back on. The hand's velocity is not passed
   on, so a released object drops.

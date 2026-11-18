@@ -37,7 +37,8 @@ struct SpawnedThrowable {
 // See documentation/grenades.md.
 //
 // To add a throwable, write its profile in vr_throwable_profiles.cpp and add it to kProfiles.
-// Throwables without a profile keep the vanilla throw.
+// Throwables without a profile keep the vanilla throw, except grenades with the physical throw
+// off, which the aimed throw throws (vr_aimed_throw.hpp).
 struct ThrowableProfile {
     // For the log.
     const char* name;
@@ -90,7 +91,8 @@ public:
     static const ThrowableProfile& grenade();
 
     // True while grenades use the physical throw (the default). Off, a held grenade has no
-    // profile and keeps the vanilla throw. Set from the plugin window for testing; not saved.
+    // profile and the aimed throw throws it (vr_aimed_throw.hpp). Set from the plugin window
+    // for testing; not saved.
     static bool physical_grenade_throw();
     static void set_physical_grenade_throw(bool on);
 

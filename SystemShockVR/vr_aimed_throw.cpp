@@ -12,6 +12,7 @@
 #include "uevr/API.hpp"
 #include "plugin_utils.hpp"
 #include "vr_throwable_profiles.hpp"
+#include "vr_throwable.hpp"
 
 using namespace SDK;
 using namespace uevr;
@@ -19,6 +20,7 @@ using namespace uevr;
 UITEM_HandheldExplosive_Base_C* VRAimedThrow::s_waiting_item{ nullptr };
 float VRAimedThrow::s_waiting_since{ 0.f };
 bool VRAimedThrow::s_montage_seen{ false };
+UITEM_HandheldExplosive_Base_C* VRAimedThrow::s_hot_item{ nullptr };
 
 namespace {
 
@@ -57,7 +59,12 @@ void VRAimedThrow::handle_tick(const ThrowContext& context) {
             return;
         }
         const std::optional<HotGrenade> grenade = hot_grenade(context);
-        if (grenade && is_throwing(grenade->item)) {
+        if (!grenade) {
+            s_hot_item = nullptr;
+            return;
+        }
+        keep_hot(context, *grenade);
+        if (is_throwing(grenade->item)) {
             throw_grenade(context, *grenade);
         }
     }
@@ -68,6 +75,15 @@ void VRAimedThrow::handle_tick(const ThrowContext& context) {
 
 void VRAimedThrow::reset() {
     s_waiting_item = nullptr;
+    s_hot_item = nullptr;
+}
+
+void VRAimedThrow::keep_hot(const ThrowContext& context, const HotGrenade& grenade) {
+    if (s_hot_item != grenade.item) {
+        VRThrowable::stop_game_fuse(grenade.item);
+        s_hot_item = grenade.item;
+    }
+    VRThrowable::keep_hot(context, grenade.item);
 }
 
 std::optional<VRAimedThrow::Launch> VRAimedThrow::hot_grenade_launch(const ThrowContext& context) {

@@ -47,6 +47,12 @@ public:
     // Forgets every hand's state, for example after a level change.
     static void reset();
 
+    // An armed item has no countdown in the hand: stop_game_fuse clears the game's fuse timer
+    // once, and keep_hot moves ArmTimestamp to now every tick, so the fuse beep stays slow and
+    // the thrown projectile gets its full DetonationTimer. The aimed throw uses them too.
+    static void stop_game_fuse(SDK::UITEM_HandheldExplosive_Base_C* item);
+    static void keep_hot(const ThrowContext& context, SDK::UITEM_HandheldExplosive_Base_C* item);
+
 private:
     enum class Phase { Idle, Arming, Armed };
 
@@ -81,8 +87,6 @@ private:
     static void start_arming(const ThrowContext& context, VRHand hand);
     static void disarm(const ThrowContext& context, VRHand hand, const Held& held);
     static bool use_grip_release(const ThrowContext& context, VRHand hand, const Held& held);
-    static void stop_game_fuse(SDK::UITEM_HandheldExplosive_Base_C* item);
-    static void keep_hot(const ThrowContext& context, SDK::UITEM_HandheldExplosive_Base_C* item);
     static ReleaseMotion release_motion(const ThrowContext& context, VRHand hand);
     static void finish_release(const ThrowContext& context, VRHand hand, const Held& held, const ReleaseMotion& motion);
     static void throw_from_hand(const ThrowContext& context, VRHand hand, const Held& held, const ReleaseMotion& motion);

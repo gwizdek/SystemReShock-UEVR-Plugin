@@ -17,6 +17,9 @@ class UITEM_ExplosiveBase_C;
 // mesh. That mesh hangs on the capsule and plays the flat-screen animation, so the socket is
 // to the right of and in front of the body, not at the VR hand.
 //
+// Like the physical throw, a hot grenade has no countdown in the hand (VRThrowable::keep_hot):
+// otherwise the game's fuse throws it after 3 s with no fuse left, and it explodes at once.
+//
 // So the plugin throws from the hand with VRThrowableLaunch when the trigger is released,
 // before the game sees the release. That clears the armed item: the game's Deactivate then
 // queues only the toss montage, and its notify, which throws only an armed item, does nothing.
@@ -63,10 +66,13 @@ private:
     static bool is_throwing(SDK::UITEM_HandheldExplosive_Base_C* item);
     static void throw_grenade(const ThrowContext& context, const HotGrenade& grenade);
     static void finish_when_montage_ends(const ThrowContext& context);
+    static void keep_hot(const ThrowContext& context, const HotGrenade& grenade);
 
     // The handheld whose throw montage still runs after the plugin threw its grenade.
     static SDK::UITEM_HandheldExplosive_Base_C* s_waiting_item;
     static float s_waiting_since;
     // True once the throw or toss montage ran after the plugin's throw.
     static bool s_montage_seen;
+    // The hot handheld whose game fuse the plugin already stopped.
+    static SDK::UITEM_HandheldExplosive_Base_C* s_hot_item;
 };

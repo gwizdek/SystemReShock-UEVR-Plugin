@@ -527,8 +527,9 @@ The sync runs from `VROptionsMenu`:
   recenters when the head stays more than the angle (degrees) away from the view's forward
   direction for the delay (seconds). The turn takes the duration (seconds); 0 is instant.
 - `proximity_mine_physical_throw` in `[mines_grenades]` is also set in the file only, and added
-  with its default `1` the same way. With `0` the proximity mine keeps the vanilla throw; grenades
-  always use the physical throw. See `documentation/grenades.md`.
+  with its default `1` the same way. With `0` the proximity mine keeps the vanilla throw. Grenades
+  use the physical throw unless "Physical grenade throw" is turned off in the plugin window. See
+  `documentation/grenades.md`.
 - After a save, `consume_settings_change` returns true once, and `plugin.cpp` calls
   `apply_vr_options_menu_settings`. It sets `m_ui_option_auto_ads_enabled` from `auto_ads()` and
   calls `VRBody::apply_custom_vr_game_options`. That function also runs after every VR body
