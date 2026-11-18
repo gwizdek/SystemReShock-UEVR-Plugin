@@ -39,14 +39,4 @@ public:
     static int crosshair_scale();       // [cyberspace] 50..150 percent, default 100
     static int vital_bars_style();      // [general] 0 Worm, 1 Radial, default 0
     static bool proximity_mine_physical_throw(); // [mines_grenades] default on
-
-    // A linear RGB colour, written "R, G, B" in the file.
-    struct Rgb {
-        float r;
-        float g;
-        float b;
-    };
-    static Rgb projectile_trace_color();        // [mines_grenades] 0..1 each, default the HUD green
-    static float projectile_trace_brightness(); // [mines_grenades] 0..20, default 4
-    static std::string format_rgb(const Rgb& color);
 };

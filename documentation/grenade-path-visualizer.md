@@ -13,17 +13,67 @@ launch velocity to `Predict Projectile Path By TraceChannel`, and the path point
 The ribbon's material is `/Game/Mods/VFX/M_ProjectileTrace`, made by the AssetGen generator
 `ProjectileTrace` (`tools\AssetGen\GenerateAssets.ps1 -Only ProjectileTrace`). It copies the
 look of the game's laser beam (`M_HoloSimple`): additive, unlit and two-sided, with a bright core
-that fades to the ribbon's edges (`Sharpness`, default 3), a slow world-space noise shimmer, and a
-fade-in over the first 1/40 of the ribbon, at the hand. Its colour is `Particles.Color` × its
-alpha. `NS_ProjectileTrace` sets `Particles.Color` from the user parameter `User.TraceColor` in
-Particle Update, every frame. A value set only in Particle Spawn would reach new particles
-only: the beam's particles live 6 s and are moved along the path, so a change would not show.
+that fades to the ribbon's edges (`Sharpness`, default 3), moving noise, and a fade-in over the
+first 1/40 of the ribbon, at the hand. Its colour is `Particles.Color` × its alpha.
 
-The plugin sets `TraceColor` to colour × brightness when the path starts and when either
-changes. Both are in `[mines_grenades]` of `system_reshock_vr_config.ini`:
-`projectile_trace_color` (linear "R, G, B", 0 to 1 each, default `0.147, 1, 0.22`, the HUD
-green) and `projectile_trace_brightness` (0 to 20, default 4). The plugin window changes them
-under "Throw tuning" → "Grenade path" and writes them to the file when an edit ends.
+The noise is the laser's own 3D noise texture, `VT_VolumetricNoise`. The generator makes a
+stand-in at the game's path (`/Game/Art/Materials/LayeredMaterials/Volumetrics/`, chunk 0, never
+shipped), and in the game the material reads the real texture. The laser's emitter writes a
+constant pan speed (`TexturePan`, a dynamic material parameter) once per particle, and
+`M_HoloSimple` moves the noise with time. The laser's own speed is not known: the module input
+names are trimmed from the cooked game, and the spawn script's constants are 1, 0.5, 5, 0.1, 256
+and 1.5.
+
+The trace reads its noise settings from the dynamic material parameter (index 0), which the
+emitter fills from its user parameters: `NoiseTiling`, `NoisePan`, `NoiseStrength` and
+`NoiseContrast`. It samples the texture at (U × tiling − Time × pan, V, Time × pan × 0.2), so
+the noise flows from the hand towards the hit and changes as it flows. The ribbon's brightness
+is multiplied by lerp(1, noise ^ contrast, strength). The contrast makes dark gaps, which stay
+visible when the bright line clips; a plain 0.4..1 range did not show in a test, because the line
+clipped at the laser's colour. Where no particle data is bound, the material uses 23.7, 0.23, 1
+and 0.63, the look tuned in the headset next to the sparq's laser.
+
+`NS_ProjectileTrace` has one emitter, named `TeleportColor` after the effect it was copied from.
+Its Emitter State follows the system's life cycle. Spawn Burst Instantaneous spawns the beam's
+100 particles once, at Spawn Time 0, and they live as long as the system (lifetime 100000).
+Spawn Beam gives each particle its place along the beam (`RibbonLinkOrder` = 1 − normalized
+execution index). The Scratch Pad module `PositionFromArray` then moves the particle to point
+Round(`RibbonLinkOrder` × last index) of `User.PointArray` every frame. All particles share one
+ribbon: `RibbonID` comes from `Emitter.BeamID`, which does not change.
+
+So every start must make exactly one set of particles. `_BP_VRBody` does this:
+
+- `StartProjectileTrace` shows the component and calls `ReinitializeSystem`. That throws the old
+  system instance away with its particles and makes a new one.
+- `StopProjectileTrace` hides the component and calls `Deactivate`. The System State's Inactive
+  Response is Kill, so the system and its particles are gone at once, and nothing runs while the
+  path is hidden.
+
+`ResetSystem` does not work for the start. On an active component it restarts the emitter
+without killing its particles (UE 4.27, `ResetSimulation(bKillExisting = false)`), so the burst
+adds another 100 particles to the same ribbon. With several sets on one ribbon, the beam near the
+hand was missing or flickered from frame to frame, and it got worse with every throw.
+
+Particle Update writes `Particles.Color` from `User.TraceColor` every frame. `TraceColor` is a
+default in `NS_ProjectileTrace`, (0.06, 0, 0). The laser's own `LaserColour` is (0.2, 0, 0), but
+`M_HoloSimple` dims it far more than `M_ProjectileTrace` dims the trace, so the trace needs a much
+smaller value.
+
+The plugin sets only `ViewPosition`, to the VR body's `HMDComponent`, every tick.
+
+Everything else about the look is set by the user parameters' defaults in `NS_ProjectileTrace`,
+in the editor:
+
+- `NoiseTiling`, `NoisePan`, `NoiseStrength`, `NoiseContrast`: a Dynamic Material Parameters
+  module in Particle Update passes them to the material.
+- `BaseWidth`, `WidthPerDistance`: a Scratch Pad module, last in Particle Update, makes each
+  point's `Particles.RibbonWidth` max(BaseWidth, distance to ViewPosition × WidthPerDistance) and
+  sets `Particles.Color` to `TraceColor` with its alpha multiplied by BaseWidth / width, so a
+  widened part keeps its brightness. Far away a ribbon thinner than a pixel covers it in one frame
+  and misses it in the next, so it breaks up and flickers, worse under DLSS, which renders at a
+  lower resolution. About two render pixels of the G2 with DLSS is a `WidthPerDistance` of 0.003
+  (0.0008 rad per pixel at about 60 % render resolution). The material also has Responsive AA on,
+  which keeps TAA and DLSS from smearing the line.
 
 The plugin decides when the trail shows and what it gets, in
 `SystemShockVR\vr_projectile_trace.cpp`:
@@ -42,9 +92,10 @@ grenades in general is described in `grenades.md`.
 
 ## When the path is shown
 
-The path is used only when the physical throw is off, that is when the held item has no
-throwable profile and the game's own throw runs (`grenades.md`, "How the VR mod handles grenades
-now"). The player points the hand where the grenade should go. The path replaces the laser
+The path is used only when "Physical grenade throw" is off. A held grenade then has no throwable
+profile, and the aimed throw (below) throws it (`grenades.md`, "How the VR mod handles grenades
+now"). The switch is in the plugin window only and is not saved, so every start uses the physical
+throw. The player points the hand where the grenade should go. The path replaces the laser
 pointer and the crosshair as the aiming aid.
 
 With the physical throw on, the launch velocity comes from the hand's swing at the moment the
@@ -134,6 +185,11 @@ montage. The plugin does the throw itself:
 
 A release while the arm animation still runs throws nothing at once. The tick fallback throws the
 grenade from the hand at `ThrowSpeed` if a throw montage starts later.
+
+A hot grenade has no countdown in the hand, as in the physical throw: the plugin stops the game's
+fuse timer once and moves `ArmTimestamp` to now every tick (`VRThrowable::stop_game_fuse`,
+`VRThrowable::keep_hot`). Without that the game's fuse threw the grenade after 3 s with no fuse
+left, and it exploded at once.
 
 ### Why the game's throw cannot be used
 

@@ -3,7 +3,6 @@
 #include "imgui/imgui.h"
 
 #include "vr_controllers.hpp"
-#include "vr_projectile_trace.hpp"
 #include "vr_throwable_profiles.hpp"
 
 void VRThrowableTuning::draw() {
@@ -11,34 +10,17 @@ void VRThrowableTuning::draw() {
         return;
     }
     draw_physical_throw();
-    draw_trace_style();
     draw_tracking();
     draw_velocity();
     draw_profiles();
 }
 
-// Off, grenades keep the vanilla throw, which shows the predicted path (vr_projectile_trace).
+// Off, grenades use the aimed throw (vr_aimed_throw), which shows the predicted path
+// (vr_projectile_trace).
 void VRThrowableTuning::draw_physical_throw() {
     bool grenades = ThrowableProfiles::physical_grenade_throw();
     if (ImGui::Checkbox("Physical grenade throw", &grenades)) {
         ThrowableProfiles::set_physical_grenade_throw(grenades);
-    }
-}
-
-// The aimed throw's path. The colour is linear; brightness multiplies it.
-void VRThrowableTuning::draw_trace_style() {
-    ImGui::SeparatorText("Grenade path");
-    if (!VRProjectileTrace::style_loaded()) {
-        ImGui::TextUnformatted("Loads with the first tick in play.");
-        return;
-    }
-    ProjectileTraceStyle& style = VRProjectileTrace::style();
-    ImGui::ColorEdit3("Colour", style.color, ImGuiColorEditFlags_Float);
-    bool edited = ImGui::IsItemDeactivatedAfterEdit();
-    ImGui::SliderFloat("Brightness", &style.brightness, 0.f, 20.f, "%.1f");
-    edited |= ImGui::IsItemDeactivatedAfterEdit();
-    if (edited) {
-        VRProjectileTrace::request_save();
     }
 }
 
