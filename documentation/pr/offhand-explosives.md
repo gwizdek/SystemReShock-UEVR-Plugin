@@ -56,21 +56,21 @@ What the change has to deal with, file by file.
 
 | # | Where | Finding | What this PR does |
 |---|---|---|---|
-| 1 | [plugin.cpp:1022](../../SystemShockVR/plugin.cpp#L1022) | `VRThrowable::handle_input` is called for the right hand only. `handle_tick` updates both hands. | The left hand's input goes to the new offhand code. |
+| 1 | [plugin.cpp:1024](../../SystemShockVR/plugin.cpp#L1024) | `VRThrowable::handle_input` is called for the right hand only. `handle_tick` updates both hands. | The left hand's input goes to the new offhand code. |
 | 2 | [vr_throwable.cpp](../../SystemShockVR/vr_throwable.cpp) `held` | The held item is `HandInteraction*.WeaponRef`, that is the equipped weapon. | Unchanged for the main hand. The offhand item is held by the plugin. |
 | 3 | [vr_throwable.cpp](../../SystemShockVR/vr_throwable.cpp) `start_arming` | Arming calls `HandlePrimaryAttack(true)`. The game's arm montage plays on the pawn's arms, which only the right VR hand copies. | The offhand arms without the game: the plugin marks it armed. |
 | 4 | [vr_throwable.cpp](../../SystemShockVR/vr_throwable.cpp) `stop_game_fuse`, `keep_hot` | Both work on the handheld's `FuseTimerHandle` and `ArmTimestamp`. The fuse beep in the hand is the grenade manager's timer. | The offhand keeps its own arm time and plays its own beep. |
 | 5 | [vr_throwable_launch.cpp](../../SystemShockVR/vr_throwable_launch.cpp) `throw_item` | One function mixes steps on the handheld (`on_released`, `prepare_hands`, `take_armed_item`, `ArmTimestamp = -1`) with steps on the projectile (spawn, damage, `on_spawned`, body clearance, velocity). | Split it: the handheld steps stay for the main hand, the projectile steps are shared. |
 | 6 | [vr_throwable_launch.cpp](../../SystemShockVR/vr_throwable_launch.cpp) `apply_damage_settings` | The damage comes from the handheld's weapon mode (`GetCurrentMode`) and its data table. | The offhand passes the grenade manager of its item's type, which the inventory keeps also when it is not equipped (see "Checked in the game"). |
-| 7 | [vr_throwable_profiles.hpp](../../SystemShockVR/vr_throwable_profiles.hpp) | `matches` and `on_released` take the handheld. `initialize_grenade` reads `ArmTimestamp` and `LastFuseBeepTimestamp` from the grenade manager. `on_released` (`stop_hand_beep`) clears that manager's beep timer. | Profiles are still found by the manager. `SpawnedThrowable` carries the two timestamps. The offhand never calls `on_released`: the same manager can be equipped in the main hand, and its beep must keep running. |
-| 8 | [vr_aimed_throw.cpp](../../SystemShockVR/vr_aimed_throw.cpp) | One hot grenade (`s_hot_item`, `s_waiting_item`), found through `CurrentEquippedWeapon`. The direction is `PlayerCamera` forward, and the mod attaches `PlayerCamera` to the right hand. | Per-hand state. The left hand aims with `MotionControllerLeft`. |
-| 9 | [vr_projectile_trace.cpp](../../SystemShockVR/vr_projectile_trace.cpp) | One state (`s_active`) and one component (`ExplosiveProjectileTrace`, a child of the VR body root). The start point is computed in `on_pre_engine_tick`, before the pawn moves and before UEVR updates the controllers, so the path lags one frame behind the hand. | Two components on the motion controllers, per-hand state. |
+| 7 | [vr_throwable_profiles.hpp](../../SystemShockVR/vr_throwable_profiles.hpp) | `matches` and `on_released` take the handheld. `matches` finds a profile only while that type's physical throw is on; the aimed throw takes `grenade()` or `proximity_mine()` directly. `initialize_grenade` reads `ArmTimestamp` and `LastFuseBeepTimestamp` from the grenade manager. `on_released` (`stop_hand_beep`) clears that manager's beep timer. | Profiles are still found by the manager. `SpawnedThrowable` carries the two timestamps. The offhand never calls `on_released`: the same manager can be equipped in the main hand, and its beep must keep running. |
+| 8 | [vr_aimed_throw.cpp](../../SystemShockVR/vr_aimed_throw.cpp) | One hot grenade or mine (`s_hot_item`, `s_waiting_item`), found through `CurrentEquippedWeapon`. The direction is `PlayerCamera` forward, and the mod attaches `PlayerCamera` to the right hand. `Launch` carries the path's gravity from the profile (`path_gravity_z`), because the mine's hover pulls it down less than gravity. | Per-hand state. The left hand aims with `MotionControllerLeft`. |
+| 9 | [vr_projectile_trace.cpp](../../SystemShockVR/vr_projectile_trace.cpp) | One state (`s_active`) and one component (`ExplosiveProjectileTrace`, a child of the VR body root). `_BP_VRBody.ProjectileTrace(StartPosition, ForwardVector, GravityZ)` predicts the path. The start point is computed in `on_pre_engine_tick`, before the pawn moves and before UEVR updates the controllers, so the path lags one frame behind the hand. | Two components on the motion controllers, per-hand state. |
 | 10 | [plugin.cpp](../../SystemShockVR/plugin.cpp) left trigger | Holding the left trigger shows the expanded minimap (`VRMinimap::set_expanded`), and the game never sees that trigger. | While the left hand holds an offhand explosive, the left trigger arms it and the minimap does not expand. |
 | 11 | [plugin.cpp](../../SystemShockVR/plugin.cpp) left grip | Press: `TryGrab`, energy shield at `RightInnerWristSocket`. Release: battery pack holster and VisionUnit at the backpack, `TryRelease`. | The slot is checked first on press. A release that throws the explosive or lets go of it skips the other release actions. The slot must not overlap the backpack zone. |
-| 12 | [vr_throwable_profiles.cpp](../../SystemShockVR/vr_throwable_profiles.cpp) `g_physical_grenade_throw` | The physical grenade throw is an ImGui switch only. It is not saved. | It becomes a saved option. The ImGui checkbox stays for testing. |
-| 13 | [vr_settings.cpp](../../SystemShockVR/vr_settings.cpp) | `proximity_mine_physical_throw` is in `[mines_grenades]`, has no menu row and is read once, so a change needs a restart. `kMovedKeys` can only move keys out of `[general]`. | The key gets a row in the new group and moves to `[explosives]`. `kMovedKeys` gets a source section. |
+| 12 | [vr_throwable_profiles.cpp](../../SystemShockVR/vr_throwable_profiles.cpp) `g_physical_grenade_throw`, `g_physical_mine_throw` | The physical grenade throw is an ImGui switch only. It is not saved. The physical mine throw starts from `proximity_mine_physical_throw` and its ImGui checkbox changes it in memory. | Both become saved options. The ImGui checkboxes stay for testing. |
+| 13 | [vr_settings.cpp](../../SystemShockVR/vr_settings.cpp) | `proximity_mine_physical_throw` is in `[mines_grenades]` and has no menu row. The plugin reads it once at start. `kMovedKeys` can only move keys out of `[general]`. | The key gets a row in the new group and moves to `[explosives]`. `kMovedKeys` gets a source section. |
 | 14 | [vr_controllers.cpp](../../SystemShockVR/vr_controllers.cpp) | The release velocity, smoothing, speed hold and tracking state already work for both hands. | Used as they are. |
-| 15 | [vr_throwable_body_clearance.cpp](../../SystemShockVR/vr_throwable_body_clearance.cpp) | Works per projectile. | Used as it is. |
+| 15 | [vr_throwable_body_clearance.cpp](../../SystemShockVR/vr_throwable_body_clearance.cpp) | Works per projectile. A mine needs it: `ProximityMineProjectile.EVENT_OnProximityMineHit` ignores only the pawn and attaches the mine to anything else it hits, also the VR body mesh. | Used as it is, for every offhand throw. |
 | 16 | [grenades.md](../grenades.md) "Taking a grenade into a hand" | Describes a belly holster that only works with no weapon equipped. It is not implemented. | Replaced by the slot described here. |
 | 17 | `SDK/GrenadeProjectile_Base_classes.hpp` | `FuseBeepSoundCue`, `MinFuseBeepDuration`, `MaxFuseBeepDuration` and `DetonationTimer` are on the projectile class, not on the grenade manager. | The offhand beep reads them from the class default object of the item's `ProjectileClass`. |
 
@@ -90,7 +90,7 @@ Left-handed play is not part of this PR. The new code takes the hand as a parame
 ### The slot
 
 The slot is a new socket on `_CH_Hacker_Rig_Skeleton`, added in the editor. Proposed name:
-`ExplosiveSlotSocket`. The position is open (question 3); it must stay clear of the backpack
+`ExplosiveSlotSocket`. The position is open (question 2); it must stay clear of the backpack
 zone, where a left grip release toggles the VisionUnit.
 
 - The hand reaches the slot when `HandInteractionLeft.IsReachingSocket(ExplosiveSlotSocket,
@@ -265,7 +265,7 @@ The path in the VR body moves to one Niagara component per hand:
   goes.
 - `NS_ProjectileTrace` uses local space (emitter property Local Space on), so the ribbon moves
   with its component.
-- `StartProjectileTrace(Hand)`, `ProjectileTrace(Hand, StartPosition, ForwardVector)` and
+- `StartProjectileTrace(Hand)`, `ProjectileTrace(Hand, StartPosition, ForwardVector, GravityZ)` and
   `StopProjectileTrace(Hand)` work on that hand's component. `ProjectileTrace` turns the path
   points into the component's space (`InverseTransformLocation`) before
   `SetNiagaraArrayVector`.
@@ -294,10 +294,11 @@ in `[explosives]` of `system_reshock_vr_config.ini`.
 - **Physical Grenade Throw:** off uses the aimed throw for grenades in both hands. This replaces
   the ImGui switch as the stored value. The "Physical grenade throw" checkbox in the plugin window
   stays for testing; it changes the value in memory and does not save it.
-- **Physical Mine Throw:** the existing key, moved from `[mines_grenades]` to `[explosives]`, now
-  read when it is used, so no restart is needed. Off: the main hand keeps the vanilla mine throw,
-  and the offhand uses the aimed throw (open question 2).
-- **Grenade Path:** off hides the path of the aimed throw.
+- **Physical Mine Throw:** the existing key, moved from `[mines_grenades]` to `[explosives]`.
+  Off uses the aimed throw for mines in both hands. Apply sets the value in memory, so no restart
+  is needed. The "Physical mine throw" checkbox in the plugin window stays for testing, as for
+  grenades.
+- **Grenade Path:** off hides the path of the aimed throw, for grenades and mines.
 - `slot_priority` (see above) is file only and has no row. `VRSettings` adds it with its default
   when it is missing, like the other file-only keys.
 
@@ -396,13 +397,10 @@ and 10 frag grenades in one stack.
    in the MFD unequips the main hand's explosive. Does `RemoveItemCount` from the plugin do the
    same, or does the plugin have to holster the main hand (`ToggleWeaponEquipState` or
    `CycleEquippedWeapon`)? Check in the game.
-2. **Aimed mine throw from the offhand.** The mine hovers, so its flight is no ballistic arc and
-   the grenade path would be wrong. Proposed: aimed mines show no path. Should the main hand also
-   use the plugin's aimed throw for mines instead of the vanilla throw?
-3. **Slot position** on the skeleton (left hip, belly, chest) and the reach distance.
-4. **Slot mesh:** the item's display mesh (`ITEM_ConsumableBase.GetDisplayProperties`) or the
+2. **Slot position** on the skeleton (left hip, belly, chest) and the reach distance.
+3. **Slot mesh:** the item's display mesh (`ITEM_ConsumableBase.GetDisplayProperties`) or the
    projectile's mesh (`GrenadeMesh`)? Should the slot show how many are left?
-5. **A "last thrown" choice** for Preferred Explosive, which offers the type the player threw
+4. **A "last thrown" choice** for Preferred Explosive, which offers the type the player threw
    last?
-6. **Arming feedback in the offhand:** a sound or a haptic pulse when the explosive arms, since
+5. **Arming feedback in the offhand:** a sound or a haptic pulse when the explosive arms, since
    there is no arm animation?
