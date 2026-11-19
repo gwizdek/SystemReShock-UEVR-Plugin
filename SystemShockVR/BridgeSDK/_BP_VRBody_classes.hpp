@@ -195,12 +195,13 @@ public:
 	bool& bPhysicalMineThrow() { return BridgeProp_bPhysicalMineThrow().ref<bool>(this, BridgeClass()); }
 
 	// Function ProjectileTrace (BlueprintCallable, BlueprintEvent)
-	static bridge::Func& BridgeFunc_ProjectileTrace() { static bridge::Func Ref{ L"ProjectileTrace", { L"StartPosition", L"ForwardVector" } }; return Ref; }
-	void ProjectileTrace(const struct FVector& StartPosition, const struct FVector& ForwardVector)
+	static bridge::Func& BridgeFunc_ProjectileTrace() { static bridge::Func Ref{ L"ProjectileTrace", { L"StartPosition", L"ForwardVector", L"GravityZ" } }; return Ref; }
+	void ProjectileTrace(const struct FVector& StartPosition, const struct FVector& ForwardVector, float GravityZ)
 	{
 		bridge::Call BridgeCall(BridgeFunc_ProjectileTrace(), bridge::as_uobject(this));
 		BridgeCall.set<struct FVector>(0, StartPosition);
 		BridgeCall.set<struct FVector>(1, ForwardVector);
+		BridgeCall.set<float>(2, GravityZ);
 		BridgeCall.invoke();
 	}
 

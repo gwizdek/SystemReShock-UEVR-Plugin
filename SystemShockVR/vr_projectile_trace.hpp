@@ -9,10 +9,10 @@
 // equipped and the trigger armed it. The game sets ArmTimestamp back to -1 when the item is
 // thrown or when a second trigger press disarms it, so the path then stops.
 //
-// Every tick the plugin predicts the flight from where the aimed throw would spawn the item,
-// with the velocity it would give it and the gravity of its profile (the mine's hover pulls it
-// down less than gravity), and gives the points to the trail's User.PointArray.
-// _BP_VRBody StartProjectileTrace and StopProjectileTrace show and hide the trail.
+// Every tick the plugin calls _BP_VRBody ProjectileTrace with where the aimed throw would spawn
+// the item, the velocity it would give it and the gravity of its profile (the mine's hover pulls
+// it down less than gravity; 0 is the world's gravity). The Blueprint predicts the flight and
+// gives the points to the trail. StartProjectileTrace and StopProjectileTrace show and hide it.
 //
 // The look comes from _BP_VRBody and NS_ProjectileTrace; the plugin also sets
 // User.ViewPosition to the head every tick. NS_ProjectileTrace makes each point's width
@@ -36,7 +36,6 @@ public:
 private:
     static void start(const ThrowContext& context);
     static void apply_view_position(const ThrowContext& context);
-    static void draw_path(const ThrowContext& context, const VRAimedThrow::Launch& launch);
 
     static bool s_active;
 };
