@@ -102,15 +102,18 @@ void initialize_proximity_mine(const SpawnedThrowable& spawned) {
 // ProximityMineProjectile.UpdateHoverMotion in flight, as a constant gravity for the predicted
 // path. Every tick the mine turns gravity off and adds a down force of lerp(980, 200, hover),
 // where hover = (horizontal speed / 1500, at most 1)^10 while the mine is level. The force is
-// not an acceleration, so the mesh's mass divides it. The horizontal speed hardly changes in
-// flight and the spin keeps the mine level, so the hover stays about the same.
+// not an acceleration, so the mesh's mass divides it. The 0.01 linear damping slows the mine
+// by about 1 % per second, and the 10th power turns that into about 10 % less hover per second,
+// so the real mine is pulled down harder the longer it flies. The path takes the hover at the
+// speed the mine has about 1 s into the flight.
 constexpr float kMineMass = 0.817f;
 constexpr float kMineHoverSpeed = 1500.f;
 constexpr float kMineDownForce = 980.f;
 constexpr float kMineHoverDownForce = 200.f;
+constexpr float kMineFlightSpeedScale = 0.99f;
 
 float proximity_mine_path_gravity_z(const FVector& velocity) {
-    const double horizontal = std::sqrt(velocity.X * velocity.X + velocity.Y * velocity.Y);
+    const double horizontal = std::sqrt(velocity.X * velocity.X + velocity.Y * velocity.Y) * kMineFlightSpeedScale;
     const float speed_factor = std::min(static_cast<float>(horizontal) / kMineHoverSpeed, 1.f);
     const float hover = std::pow(speed_factor, 10.f);
     const float down_force = kMineDownForce + (kMineHoverDownForce - kMineDownForce) * hover;
