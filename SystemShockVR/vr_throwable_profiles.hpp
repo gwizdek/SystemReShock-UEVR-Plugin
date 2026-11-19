@@ -37,8 +37,8 @@ struct SpawnedThrowable {
 // See documentation/grenades.md.
 //
 // To add a throwable, write its profile in vr_throwable_profiles.cpp and add it to kProfiles.
-// Throwables without a profile keep the vanilla throw, except grenades with the physical throw
-// off, which the aimed throw throws (vr_aimed_throw.hpp).
+// Grenades and proximity mines whose physical throw is off have no profile here; the aimed
+// throw throws them with the same profile (vr_aimed_throw.hpp).
 struct ThrowableProfile {
     // For the log.
     const char* name;
@@ -75,6 +75,11 @@ struct ThrowableProfile {
     // After the spawn, before the launch velocity. The frag grenade starts its fuse and sets
     // its contact damage here.
     void (*on_spawned)(const SpawnedThrowable& spawned);
+
+    // The gravity the predicted path of the aimed throw uses for this launch velocity, in units
+    // per second squared (negative is down). nullptr, or a result of 0, means the world's
+    // gravity. The proximity mine flies with its own down force instead of gravity.
+    float (*path_gravity_z)(const SDK::FVector& velocity){ nullptr };
 };
 
 class ThrowableProfiles final
@@ -90,11 +95,21 @@ public:
     // (vr_aimed_throw.hpp) uses its release and spawn steps.
     static const ThrowableProfile& grenade();
 
+    // The proximity mine profile, also while the physical mine throw is off. The aimed throw
+    // uses its release and spawn steps.
+    static const ThrowableProfile& proximity_mine();
+
     // True while grenades use the physical throw (the default). Off, a held grenade has no
     // profile and the aimed throw throws it (vr_aimed_throw.hpp). Set from the plugin window
     // for testing; not saved.
     static bool physical_grenade_throw();
     static void set_physical_grenade_throw(bool on);
+
+    // True while the proximity mine uses the physical throw. Off, a held mine has no profile and
+    // the aimed throw throws it. The plugin sets it from proximity_mine_physical_throw at start;
+    // the plugin window changes it for testing, and that is not saved.
+    static bool physical_mine_throw();
+    static void set_physical_mine_throw(bool on);
 
     // The velocity a projectile of this profile gets at the release: the hand's velocity
     // relative to the pawn at the launch speed for its speed (speed_mode), turned by

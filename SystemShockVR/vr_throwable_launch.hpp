@@ -56,6 +56,9 @@ public:
     // the inventory. Returns false when the game did not disarm it.
     static bool disarm(const ThrowContext& context, SDK::UITEM_HandheldExplosive_Base_C* item);
 
+    // The pawn and the VR body, for traces that must not hit the player.
+    static const SDK::TArray<SDK::AActor*>& player_actors(const ThrowContext& context);
+
 private:
     static void log_throw(const ThrowContext& context, const ThrowRelease& release, float speed);
     static void prepare_hands(const ThrowContext& context, const ThrowRelease& release);

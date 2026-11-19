@@ -4,6 +4,7 @@
 #include "SDK/COMP_HackerInventory_classes.hpp"
 #include "SDK/ITEM_HandheldExplosive_Base_classes.hpp"
 #include "SDK/WEAPON_GrenadeManager_classes.hpp"
+#include "SDK/WEAPON_ProximityMineManager_classes.hpp"
 #include "SDK/ITEM_ExplosiveBase_classes.hpp"
 #include "SDK/StreamingSaveGameSystem_classes.hpp"
 #include "BridgeSDK/_BP_VRBody_classes.hpp"
@@ -25,11 +26,11 @@ UITEM_HandheldExplosive_Base_C* VRAimedThrow::s_hot_item{ nullptr };
 namespace {
 
 // The throw montage lasts about a second. When it never ends, for example because the action
-// was replaced, the hand still draws the next grenade after this.
+// was replaced, the hand still draws the next item after this.
 constexpr float kMontageTimeout = 3.f;
 
 // After the plugin's throw the game often queues no montage at all. When none has started by
-// then, the next grenade is drawn at once.
+// then, the next item is drawn at once.
 constexpr float kMontageStartTimeout = 0.5f;
 
 float play_time(const ThrowContext& context) {
@@ -43,8 +44,8 @@ void VRAimedThrow::handle_trigger_release(const ThrowContext& context) {
         if (s_waiting_item != nullptr) {
             return;
         }
-        if (const std::optional<HotGrenade> grenade = hot_grenade(context)) {
-            throw_grenade(context, *grenade);
+        if (const std::optional<HotExplosive> explosive = hot_explosive(context)) {
+            throw_explosive(context, *explosive);
         }
     }
     catch (...) {
@@ -58,14 +59,14 @@ void VRAimedThrow::handle_tick(const ThrowContext& context) {
             finish_when_montage_ends(context);
             return;
         }
-        const std::optional<HotGrenade> grenade = hot_grenade(context);
-        if (!grenade) {
+        const std::optional<HotExplosive> explosive = hot_explosive(context);
+        if (!explosive) {
             s_hot_item = nullptr;
             return;
         }
-        keep_hot(context, *grenade);
-        if (is_throwing(grenade->item)) {
-            throw_grenade(context, *grenade);
+        keep_hot(context, *explosive);
+        if (is_throwing(explosive->item)) {
+            throw_explosive(context, *explosive);
         }
     }
     catch (...) {
@@ -78,27 +79,40 @@ void VRAimedThrow::reset() {
     s_hot_item = nullptr;
 }
 
-void VRAimedThrow::keep_hot(const ThrowContext& context, const HotGrenade& grenade) {
-    if (s_hot_item != grenade.item) {
-        VRThrowable::stop_game_fuse(grenade.item);
-        s_hot_item = grenade.item;
+void VRAimedThrow::keep_hot(const ThrowContext& context, const HotExplosive& explosive) {
+    if (s_hot_item != explosive.item) {
+        VRThrowable::stop_game_fuse(explosive.item);
+        s_hot_item = explosive.item;
     }
-    VRThrowable::keep_hot(context, grenade.item);
+    VRThrowable::keep_hot(context, explosive.item);
 }
 
-std::optional<VRAimedThrow::Launch> VRAimedThrow::hot_grenade_launch(const ThrowContext& context) {
-    const std::optional<HotGrenade> grenade = hot_grenade(context);
-    return grenade ? launch(context, *grenade) : std::nullopt;
+std::optional<VRAimedThrow::Launch> VRAimedThrow::hot_launch(const ThrowContext& context) {
+    const std::optional<HotExplosive> explosive = hot_explosive(context);
+    return explosive ? launch(context, *explosive) : std::nullopt;
 }
 
-// The equipped grenade while the physical grenade throw is off and the trigger armed it.
-std::optional<VRAimedThrow::HotGrenade> VRAimedThrow::hot_grenade(const ThrowContext& context) {
-    if (context.vr_body == nullptr || context.pawn == nullptr || ThrowableProfiles::physical_grenade_throw()) {
+// The profile the aimed throw uses for the equipped weapon: a grenade's while the physical
+// grenade throw is off, a proximity mine's while the physical mine throw is off.
+const ThrowableProfile* VRAimedThrow::aimed_profile(const UITEM_WeaponBase_C* weapon) {
+    if (PluginUtils::is_a<UWEAPON_GrenadeManager_C>(weapon)) {
+        return ThrowableProfiles::physical_grenade_throw() ? nullptr : &ThrowableProfiles::grenade();
+    }
+    if (PluginUtils::is_a<UWEAPON_ProximityMineManager_C>(weapon)) {
+        return ThrowableProfiles::physical_mine_throw() ? nullptr : &ThrowableProfiles::proximity_mine();
+    }
+    return nullptr;
+}
+
+// The equipped grenade or mine while the aimed throw is on for it and the trigger armed it.
+std::optional<VRAimedThrow::HotExplosive> VRAimedThrow::hot_explosive(const ThrowContext& context) {
+    if (context.vr_body == nullptr || context.pawn == nullptr) {
         return std::nullopt;
     }
     UCOMP_HackerInventory_C* inventory = context.pawn->COMP_HackerInventory;
     UITEM_WeaponBase_C* weapon = inventory != nullptr ? inventory->CurrentEquippedWeapon : nullptr;
-    if (!PluginUtils::is_a<UWEAPON_GrenadeManager_C>(weapon)) {
+    const ThrowableProfile* profile = aimed_profile(weapon);
+    if (profile == nullptr) {
         return std::nullopt;
     }
     auto* item = static_cast<UITEM_HandheldExplosive_Base_C*>(weapon);
@@ -110,11 +124,11 @@ std::optional<VRAimedThrow::HotGrenade> VRAimedThrow::hot_grenade(const ThrowCon
     if (armed == nullptr) {
         return std::nullopt;
     }
-    return HotGrenade{ .item = item, .armed = armed, .hand = holding_hand(context, item) };
+    return HotExplosive{ .item = item, .armed = armed, .profile = profile, .hand = holding_hand(context, item) };
 }
 
-// The hand whose hand interaction holds the item. The grenade's anim Blueprint puts it in the
-// right hand.
+// The hand whose hand interaction holds the item. The anim Blueprints of the grenades and the
+// mine put it in the right hand.
 VRHand VRAimedThrow::holding_hand(const ThrowContext& context, const UITEM_HandheldExplosive_Base_C* item) {
     U_BP_HandInteractionComponent_C* left = context.vr_body->HandInteractionLeft();
     const bool in_left = left != nullptr && left->WeaponRef() == item;
@@ -123,13 +137,15 @@ VRHand VRAimedThrow::holding_hand(const ThrowContext& context, const UITEM_Handh
 
 // From the hand, along PlayerCamera at ThrowSpeed. The mod attaches PlayerCamera to the right
 // hand, so this is where the hand points.
-std::optional<VRAimedThrow::Launch> VRAimedThrow::launch(const ThrowContext& context, const HotGrenade& grenade) {
-    const std::optional<FVector> start = VRThrowableLaunch::hand_spawn_location(context, grenade.hand);
+std::optional<VRAimedThrow::Launch> VRAimedThrow::launch(const ThrowContext& context, const HotExplosive& explosive) {
+    const std::optional<FVector> start = VRThrowableLaunch::hand_spawn_location(context, explosive.hand);
     if (!start) {
         return std::nullopt;
     }
     const FVector forward = context.pawn->PlayerCamera->GetForwardVector();
-    return Launch{ .start = *start, .velocity = forward * grenade.armed->ThrowSpeed };
+    const FVector velocity = forward * explosive.armed->ThrowSpeed;
+    const auto gravity_z = explosive.profile->path_gravity_z;
+    return Launch{ .start = *start, .velocity = velocity, .gravity_z = gravity_z != nullptr ? gravity_z(velocity) : 0.f };
 }
 
 // True while the throw or toss montage is the pawn's current action.
@@ -139,27 +155,27 @@ bool VRAimedThrow::is_throwing(UITEM_HandheldExplosive_Base_C* item) {
     return throwing;
 }
 
-void VRAimedThrow::throw_grenade(const ThrowContext& context, const HotGrenade& grenade) {
-    const std::optional<Launch> aimed = launch(context, grenade);
+void VRAimedThrow::throw_explosive(const ThrowContext& context, const HotExplosive& explosive) {
+    const std::optional<Launch> aimed = launch(context, explosive);
     if (!aimed) {
-        API::get()->log_error("[vr_aimed_throw][throw_grenade] No motion controller for the %s hand", VRControllers::hand_name(grenade.hand));
+        API::get()->log_error("[vr_aimed_throw][throw_explosive] No motion controller for the %s hand", VRControllers::hand_name(explosive.hand));
         return;
     }
     const ThrowRelease release{
-        .profile = &ThrowableProfiles::grenade(),
-        .item = grenade.item,
-        .hand = grenade.hand,
+        .profile = explosive.profile,
+        .item = explosive.item,
+        .hand = explosive.hand,
         .velocity = aimed->velocity,
     };
     if (VRThrowableLaunch::throw_item(context, release) == nullptr) {
         return;
     }
-    s_waiting_item = grenade.item;
+    s_waiting_item = explosive.item;
     s_waiting_since = play_time(context);
     s_montage_seen = false;
 }
 
-// After the release the game may queue the toss montage; the next grenade is drawn once it ran,
+// After the release the game may queue the toss montage; the next item is drawn once it ran,
 // or at once when none started.
 void VRAimedThrow::finish_when_montage_ends(const ThrowContext& context) {
     const float waited = play_time(context) - s_waiting_since;

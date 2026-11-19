@@ -33,20 +33,6 @@ constexpr float kWallClearance = 8.f;
 constexpr ENUM_WeaponProperty kBlastRadiusProperty = ENUM_WeaponProperty::NewEnumerator8;
 constexpr ENUM_WeaponProperty kBlastImpulseProperty = ENUM_WeaponProperty::NewEnumerator11;
 
-// The wall trace ignores the pawn and the VR body. The array is allocated once and reused,
-// because the engine keeps no reference to it.
-TArray<AActor*>& wall_trace_ignored_actors(AActor* pawn, AActor* vr_body) {
-    static TArray<AActor*> ignored{};
-    if (ignored.Data == nullptr) {
-        ignored.Data = (AActor**)API::FMalloc::get()->malloc(2 * sizeof(AActor*));
-        ignored.MaxElements = 2;
-    }
-    ignored.Data[0] = pawn;
-    ignored.Data[1] = vr_body;
-    ignored.NumElements = 2;
-    return ignored;
-}
-
 // ThrowExplosive clears the ready idle that TryArmExplosive set on the arms' anim instance;
 // TryDisarmExplosive does not.
 // The VR hand copies the pawn's hand animation while it holds a grenade, so it shows there.
@@ -67,6 +53,19 @@ FName none_name() {
 }
 
 } // namespace
+
+// The array is allocated once and reused, because the engine keeps no reference to it.
+const TArray<AActor*>& VRThrowableLaunch::player_actors(const ThrowContext& context) {
+    static TArray<AActor*> ignored{};
+    if (ignored.Data == nullptr) {
+        ignored.Data = (AActor**)API::FMalloc::get()->malloc(2 * sizeof(AActor*));
+        ignored.MaxElements = 2;
+    }
+    ignored.Data[0] = context.pawn;
+    ignored.Data[1] = context.vr_body;
+    ignored.NumElements = 2;
+    return ignored;
+}
 
 AExplosiveProjectile_Base_C* VRThrowableLaunch::throw_item(const ThrowContext& context, const ThrowRelease& release) {
     UITEM_HandheldExplosive_Base_C* item = release.item;
@@ -237,7 +236,7 @@ FVector VRThrowableLaunch::clear_of_walls(const ThrowContext& context, const FVe
     FHitResult hit{};
     const bool blocked = UKismetSystemLibrary::LineTraceSingle(
         context.world, start, target, ETraceTypeQuery::TraceTypeQuery1, false,
-        wall_trace_ignored_actors(context.pawn, context.vr_body), EDrawDebugTrace::None, &hit, true,
+        player_actors(context), EDrawDebugTrace::None, &hit, true,
         FLinearColor{}, FLinearColor{}, 0.f);
     if (!blocked) {
         return target;

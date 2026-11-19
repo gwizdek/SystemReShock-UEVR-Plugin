@@ -70,6 +70,7 @@
 #include "vr_options_menu.hpp"
 #include "vr_snap_turn.hpp"
 #include "vr_settings.hpp"
+#include "vr_throwable_profiles.hpp"
 #include "cyberspace_atmosphere_fix.hpp"
 #include "cyberspace_body_turn.hpp"
 #include "cyberspace_pitch_snap.hpp"
@@ -270,6 +271,7 @@ void UEVRPlugin::on_initialize() {
         API::get()->log_warn("[plugin][on_initialize] MOVECONTROL_StationMove_C not loaded yet, defaults not changed");
     }
     m_ui_option_auto_ads_enabled = VRSettings::auto_ads();
+    ThrowableProfiles::set_physical_mine_throw(VRSettings::proximity_mine_physical_throw());
     API::get()->log_warn("[plugin][on_initialize] Done");
 }
 

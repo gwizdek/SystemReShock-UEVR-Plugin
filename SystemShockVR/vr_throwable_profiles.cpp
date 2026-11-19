@@ -13,7 +13,6 @@
 
 #include "uevr/API.hpp"
 #include "plugin_utils.hpp"
-#include "vr_settings.hpp"
 
 using namespace SDK;
 using namespace uevr;
@@ -21,6 +20,7 @@ using namespace uevr;
 namespace {
 
 bool g_physical_grenade_throw = true;
+bool g_physical_mine_throw = true;
 
 // The frag, gas and EMP grenade managers are data-only children of WEAPON_GrenadeManager, so
 // all three throw the same way. The proximity mine's manager is not one of them.
@@ -28,9 +28,10 @@ bool is_grenade(const UITEM_HandheldExplosive_Base_C* item) {
     return g_physical_grenade_throw && PluginUtils::is_a<UWEAPON_GrenadeManager_C>(item);
 }
 
-// With the setting off, the held mine has no profile and keeps the vanilla throw.
+// With the physical mine throw off, the held mine has no profile here and the aimed throw
+// throws it.
 bool is_proximity_mine(const UITEM_HandheldExplosive_Base_C* item) {
-    return PluginUtils::is_a<UWEAPON_ProximityMineManager_C>(item) && VRSettings::proximity_mine_physical_throw();
+    return g_physical_mine_throw && PluginUtils::is_a<UWEAPON_ProximityMineManager_C>(item);
 }
 
 // WEAPON_GrenadeManager.ThrowExplosive clears the beep timer before the base throw.
@@ -98,6 +99,24 @@ void initialize_proximity_mine(const SpawnedThrowable& spawned) {
     API::get()->log_warn("[vr_throwable_profiles][initialize_proximity_mine] speed=%.0f", spawned.speed);
 }
 
+// ProximityMineProjectile.UpdateHoverMotion in flight, as a constant gravity for the predicted
+// path. Every tick the mine turns gravity off and adds a down force of lerp(980, 200, hover),
+// where hover = (horizontal speed / 1500, at most 1)^10 while the mine is level. The force is
+// not an acceleration, so the mesh's mass divides it. The horizontal speed hardly changes in
+// flight and the spin keeps the mine level, so the hover stays about the same.
+constexpr float kMineMass = 0.817f;
+constexpr float kMineHoverSpeed = 1500.f;
+constexpr float kMineDownForce = 980.f;
+constexpr float kMineHoverDownForce = 200.f;
+
+float proximity_mine_path_gravity_z(const FVector& velocity) {
+    const double horizontal = std::sqrt(velocity.X * velocity.X + velocity.Y * velocity.Y);
+    const float speed_factor = std::min(static_cast<float>(horizontal) / kMineHoverSpeed, 1.f);
+    const float hover = std::pow(speed_factor, 10.f);
+    const float down_force = kMineDownForce + (kMineHoverDownForce - kMineDownForce) * hover;
+    return -down_force / kMineMass;
+}
+
 // The vanilla mine flies at its ThrowSpeed of 1500. ProximityMineProjectile.UpdateHoverMotion
 // turns gravity off and pulls the mine down with less force the closer its horizontal speed is
 // to 1500 and the more level it is. min_speed and max_speed are both 1500, so every throw gets
@@ -118,6 +137,7 @@ ThrowableProfile kProximityMine{
     .spawn_level = true,
     .on_released = no_release_step,
     .on_spawned = initialize_proximity_mine,
+    .path_gravity_z = proximity_mine_path_gravity_z,
 };
 
 ThrowableProfile* const kProfiles[]{ &kGrenade, &kProximityMine };
@@ -145,12 +165,24 @@ const ThrowableProfile& ThrowableProfiles::grenade() {
     return kGrenade;
 }
 
+const ThrowableProfile& ThrowableProfiles::proximity_mine() {
+    return kProximityMine;
+}
+
 bool ThrowableProfiles::physical_grenade_throw() {
     return g_physical_grenade_throw;
 }
 
 void ThrowableProfiles::set_physical_grenade_throw(bool on) {
     g_physical_grenade_throw = on;
+}
+
+bool ThrowableProfiles::physical_mine_throw() {
+    return g_physical_mine_throw;
+}
+
+void ThrowableProfiles::set_physical_mine_throw(bool on) {
+    g_physical_mine_throw = on;
 }
 
 FVector ThrowableProfiles::launch_velocity(const ThrowableProfile& profile, const FVector& hand_velocity,

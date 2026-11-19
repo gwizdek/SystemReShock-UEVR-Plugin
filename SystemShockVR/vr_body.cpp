@@ -91,14 +91,13 @@ void VRBody::apply_custom_vr_game_options(A_BP_VRBody_C* vr_body) {
     }
 }
 
-// Grenades use the physical throw unless the plugin window turned it off; the proximity mine
-// only with its setting on.
+// Each follows its switch in ThrowableProfiles, which the plugin window changes.
 void VRBody::apply_physical_throw_flags(A_BP_VRBody_C* vr_body) {
     if (vr_body == nullptr) {
         return;
     }
     const bool grenade = ThrowableProfiles::physical_grenade_throw();
-    const bool mine = VRSettings::proximity_mine_physical_throw();
+    const bool mine = ThrowableProfiles::physical_mine_throw();
     vr_body->bPhysicalGrenadeThrow() = grenade;
     vr_body->bPhysicalMineThrow() = mine;
     API::get()->log_warn("[vr_body][apply_physical_throw_flags] bPhysicalGrenadeThrow=%d bPhysicalMineThrow=%d",

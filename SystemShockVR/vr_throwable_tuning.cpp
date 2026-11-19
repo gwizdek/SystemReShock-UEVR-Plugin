@@ -15,12 +15,16 @@ void VRThrowableTuning::draw() {
     draw_profiles();
 }
 
-// Off, grenades use the aimed throw (vr_aimed_throw), which shows the predicted path
-// (vr_projectile_trace).
+// Off, grenades or the mine use the aimed throw (vr_aimed_throw), which shows the predicted
+// path (vr_projectile_trace).
 void VRThrowableTuning::draw_physical_throw() {
     bool grenades = ThrowableProfiles::physical_grenade_throw();
     if (ImGui::Checkbox("Physical grenade throw", &grenades)) {
         ThrowableProfiles::set_physical_grenade_throw(grenades);
+    }
+    bool mine = ThrowableProfiles::physical_mine_throw();
+    if (ImGui::Checkbox("Physical mine throw", &mine)) {
+        ThrowableProfiles::set_physical_mine_throw(mine);
     }
 }
 

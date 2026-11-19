@@ -56,10 +56,14 @@ void VRThrowable::reset() {
     ThrowBodyClearance::reset();
 }
 
-// The plugin window changes the grenade setting outside the game thread; the VR body gets it
-// here, on the game thread.
+// The plugin window changes the grenade and mine settings outside the game thread; the VR body
+// gets them here, on the game thread.
 void VRThrowable::sync_body_flags(const ThrowContext& context) {
-    if (context.vr_body != nullptr && context.vr_body->bPhysicalGrenadeThrow() != ThrowableProfiles::physical_grenade_throw()) {
+    if (context.vr_body == nullptr) {
+        return;
+    }
+    if (context.vr_body->bPhysicalGrenadeThrow() != ThrowableProfiles::physical_grenade_throw() ||
+        context.vr_body->bPhysicalMineThrow() != ThrowableProfiles::physical_mine_throw()) {
         VRBody::apply_physical_throw_flags(context.vr_body);
     }
 }
