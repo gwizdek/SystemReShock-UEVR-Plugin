@@ -38,7 +38,7 @@ useful to compare a new icon with the game's at the same size.
 | `tools\AssetGen\Resources\MenuGen\draw_vr_icon.py` | Draws the icon. Plain Python 3, no packages. |
 | `tools\AssetGen\Resources\MenuGen\T_OptionsIcons_VR.png` | The drawn icon, the generator's input. |
 | `tools\AssetGen\Source\AssetGen\Private\MenuGen\MenuGenIcon.cpp` | Creates the texture and the material in the Unreal project. |
-| `tools\AssetGen\Source\AssetGen\Private\AssetGen\AssetGenTint.cpp` | Creates the tint collection dummy, before any generator runs. |
+| `tools\AssetGen\Source\AssetGen\Private\AssetGen\AssetGenTint.cpp` | Creates the tint collection dummy before any generator runs, or keeps it when it already matches the game's collection. |
 | `MenuGenPageLogic.cpp`, function `InstallSetIcon` | Puts the material on the VR category item. |
 | `/Game/Mods/UI/Options/T_OptionsIcons_VR` | The texture asset, chunk 10. |
 | `/Game/Mods/UI/Options/MAT_OptionsIcons_VR` | The material asset, chunk 10. |
@@ -173,11 +173,16 @@ same. The dummy therefore copies the `StateId`, all 19 parameters in the game's 
 of each parameter. `AssetGenTint.cpp` holds these values; they were read from the cooked asset in
 `dumps\assets\SystemShock\Content\Blueprints\UI\Tinting\`.
 
+Every run of the generator compares the dummy on disk with these values, also without
+`-Overwrite`. When the `StateId` and every parameter match, it keeps the file as it is, so the
+file does not change. When the dummy is missing, cannot be loaded or differs, it creates it
+again.
+
 ## Mistakes to avoid
 
 - **Editing the dummy collection in the editor.** Any change gives it a new `StateId`. Every mod
-  material compiled after that gets no tint in the game. Run the generator with `-Overwrite` to
-  restore it, then regenerate the materials.
+  material compiled after that gets no tint in the game. The next run of the generator restores
+  the dummy; then regenerate those materials with `-Overwrite`.
 - **Putting the icon in the alpha channel.** The game's icons leave alpha at 255, and the
   generator's material reads R.
 - **Setting the item's icon after it is added.** `PreConstruct` has already run; the item keeps

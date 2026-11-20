@@ -9,5 +9,8 @@ class UMaterialParameterCollection;
 // reference resolves to the real collection, so they show the UI colour the player picks.
 namespace AssetGenTint
 {
-UMaterialParameterCollection* MakeCollection(bool bOverwrite);
+// Keeps the dummy on disk when it matches the game's collection, with or without -Overwrite, so
+// its file does not change. Creates it again when it is missing, cannot be loaded or differs,
+// for example after it was edited in the editor.
+UMaterialParameterCollection* MakeCollection();
 }

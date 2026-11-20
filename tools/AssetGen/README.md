@@ -31,7 +31,9 @@ Close the Unreal editor, then run from the repository root:
 .\tools\AssetGen\GenerateAssets.ps1 -Only CyberHud -Overwrite  # one, create again
 ```
 
-An asset whose package exists is kept, unless `-Overwrite` is given. `-RebuildGen` builds the
+An asset whose package exists is kept, unless `-Overwrite` is given. The tint collection dummy
+(`AssetGen/AssetGenTint.cpp`) is the one exception: every run compares it with the game's
+collection and creates it again only when it differs (`documentation/menu-icons.md`). `-RebuildGen` builds the
 editor target first; it builds every plugin of the project, so `UEVRBridgeGen` too. The logs go
 to `Intermediate\Generate\`.
 

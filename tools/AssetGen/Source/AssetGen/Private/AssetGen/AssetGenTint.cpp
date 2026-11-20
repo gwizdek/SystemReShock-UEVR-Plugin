@@ -1,6 +1,7 @@
 #include "AssetGenTint.h"
 
 #include "AssetGenAsset.h"
+#include "AssetGenLog.h"
 #include "Materials/MaterialParameterCollection.h"
 
 namespace
@@ -42,13 +43,41 @@ const FTintParameter TintParameters[] = {
     { TEXT("UIMapIconCyberspace"), FLinearColor(1.0000f, 0.1470f, 0.8436f, 1.0000f), FGuid(0x80D69B8C, 0x4BB2DE78, 0xEE1DFE8E, 0xF264F563) },
     { TEXT("UIMapIconVendor"), FLinearColor(0.7417f, 0.7417f, 0.7417f, 1.0000f), FGuid(0xF4CE3603, 0x4F49F59C, 0x4456318C, 0x628514AC) },
 };
-} // namespace
 
-UMaterialParameterCollection* AssetGenTint::MakeCollection(bool bOverwrite)
+// The StateId, every parameter in order with its name, Id and default, and no scalar parameters.
+bool TintMatchesGame(const UMaterialParameterCollection* Collection)
 {
-    const FString Path = TintCollectionPath;
-    if (AssetGenAsset::Exists(Path) && !bOverwrite) return AssetGenAsset::LoadExisting<UMaterialParameterCollection>(Path);
+    if (Collection->StateId != TintStateId || Collection->ScalarParameters.Num() != 0) return false;
+    if (Collection->VectorParameters.Num() != UE_ARRAY_COUNT(TintParameters)) return false;
+    for (int32 Index = 0; Index < Collection->VectorParameters.Num(); ++Index)
+    {
+        const FCollectionVectorParameter& Have = Collection->VectorParameters[Index];
+        const FTintParameter& Want = TintParameters[Index];
+        if (Have.ParameterName != FName(Want.Name) || Have.Id != Want.Id || !Have.DefaultValue.Equals(Want.Default)) return false;
+    }
+    return true;
+}
 
+UMaterialParameterCollection* LoadMatchingTint(const FString& Path)
+{
+    if (!AssetGenAsset::Exists(Path)) return nullptr;
+    auto* Existing = LoadObject<UMaterialParameterCollection>(nullptr, *AssetGenAsset::ObjectPath(Path));
+    if (Existing == nullptr)
+    {
+        UE_LOG(LogAssetGen, Warning, TEXT("Cannot load %s; creating it again"), *Path);
+        return nullptr;
+    }
+    if (!TintMatchesGame(Existing))
+    {
+        UE_LOG(LogAssetGen, Warning, TEXT("%s differs from the game's collection; creating it again"), *Path);
+        return nullptr;
+    }
+    UE_LOG(LogAssetGen, Display, TEXT("Kept existing %s: it matches the game's collection"), *Path);
+    return Existing;
+}
+
+UMaterialParameterCollection* CreateTint(const FString& Path)
+{
     UPackage* Package = AssetGenAsset::NewPackage(Path);
     AssetGenAsset::Evict(Package, AssetGenAsset::NameOf(Path));
     auto* Collection = NewObject<UMaterialParameterCollection>(Package, *AssetGenAsset::NameOf(Path), RF_Public | RF_Standalone);
@@ -66,4 +95,12 @@ UMaterialParameterCollection* AssetGenTint::MakeCollection(bool bOverwrite)
     Collection->PostEditChange();
     Collection->StateId = TintStateId;
     return AssetGenAsset::Save(Collection, {}) ? Collection : nullptr;
+}
+} // namespace
+
+UMaterialParameterCollection* AssetGenTint::MakeCollection()
+{
+    const FString Path = TintCollectionPath;
+    if (UMaterialParameterCollection* Existing = LoadMatchingTint(Path)) return Existing;
+    return CreateTint(Path);
 }

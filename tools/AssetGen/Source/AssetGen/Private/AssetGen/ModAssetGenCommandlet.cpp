@@ -93,7 +93,7 @@ int32 UModAssetGenCommandlet::Main(const FString& Params)
     if (!CheckOnly(All, Only)) return 1;
 
     FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get().SearchAllAssets(true);
-    Context.TintCollection = AssetGenTint::MakeCollection(Context.bOverwrite);
+    Context.TintCollection = AssetGenTint::MakeCollection();
     if (Context.TintCollection == nullptr)
     {
         UE_LOG(LogAssetGen, Error, TEXT("Tint collection generation failed."));
