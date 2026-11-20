@@ -49,6 +49,7 @@ under `Resources/` for its PNGs and the scripts that make them:
 | `WorldUi` | `WorldUiGen/` | none | The post-process material that draws up to 12 widget components after DLSS | `documentation/world-ui-panels.md` |
 | `WristVitals` | `WristVitalsGen/` | `Resources/WristVitals/` | The health and energy ring flipbooks for the wrist device and their material, which also plays the reader's own flipbook in the inner ring | `Resources/WristVitals/README.md` |
 | `ProjectileTrace` | `ProjectileTraceGen/` | none | `M_ProjectileTrace`, the grenade path's ribbon material in the laser's style, coloured by the particle colour, and a chunk-0 stand-in for the game's `VT_VolumetricNoise` that it samples | `documentation/grenade-path-visualizer.md` |
+| `ArmAnimation` | `ArmAnimationGen/` | `Resources/ArmAnimation/` | `CHA_Hand_GrenadeArm_Left`, the game's grenade arm animation mirrored onto the VR rig's left hand | `Resources/ArmAnimation/README.md` |
 
 `AssetGen/` holds the commandlet and what the generators share: the asset and material helpers
 and the dummy of the game's tint collection, which is made before any generator runs.
@@ -58,7 +59,7 @@ line in `Generators` in `AssetGen/ModAssetGenCommandlet.cpp`, and its name in th
 of `GenerateAssets.ps1`. The module is a unity build, so every file-local name must be unique
 across the whole module.
 
-## PNGs made from the game's textures
+## Files made from the game's own data
 
 PNGs that hold pixels of the game's own textures are not in git, because the game's art is not
 ours to share. `.gitignore` lists them. Make them again before running `GenerateAssets.ps1` on a
@@ -76,3 +77,7 @@ repository root, which must exist first:
 `Resources/MenuGen/T_OptionsIcons_VR.png`, the two hand-edited cells
 `Resources/ButtonAtlas/T_VRButtonLayout_Hand*.png` and the ring flipbooks in `Resources/WristVitals/`
 hold no game pixels and stay in git.
+
+The recorded arm animation `Resources/ArmAnimation/grenade_arm.json` is the game's own data too
+and is not in git. `Resources/ArmAnimation/capture_arm_animation.py` records it from the running
+game (see `Resources/ArmAnimation/README.md`).

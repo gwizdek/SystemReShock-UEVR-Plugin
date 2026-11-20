@@ -3,6 +3,7 @@
 #include "AssetGenContext.h"
 #include "AssetGenLog.h"
 #include "AssetGenTint.h"
+#include "ArmAnimationGen/ArmAnimationGen.h"
 #include "AssetRegistryModule.h"
 #include "ButtonAtlasGen/ButtonAtlasGen.h"
 #include "CyberHudGen/CyberHudGen.h"
@@ -32,6 +33,7 @@ TArray<FAssetGenerator> Generators(const FString& ModRoot)
         { TEXT("WorldUi"), &WorldUiGen::Generate },
         { TEXT("WristVitals"), &WristVitalsGen::Generate },
         { TEXT("ProjectileTrace"), &ProjectileTraceGen::Generate },
+        { TEXT("ArmAnimation"), &ArmAnimationGen::Generate },
     };
 }
 

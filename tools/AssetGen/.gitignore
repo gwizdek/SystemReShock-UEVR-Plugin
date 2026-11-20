@@ -8,3 +8,7 @@ Resources/CyberHud/*.png
 Resources/HudIcon/*.png
 Resources/ButtonAtlas/T_VRButtonLayout.png
 Resources/ButtonAtlas/T_VRButtonLayout_preview.png
+
+# The game's arm animation, recorded from the running game. Not ours to share either;
+# Resources/ArmAnimation/capture_arm_animation.py records it again.
+Resources/ArmAnimation/*.json
