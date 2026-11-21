@@ -267,13 +267,23 @@ the same pak.
 
 - `_BP_VRBody`: components `ExplosiveProjectileTraceLeft` (child of `MotionControllerLeft`) and
   `ExplosiveProjectileTraceRight` (child of `MotionControllerRight`), both `NS_ProjectileTrace`
-  with the settings of the current `ExplosiveProjectileTrace`. Booleans
-  `bProjectileTraceActiveLeft` and `bProjectileTraceActiveRight`.
-- Pure function `GetProjectileTrace(Hand)`: the component for that hand.
-- `StartProjectileTrace(Hand)` and `StopProjectileTrace(Hand)`: as now, on that hand's component
-  and flag.
-- `ProjectileTrace(Hand, StartPosition, ForwardVector, GravityZ)`: predict the path as now; turn
-  each point into the component's space with `Inverse Transform Location` (the component's world
-  transform); pass that array to `SetNiagaraArrayVector(component, 'User.PointArray', …)`.
+  with a zero relative transform and the settings of the current `ExplosiveProjectileTrace`.
+- Pure function `GetProjectileTrace(Hand)`, output `Result` (Niagara Component): a `Select` on
+  `Hand`, Left = `ExplosiveProjectileTraceLeft`, Right = `ExplosiveProjectileTraceRight`.
+- `StartProjectileTrace(Hand)` and `StopProjectileTrace(Hand)`: the nodes they have now
+  (`SetVisibility(true)` + `ReinitializeSystem`, `SetVisibility(false)` + `Deactivate`) on
+  `GetProjectileTrace(Hand)`.
+- `ProjectileTrace(Hand, StartPosition, ForwardVector, GravityZ)`. The inputs stay in world
+  space.
+  1. Branch on `GetProjectileTrace(Hand).IsVisible`. The start and stop functions set the
+     visibility, so no active flag is needed.
+  2. True: `Make Array [HackerPawn, self]` → `Predict Projectile Path By TraceChannel` with all
+     its pins as now.
+  3. `SET TraceTransform` (local Transform) = `GetProjectileTrace(Hand).GetWorldTransform`.
+  4. `For Each Loop` over `Out Path Positions`. Loop body: `LocalPoints` (local Vector array) →
+     `Add`, item = `Inverse Transform Location(TraceTransform, Array Element)`. With Local Space on,
+     Niagara reads the points relative to the component.
+  5. Completed: `SetNiagaraArrayVector(GetProjectileTrace(Hand), 'User.PointArray', LocalPoints)`.
+  6. Delete the unused local `LaunchVelocity`.
 - Remove `ExplosiveProjectileTrace` and `bProjectileTraceActive`.
 - `NS_ProjectileTrace`: emitter property Local Space on.
