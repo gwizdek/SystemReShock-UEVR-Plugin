@@ -12,6 +12,7 @@
 #include "_BP_DebugLog_classes.hpp"
 #include "_BP_DebugWidgetComponent_classes.hpp"
 #include "_BP_DebugWidgetEntryData_classes.hpp"
+#include "_BP_ExplosivesHandlerComponent_classes.hpp"
 #include "_BP_GrabEnablingComponent_classes.hpp"
 #include "_BP_HackerHardware_classes.hpp"
 #include "_BP_HandheldDevice_classes.hpp"
@@ -85,6 +86,7 @@ inline bool BridgeWarmupAll()
 	Ok &= U_BP_DebugLog_C::BridgeWarmup();
 	Ok &= U_BP_DebugWidgetComponent_C::BridgeWarmup();
 	Ok &= U_BP_DebugWidgetEntryData_C::BridgeWarmup();
+	Ok &= U_BP_ExplosivesHandlerComponent_C::BridgeWarmup();
 	Ok &= U_BP_GrabEnablingComponent_C::BridgeWarmup();
 	Ok &= U_BP_HandInteractionComponent_C::BridgeWarmup();
 	Ok &= U_BP_InteractablesHighlighter_C::BridgeWarmup();

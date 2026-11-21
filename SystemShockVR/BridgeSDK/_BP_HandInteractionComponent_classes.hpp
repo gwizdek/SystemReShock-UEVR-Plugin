@@ -21,6 +21,7 @@ class A_BP_LaserDot_C;
 class A_BP_VRBody_C;
 class AActor;
 class AINTERACT_Base_C;
+class U_BP_ExplosivesHandlerComponent_C;
 class U_BP_InteractionSourceComponent_C;
 class UActorComponent;
 class UGrabComponent_C;
@@ -127,6 +128,18 @@ public:
 	TMulticastInlineDelegate<void(class A_BP_LaserDot_C* LaserPointer, E_ENUM_VRHand Hand)>& OnLaserPointerAttached() { return BridgeProp_OnLaserPointerAttached().ref<TMulticastInlineDelegate<void(class A_BP_LaserDot_C* LaserPointer, E_ENUM_VRHand Hand)>>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_OnLaserPointerDetached() { static bridge::Prop Ref{ L"OnLaserPointerDetached" }; return Ref; }
 	TMulticastInlineDelegate<void(class A_BP_LaserDot_C* LaserPointer, E_ENUM_VRHand Hand)>& OnLaserPointerDetached() { return BridgeProp_OnLaserPointerDetached().ref<TMulticastInlineDelegate<void(class A_BP_LaserDot_C* LaserPointer, E_ENUM_VRHand Hand)>>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_ExplosivesHandler() { static bridge::Prop Ref{ L"ExplosivesHandler" }; return Ref; }
+	class U_BP_ExplosivesHandlerComponent_C*& ExplosivesHandler() { return BridgeProp_ExplosivesHandler().ref<class U_BP_ExplosivesHandlerComponent_C*>(this, BridgeClass()); }
+
+	// Function IsHoldingExplosive (BlueprintCallable, BlueprintPure, BlueprintEvent)
+	static bridge::Func& BridgeFunc_IsHoldingExplosive() { static bridge::Func Ref{ L"IsHoldingExplosive", { L"Result" } }; return Ref; }
+	void IsHoldingExplosive(bool* Result)
+	{
+		bridge::Call BridgeCall(BridgeFunc_IsHoldingExplosive(), bridge::as_uobject(this));
+		if (Result != nullptr) { BridgeCall.set_bool(0, *Result); }
+		BridgeCall.invoke();
+		if (Result != nullptr) { *Result = BridgeCall.get_bool(0); }
+	}
 
 	// Function GetHandName (BlueprintCallable, BlueprintPure, BlueprintEvent)
 	static bridge::Func& BridgeFunc_GetHandName() { static bridge::Func Ref{ L"GetHandName", { L"ReturnValue" } }; return Ref; }
@@ -417,8 +430,10 @@ public:
 			&BridgeProp_OnHeldItemCategoryChanged(),
 			&BridgeProp_OnLaserPointerAttached(),
 			&BridgeProp_OnLaserPointerDetached(),
+			&BridgeProp_ExplosivesHandler(),
 		});
 		Ok &= bridge::warm(Cls, {
+			&BridgeFunc_IsHoldingExplosive(),
 			&BridgeFunc_GetHandName(),
 			&BridgeFunc_SetHeldItemCategory(),
 			&BridgeFunc_IsChannelingSnappableSource(),
