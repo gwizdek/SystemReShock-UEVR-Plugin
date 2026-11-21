@@ -257,8 +257,9 @@ For the offhand (`bIsMainHand` is false), the hand interaction:
    `SetSourceMesh(VRBodyMesh)` and `UseSourceMesh(true)`, so the grenade's parts follow the VR
    rig and not the pawn's arms, which follow the main hand (finding 25). The right hand holds its
    grenade at `RightHandGunSocket` with the offset
-   (-2, -1, -2.8) from `ANIMBP_FragGrenade.GetDefaultParams`; the left offset is set in the
-   editor;
+   (-2, -1, -2.8) from `ANIMBP_FragGrenade.GetDefaultParams`, and its mine with the rotation
+   X 90 from `ANIMBP_ProximityMine.GetDefaultParams`. The left mesh uses the mirror images of
+   these offsets relative to `LeftHandItemSocket`, set per type when the mesh is shown;
 4. calls `VRBodyRef.UpdateExplosiveSlot()`, which hides the slot mesh.
 
 When `TryGrab` takes the explosive, it returns without trying its other targets. Nothing leaves
@@ -549,7 +550,7 @@ when it uses them, so Apply needs no extra step.
    start. It runs the manager's `AnimBP` with `SetSourceMesh(VRBodyMesh)`.
 4. `_BP_HandInteractionComponent`:
    - variables `HeldExplosive` (`ITEM_HandheldExplosive_Base_C`), `bHeldExplosiveArmed`,
-     `HeldExplosiveMesh`, `ExplosiveSlotReach`;
+     `HeldExplosiveMesh`, `ExplosiveSlotReach`, `HeldGrenadeOffset`, `HeldMineOffset`;
    - `TryGrab`: the slot first: the offhand holds the explosive, the main hand equips it (see
      "Picking up and letting go");
    - `TryRelease`: lets go of a held explosive;

@@ -1,0 +1,272 @@
+# Offhand explosives: Blueprint change plan with `_BP_ExplosivesHandlerComponent`
+
+> **Status: alternative working plan to `offhand-explosives-bp-plan.md`.** It moves the explosive
+> logic of that plan's Step 4 out of `_BP_HandInteractionComponent` into a new component,
+> `_BP_ExplosivesHandlerComponent`. Steps 1, 2, 3 and 6 of that plan stay as they are. This plan replaces
+> its Steps 4 and 5 and changes small parts of Step 3. Choose one of the two plans and delete the
+> other. Delete this file when the work is done.
+>
+> **Step A is done:** the AssetGen generator `ExplosivesHandler` made
+> `/Game/Mods/VRBody/_BP_ExplosivesHandlerComponent` (chunk 10). Steps B to D are done in the
+> editor; Step E is next.
+
+## Why a separate component
+
+`_BP_HandInteractionComponent` (HIC below) had 42 variables and 22 functions before the explosive
+work. Step 4 of the other plan adds 8 variables, 8 functions and a tick check to it.
+
+With this plan, `_BP_ExplosivesHandlerComponent` owns everything about the explosive: the slot pick-up, the
+held mesh, arming, the sounds, the fuse beep and the count check. HIC keeps only the places where
+its own logic must know that the hand holds an explosive: grab and release, draw and holster, the
+"hand is busy" tests and the hand pose.
+
+**Rule for the split:** the handler may read and call HIC (`HeldItemCategory`,
+`IsChannelingWeaponSource`, `IsSnappedToInteractionSource`, `bIsMainHand`, `IsReachingSocket`,
+`SetHeldItemCategory`). HIC calls the handler only through the hooks in Step B.
+
+**Why a SceneComponent under the motion controller:** HIC, `_BP_GrabEnablingComponent` and
+`_BP_InteractablesHighlighter` already sit there, one per hand. The handler follows the same
+pattern: each hand gets its own handler, and the handler is where the hand is. Nothing in this plan
+needs its location yet, but later hand-placed parts (for example a throw origin) can use it.
+
+**One handler per hand.** The left handler takes and holds the explosive (offhand). The right
+handler only equips the slot explosive through the game when the empty right hand grips at the
+slot (main hand). The right handler never gets a `HeldExplosiveMesh`, so it cannot hold one.
+
+## Starting point
+
+What the project has now (read from the project files):
+
+- Steps 1 to 3 of the other plan are done.
+- HIC has these Step 4 members: `HeldExplosive`, `HeldExplosiveMesh`, `ExplosiveSlotSocketName`,
+  `ExplosiveSlotReach`, `FuseBeepTimer`, `HeldGrenadeOffset`, `HeldMineOffset` and the pure
+  function `IsHoldingExplosive`. `bHeldExplosiveArmed` is not there.
+- `_BP_VRBody` BeginPlay sets `HandInteractionLeft.HeldExplosiveMesh` to `HeldExplosiveMeshLeft`.
+- `_BP_VRBody.IsExplosiveSlotShown` calls `HandInteractionLeft.IsHoldingExplosive()`.
+
+Work in the order of the steps. Each step compiles on its own.
+
+## Step A: create `_BP_ExplosivesHandlerComponent`
+
+Claude generates this Blueprint with the AssetGen generator `ExplosivesHandler`.
+`offhand-explosives-bp-plan-handler-step1.md` lists what to do before that. The rest of this step
+is the specification the generator follows.
+
+Blueprint Class, parent **Scene Component**, at
+`/Game/Mods/VRBody/_BP_ExplosivesHandlerComponent`, next to HIC. Its name starts with `_`, so the
+BridgeSDK generator picks it up by itself.
+
+**Variables**
+
+| Name | Type | Default |
+|---|---|---|
+| `VRBodyRef` | `_BP_VRBody` object reference | none (BeginPlay sets it) |
+| `HandInteraction` | `_BP_HandInteractionComponent` object reference | none (the VR body sets it) |
+| `HeldExplosive` | `ITEM_HandheldExplosive_Base` object reference | none |
+| `bHeldExplosiveArmed` | Boolean | false |
+| `HeldExplosiveMesh` | Skeletal Mesh Component object reference | none (the VR body sets it, left hand only) |
+| `ExplosiveSlotSocketName` | Name | `ExplosiveSlotSocket` |
+| `ExplosiveSlotReach` | Float | 10.0 |
+| `FuseBeepTimer` | Timer Handle | |
+| `HeldGrenadeOffset` | Transform | Location (-1.66, -0.37, 1.38), Rotation X 90, Y 0, Z 180 |
+| `HeldMineOffset` | Transform | Location (0.34, -3.17, 0.38), Rotation X 180, Y 0, Z 180 |
+
+The editor cannot move variables from one Blueprint to another. Create them new here, with the same
+names and defaults as in HIC. Step E deletes the HIC copies.
+
+**Functions**
+
+In the lists below, "→" is the exec order, and the text in brackets says where an input pin gets
+its value.
+
+- `IsHoldingExplosive`: pure, output `Result` (Boolean).
+  `Result` = `IsValid(HeldExplosive)`.
+- `GetHeldExplosiveCategory`: pure, output `Result` (`_ENUM_ItemCategory`).
+  `Cast To WEAPON_ProximityMineManager` (Object = `HeldExplosive`). Success → Return (`Result`
+  `HandheldProximityMine`). Cast Failed → Return (`Result` `HandheldGrenade`).
+- `CanTakeFromSlot`: not pure, output `Result` (Boolean). It is not pure because the Branch nodes
+  stop it before it reads through a reference that is not set.
+  1. Branch on `IsValid(HandInteraction) AND IsValid(VRBodyRef)`. False → Return (`Result` false).
+  2. True → `HandInteraction.IsReachingSocket` (`InTogglerName` = `ExplosiveSlotSocketName`,
+     `InRange` = `ExplosiveSlotReach`). It is not pure, so it runs as a step of its own.
+  3. Branch on one AND node: `HandInteraction.HeldItemCategory == None`, NOT
+     `HandInteraction.IsChannelingWeaponSource`, NOT `HandInteraction.IsSnappedToInteractionSource`,
+     `VRBodyRef.IsExplosiveSlotShown()` and the `IsReachingSocket` result.
+  4. True → Return (`Result` true). False → the Return of step 1 (`Result` false).
+- `TryTakeFromSlot`: not pure, output `Result` (Boolean).
+  1. Branch on `CanTakeFromSlot()`. False → Return (`Result` false).
+  2. Branch on `HandInteraction.bIsMainHand`.
+  3. Main hand (true): `Cast To PAWN_Hacker_Implant` (Object = `VRBodyRef.HackerPawn`). Cast
+     failed → Return (`Result` false). Success →
+     `ReceiveInputForHotbarSlotByIndex` (Target = the cast result, `SlotNumber` =
+     `VRBodyRef.SlotExplosiveIndex + 1`, `Activate` = true) → Return (`Result` true). The event
+     takes the slot number, which is the index plus 1.
+  4. Offhand (false): Branch on `IsValid(HeldExplosiveMesh)`. False → Return (`Result` false).
+     True → `TakeHeldExplosive` (`Manager` = `VRBodyRef.SlotExplosive`) → Return (`Result` true).
+- `TakeHeldExplosive`: input `Manager` (`ITEM_HandheldExplosive_Base` object reference).
+  `SET HeldExplosive` (`Manager`) → `HandInteraction.SetHeldItemCategory`
+  (`ItemCategory` = `GetHeldExplosiveCategory()`) → `ShowHeldExplosiveMesh` →
+  `VRBodyRef.UpdateExplosiveSlot`.
+- `ShowHeldExplosiveMesh`: no inputs.
+  1. `HeldExplosiveMesh.SetRelativeTransform` (`New Relative Transform` = `Select Transform`:
+     `A` = `HeldMineOffset`, `B` = `HeldGrenadeOffset`, `Pick A` =
+     `GetHeldExplosiveCategory() == HandheldProximityMine`).
+  2. `Load Asset Blocking` (`Asset` = `HeldExplosive.DisplayMesh`) → `HeldExplosiveMesh.SetSkeletalMesh`
+     (`New Mesh` = the loaded asset, through a pure `Cast To SkeletalMesh`). In UE 4.27 the load
+     node returns a plain Object for a soft reference, so the cast is needed.
+  3. `Load Class Asset Blocking` (`Asset Class` = `HeldExplosive.AnimBP`) →
+     `HeldExplosiveMesh.Set Anim Instance Class` (the UFunction `SetAnimClass`, `New Class` = the
+     loaded class). It takes any class, so no cast is needed.
+  4. `SetSourceMesh` of the interface `_BI_VRWeapon` (Target = `HeldExplosiveMesh.GetAnimInstance()`,
+     source mesh = `VRBodyRef.VRBodyMesh`) → `UseSourceMesh` of `_BI_VRWeapon` (same Target, value =
+     `GetHeldExplosiveCategory() == HandheldGrenade`). The mine's parts then stay still: the VR
+     rig's `Prop1` to `Prop8` only carry the grenade animation.
+  5. `HeldExplosiveMesh.SetVisibility` (`New Visibility` true).
+- `ReleaseHeldExplosive`: no inputs.
+  1. Branch on `IsHoldingExplosive()`. False → end.
+  2. `SetHeldExplosiveArmed` (`bArmed` false) → `SET HeldExplosive` (nothing wired, so none) →
+     `HandInteraction.SetHeldItemCategory` (`None`) → `HeldExplosiveMesh.SetVisibility` (false) →
+     `VRBodyRef.UpdateExplosiveSlot`.
+- `SetHeldExplosiveArmed`: input `bArmed` (Boolean).
+  1. Branch on `bArmed == bHeldExplosiveArmed` OR (`bArmed` AND NOT `IsHoldingExplosive()`).
+     True → end.
+  2. `SET bHeldExplosiveArmed` (`bArmed`) → Branch on `bArmed`.
+  3. Armed, grenade (`GetHeldExplosiveCategory() == HandheldGrenade`): `Spawn Sound Attached`
+     (`Sound` = `Weapon_Grenade_Shared_Initiate_Striker_Cue`, `Attach to Component` =
+     `HeldExplosiveMesh`) → `Spawn Sound Attached` (`Player_Foley_Grenade_Initiate_Cue`, the same
+     component) → `Set Timer by Event` (`Event` = the custom event `FuseBeep`, `Time` 0.4,
+     `Looping` true) → `SET FuseBeepTimer` (the timer's return value).
+  4. Armed, mine: `Spawn Sound Attached` (`Player_Foley_Pipe_ReadySwing_Cue`, `HeldExplosiveMesh`).
+     No beep.
+  5. Not armed: `Clear and Invalidate Timer by Handle` (`Handle` = `FuseBeepTimer`).
+
+**Event graph**
+
+- `Event BeginPlay` → `Cast To _BP_VRBody` (Object = `GetOwner()`) → on success
+  `SET VRBodyRef` (the cast result). The component's BeginPlay runs before the VR body's BeginPlay,
+  which sets `HandInteraction` and `HeldExplosiveMesh` a moment later. Nothing here needs them.
+- `Event Tick` → Branch on `IsHoldingExplosive()` → true: Branch on
+  `HeldExplosive.GetTotalConsumableItemCount() == 0` → true: `ReleaseHeldExplosive`. This is the
+  count check of the other plan's HIC tick. It also runs when the explosive is armed.
+- Custom event `FuseBeep` → `Spawn Sound Attached`
+  (`Weapon_Grenade_Shared_CountDown_Cue`, `HeldExplosiveMesh`).
+
+Keep "Start with Tick Enabled" on in the class defaults.
+
+## Step B: hooks in `_BP_HandInteractionComponent`
+
+**New variable:** `ExplosivesHandler` (`_BP_ExplosivesHandlerComponent` object reference, default none). The
+VR body sets it.
+
+**Changed function:** `IsHoldingExplosive` stays in HIC and keeps its name, so the HIC functions
+below can use it. It now asks the handler:
+
+1. Branch on `IsValid(ExplosivesHandler)`.
+2. True → Return (`Result` = `ExplosivesHandler.IsHoldingExplosive()`).
+3. False → Return (`Result` false).
+
+A pure function may hold a Branch and two Return nodes.
+
+**Changes to existing functions**
+
+| Function | Change |
+|---|---|
+| `TryGrab` | First nodes: Branch on `IsValid(ExplosivesHandler)` → true: Branch on `ExplosivesHandler.TryTakeFromSlot()` → true: return. Every other path goes on to the existing first node. Then the existing first test `IsHoldingWeapon` becomes `IsHoldingWeapon OR IsHoldingExplosive()`. |
+| `TryRelease` | First node: Branch on `IsHoldingExplosive()` → true: `ExplosivesHandler.ReleaseHeldExplosive`, then return. |
+| `HandleEventWeaponDrawn` | In the branch where the weapon is for this hand (before `WeaponRef` is set): if `IsHoldingExplosive()`, call `ExplosivesHandler.ReleaseHeldExplosive` first, because the drawn item takes the hand. In the branch where it is for the other hand: the last step sets the category to `PickupItem` or `None`. Before it, if `IsHoldingExplosive()`, call `SetHeldItemCategory(ExplosivesHandler.GetHeldExplosiveCategory())` instead. |
+| `HandleEventWeaponHolstered` | The same as the second part above, in its branch that clears the hand. |
+| `IsEmptyHand` | Add `IsHoldingExplosive()` to the OR chain. |
+| `HandleWeaponInteractionSources` | Add `IsHoldingExplosive()` to the first OR (`IsHoldingWeapon`, `IsGrabbingItem`, `IsIndexFingerActive`). |
+| `HandleOverlappingInteractable`, `HandleOverlappingIndexFinger` | The first test `IsHoldingWeapon` becomes `IsHoldingWeapon OR IsHoldingExplosive()`. |
+| `HandleCollidingIndexFinger` | The `IsHoldingWeapon` test becomes `IsHoldingWeapon OR IsHoldingExplosive()`. |
+| Event graph, tick | After the `IsHoldingWeapon` pose branch: if `IsHoldingExplosive()`, set `InteractionPoseWeight` to 1 and `InteractionPose` as Step D says. The count check is in the handler's tick, not here. |
+
+These are the same places as in the other plan's Step 4. Only the calls into the explosive go to
+`ExplosivesHandler`.
+
+## Step C: `_BP_VRBody`
+
+**Components**
+
+| Name | Class | Parent | Settings |
+|---|---|---|---|
+| `ExplosivesHandlerLeft` | `_BP_ExplosivesHandlerComponent` | `MotionControllerLeft` | Relative transform zero |
+| `ExplosivesHandlerRight` | `_BP_ExplosivesHandlerComponent` | `MotionControllerRight` | Relative transform zero |
+
+**BeginPlay.** Delete the node `SET HandInteractionLeft.HeldExplosiveMesh` (after the two
+`OtherHandInteractable` sets). In its place, chained in this order before the
+`AddDebugMessage('[VRBody | BeginPlay] Added Ignored Actors')` node:
+
+1. `SET ExplosivesHandlerLeft.HeldExplosiveMesh` (`HeldExplosiveMeshLeft`);
+2. `SET ExplosivesHandlerLeft.HandInteraction` (`HandInteractionLeft`);
+3. `SET ExplosivesHandlerRight.HandInteraction` (`HandInteractionRight`);
+4. `SET HandInteractionLeft.ExplosivesHandler` (`ExplosivesHandlerLeft`);
+5. `SET HandInteractionRight.ExplosivesHandler` (`ExplosivesHandlerRight`).
+
+**`IsExplosiveSlotShown`:** replace `HandInteractionLeft.IsHoldingExplosive()` with
+`ExplosivesHandlerLeft.IsHoldingExplosive()`.
+
+Nothing else from Step 3 changes. `UpdateExplosiveSlot`, `FindSlotExplosive`,
+`SetExplosiveSlotEnabled` and the hotbar binding stay as they are.
+
+**Check after deploying:** the checks of the other plan's Step 4. In the MCP tools, the held
+explosive is `ExplosivesHandlerLeft.HeldExplosive`, and the category is still
+`HandInteractionLeft.HeldItemCategory`.
+
+## Step D: the grenade poses of the left hand
+
+The left hand's grenade animation runs through the hand pose system, as the weapon grips do. The
+hand interaction component picks the pose; the anim BP needs no reference to the handler.
+
+- `_ENUM_VRHandPose`: the entries `GrenadeHold` (14) and `GrenadeArmed` (15), added at the end so
+  the existing values stay the same.
+- HIC tick, in the `IsHoldingExplosive()` branch after `InteractionPoseWeight` = 1: Switch on
+  `HeldItemCategory`.
+  - `HandheldGrenade` → `InteractionPose` = `GrenadeArmed` when
+    `ExplosivesHandler.bHeldExplosiveArmed` is true, else `GrenadeHold`.
+  - `HandheldProximityMine` → `InteractionPose` = `HoldItem`. The mine has no hand animation.
+- `_CH_Hacker_Rig_Skeleton_AnimBlueprint`, the Blend Poses (_ENUM_VRHandPose) in "Left Hand
+  Interaction Pose":
+  - `Grenade Hold Pose` ← Sequence Evaluator of `CHA_Hand_GrenadeArm_Left`, Explicit Time 0: the
+    grip, with the grenade closed;
+  - `Grenade Armed Pose` ← Sequence Player of `CHA_Hand_GrenadeArm_Left`, Loop Animation off: it
+    plays once and stays on the last frame, with the grenade open;
+  - Reset Child on Activation on, so each arming plays from the start; blend times 0.1.
+- `PropRoot` with depth 0 in the branch filters of the Layered blend per bone in "Compute Final
+  Left Hand Pose" and of the first one in "Blend Both Hands and Legs". `Prop1` to `Prop8` hang off
+  `Root` → `PropRoot`, not off the hand, so without it the grenade's parts would not reach the
+  final pose. Nothing else reads the VR rig's `Prop` bones: the right hand's grenade copies them
+  from the pawn's arms.
+
+**Check after deploying:** with a grenade in the left hand, I set
+`ExplosivesHandlerLeft.bHeldExplosiveArmed` through the MCP tools: the left fingers play the arm
+motion once and the grenade opens. Setting it back to false closes the grenade.
+
+## Step E: delete the old members from HIC
+
+Delete these HIC variables: `HeldExplosive`, `HeldExplosiveMesh`, `ExplosiveSlotSocketName`,
+`ExplosiveSlotReach`, `FuseBeepTimer`, `HeldGrenadeOffset`, `HeldMineOffset`. Before each delete,
+right-click the variable → Find References: after Steps B and C nothing uses them.
+
+Also delete the anim BP variables `LeftExplosivesHandler` and `LeftHandHoldsGrenade`, and the node
+`SET AnimBP.LeftExplosivesHandler` in `_BP_VRBody.InitializeAnimations`. Step D does not use them.
+
+Then compile HIC, `_BP_VRBody` and the anim BP.
+
+## Steps 6 and 7
+
+As in the other plan. Step 7 stays on `_BP_VRBody`: a component Blueprint cannot hold child
+components of its own, so the path components stay children of the motion controllers.
+
+## What changes outside the Blueprints
+
+If this plan is chosen, these change too:
+
+- **Plugin:** it calls `ExplosivesHandlerLeft.SetHeldExplosiveArmed` and
+  `ExplosivesHandlerLeft.ReleaseHeldExplosive`, and reads `ExplosivesHandlerLeft.HeldExplosive`.
+  The calls to `HandInteraction*.TryGrab` and `TryRelease` stay; the HIC hooks pass them on.
+- **`offhand-explosives.md`:** the rows of "Blueprint or plugin" that name
+  `_BP_HandInteractionComponent` for taking, letting go, the count check and arming; the sections
+  "Picking up and letting go", "Holding, arming and the fuse", "The arm animation in the left
+  hand" and "Throwing" (its step 6); the Blueprint work items 3 to 5 and plugin item 6 of "Work
+  split"; and the test plan rows that read `HandInteractionLeft.HeldExplosive`.
