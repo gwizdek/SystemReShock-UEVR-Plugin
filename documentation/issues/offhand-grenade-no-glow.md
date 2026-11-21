@@ -18,10 +18,12 @@ The left grenade is `_BP_VRBody.HeldExplosiveMeshLeft`, filled by
 
 ## How to see it
 
-1. Load `test-save_offhand-explosives` (Save 45: Citadel Station, frag grenades on the hotbar).
-2. Equip a frag grenade in the right hand through the game.
-3. Take a frag grenade from the hip slot with the left grip.
-4. Look at both: only the right one glows.
+1. Load `test-save_offhand-explosives` (Save 45: Citadel Station, frag grenade equipped).
+2. Take a frag grenade from the hip slot with the left grip.
+3. Look at both grenades and compare their lights.
+
+In a simulator session, `tests\features\offhand-explosives\hold_grenades.py` does these steps and
+holds both hands in front of the face (`--pose tops` turns the top lights toward the camera).
 
 ## Cause
 
