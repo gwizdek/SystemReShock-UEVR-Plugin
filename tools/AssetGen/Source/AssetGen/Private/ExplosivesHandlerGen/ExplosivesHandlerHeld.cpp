@@ -1,5 +1,6 @@
 #include "ExplosivesHandlerBuild.h"
 
+#include "Components/PrimitiveComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -64,6 +65,21 @@ TArray<UEdGraphNode*> SetAnimation(FExplosivesGraph& G)
     return { Load, Set };
 }
 
+// The grenade material's lights take their strength from custom primitive data index 5 and are
+// dark without it. The game writes 1 - the player's Disable attribute there on WeaponMesh and on
+// thrown explosives (PAWN_Hacker_Simple.SetEmissiveStrength, ExplosiveProjectile_Base), never on
+// the VR body's mesh. The editor has no CoreGame module to read the pawn's value, so the held
+// mesh gets the full strength.
+constexpr int32 EmissiveStrengthDataIndex = 5;
+
+UK2Node_CallFunction* SetEmissiveStrength(FExplosivesGraph& G)
+{
+    UK2Node_CallFunction* Node = G.On(G.Var(N::HeldExplosiveMesh), UPrimitiveComponent::StaticClass(), TEXT("SetCustomPrimitiveDataFloat"));
+    G.SetDefault(Node, TEXT("DataIndex"), FString::FromInt(EmissiveStrengthDataIndex));
+    G.SetDefault(Node, TEXT("Value"), TEXT("1.0"));
+    return Node;
+}
+
 // The anim BP copies Prop1 to Prop8 from the VR rig for a grenade; a mine's parts stay still.
 TArray<UEdGraphNode*> UseVRRig(FExplosivesGraph& G, UEdGraphPin* HeldCategory)
 {
@@ -84,6 +100,7 @@ void BuildShowHeldExplosiveMesh(FMenuGenBlueprint& BP, const FExplosivesRefs& Re
     Steps.Append(SetMesh(G));
     Steps.Append(SetAnimation(G));
     Steps.Append(UseVRRig(G, HeldCategory));
+    Steps.Add(SetEmissiveStrength(G));
     Steps.Add(SetVisibility(G, true));
     G.Chain(G.Entry(), Steps);
 }

@@ -121,7 +121,11 @@ its value.
      source mesh = `VRBodyRef.VRBodyMesh`) → `UseSourceMesh` of `_BI_VRWeapon` (same Target, value =
      `GetHeldExplosiveCategory() == HandheldGrenade`). The mine's parts then stay still: the VR
      rig's `Prop1` to `Prop8` only carry the grenade animation.
-  5. `HeldExplosiveMesh.SetVisibility` (`New Visibility` true).
+  5. `HeldExplosiveMesh.SetCustomPrimitiveDataFloat` (`Data Index` 5, `Value` 1.0). The grenade
+     material's lights take their strength from this index and stay dark without it. The game
+     writes `1 - Disable` there on its own grenade meshes; the editor cannot read that value,
+     because the game's `CoreGameFunctionLibrary` is not in the project.
+  6. `HeldExplosiveMesh.SetVisibility` (`New Visibility` true).
 - `ReleaseHeldExplosive`: no inputs.
   1. Branch on `IsHoldingExplosive()`. False → end.
   2. `SetHeldExplosiveArmed` (`bArmed` false) → `SET HeldExplosive` (nothing wired, so none) →
