@@ -52,6 +52,7 @@ under `Resources/` for its PNGs and the scripts that make them:
 | `WristVitals` | `WristVitalsGen/` | `Resources/WristVitals/` | The health and energy ring flipbooks for the wrist device and their material, which also plays the reader's own flipbook in the inner ring | `Resources/WristVitals/README.md` |
 | `ProjectileTrace` | `ProjectileTraceGen/` | none | `M_ProjectileTrace`, the grenade path's ribbon material in the laser's style, coloured by the particle colour, and a chunk-0 stand-in for the game's `VT_VolumetricNoise` that it samples | `documentation/grenade-path-visualizer.md` |
 | `ArmAnimation` | `ArmAnimationGen/` | `Resources/ArmAnimation/` | `CHA_Hand_GrenadeArm_Left`, the game's grenade arm animation mirrored onto the VR rig's left hand | `Resources/ArmAnimation/README.md` |
+| `ExplosivesHandler` | `ExplosivesHandlerGen/` | none | `_BP_ExplosivesHandlerComponent`, the Blueprint component that takes an explosive from the VR body's slot, holds and arms it in the offhand and lets go of it; its variables, functions and graphs, laid out for reading | `documentation/pr/offhand-explosives-bp-plan-handler.md` |
 
 `AssetGen/` holds the commandlet and what the generators share: the asset and material helpers
 and the dummy of the game's tint collection, which is made before any generator runs.

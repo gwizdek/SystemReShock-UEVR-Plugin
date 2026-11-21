@@ -56,10 +56,22 @@ public:
     bool SetDefaultText(UEdGraphNode* Node, FName PinName, const FText& Value);
     bool SetDefaultObject(UEdGraphNode* Node, FName PinName, UObject* Value);
 
-private:
+    // Creates a node of any type. Setup runs before the node makes its pins.
     template <class NodeType>
-    NodeType* Make(TFunctionRef<void(NodeType*)> Setup);
+    NodeType* Make(TFunctionRef<void(NodeType*)> Setup)
+    {
+        FGraphNodeCreator<NodeType> Creator(*Graph);
+        NodeType* Node = Creator.CreateNode(false);
+        Setup(Node);
+        Node->NodePosX = NextX;
+        NextX += 320;
+        Creator.Finalize();
+        return Node;
+    }
 
+    UEdGraph* GetGraph() const { return Graph; }
+
+private:
     UClass* OwnClass() const;
     const UEdGraphSchema_K2* Schema() const;
 

@@ -1,0 +1,159 @@
+#include "ExplosivesHandlerBuild.h"
+
+#include "Components/SceneComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "ExplosivesHandlerGraph.h"
+#include "ExplosivesHandlerRefs.h"
+#include "K2Node_CallFunction.h"
+#include "K2Node_CreateDelegate.h"
+#include "K2Node_DynamicCast.h"
+#include "K2Node_IfThenElse.h"
+#include "K2Node_VariableSet.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetMathLibrary.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Sound/SoundBase.h"
+
+namespace N = ExplosivesHandlerNames;
+namespace Category = ExplosivesItemCategory;
+using ExplosivesHandlerBuild::FunctionGraph;
+using ExplosivesHandlerBuild::SoundAtHeldMesh;
+
+namespace
+{
+UK2Node_CallFunction* SetVisibility(FExplosivesGraph& G, bool bVisible)
+{
+    UK2Node_CallFunction* Node = G.On(G.Var(N::HeldExplosiveMesh), USceneComponent::StaticClass(), TEXT("SetVisibility"));
+    G.SetDefault(Node, TEXT("bNewVisibility"), bVisible ? TEXT("true") : TEXT("false"));
+    return Node;
+}
+
+// SetRelativeTransform(HeldMineOffset for a mine, else HeldGrenadeOffset).
+UK2Node_CallFunction* PlaceMesh(FExplosivesGraph& G, UEdGraphPin* HeldCategory)
+{
+    UK2Node_CallFunction* Offset = G.Library(UKismetMathLibrary::StaticClass(), TEXT("SelectTransform"));
+    G.Link(G.Var(N::HeldMineOffset), G.In(Offset, TEXT("A")));
+    G.Link(G.Var(N::HeldGrenadeOffset), G.In(Offset, TEXT("B")));
+    G.Link(G.IsCategory(HeldCategory, Category::HandheldProximityMine), G.In(Offset, TEXT("bPickA")));
+    UK2Node_CallFunction* Place = G.On(G.Var(N::HeldExplosiveMesh), USceneComponent::StaticClass(), TEXT("K2_SetRelativeTransform"));
+    G.Link(G.ReturnValue(Offset), G.In(Place, TEXT("NewTransform")));
+    return Place;
+}
+
+// Loads the manager's DisplayMesh and sets it. The cast keeps the link valid whether or not the
+// load node already gives a Skeletal Mesh.
+TArray<UEdGraphNode*> SetMesh(FExplosivesGraph& G)
+{
+    UK2Node_CallFunction* Load = G.Library(UKismetSystemLibrary::StaticClass(), TEXT("LoadAsset_Blocking"));
+    G.Link(G.Member(G.Var(N::HeldExplosive), G.Refs.Explosive, TEXT("DisplayMesh")), G.In(Load, TEXT("Asset")));
+    UK2Node_DynamicCast* AsMesh = G.Cast(G.ReturnValue(Load), USkeletalMesh::StaticClass(), true);
+    UK2Node_CallFunction* Set = G.On(G.Var(N::HeldExplosiveMesh), USkeletalMeshComponent::StaticClass(), TEXT("SetSkeletalMesh"));
+    G.Link(AsMesh->GetCastResultPin(), G.In(Set, TEXT("NewMesh")));
+    return { Load, Set };
+}
+
+// Loads the manager's AnimBP and runs it on the mesh. The node "Set Anim Instance Class" is the
+// UFunction SetAnimClass, which takes any class.
+TArray<UEdGraphNode*> SetAnimation(FExplosivesGraph& G)
+{
+    UK2Node_CallFunction* Load = G.Library(UKismetSystemLibrary::StaticClass(), TEXT("LoadClassAsset_Blocking"));
+    G.Link(G.Member(G.Var(N::HeldExplosive), G.Refs.Explosive, TEXT("AnimBP")), G.In(Load, TEXT("AssetClass")));
+    UK2Node_CallFunction* Set = G.On(G.Var(N::HeldExplosiveMesh), USkeletalMeshComponent::StaticClass(), TEXT("SetAnimClass"));
+    G.Link(G.ReturnValue(Load), G.In(Set, TEXT("NewClass")));
+    return { Load, Set };
+}
+
+// The anim BP copies Prop1 to Prop8 from the VR rig for a grenade; a mine's parts stay still.
+TArray<UEdGraphNode*> UseVRRig(FExplosivesGraph& G, UEdGraphPin* HeldCategory)
+{
+    UK2Node_CallFunction* GetAnim = G.On(G.Var(N::HeldExplosiveMesh), USkeletalMeshComponent::StaticClass(), TEXT("GetAnimInstance"));
+    UEdGraphPin* Anim = G.ReturnValue(GetAnim);
+    UK2Node_CallFunction* SetSource = G.Message(Anim, G.Refs.VRWeapon, TEXT("SetSourceMesh"));
+    G.Link(G.Member(G.Var(N::VRBodyRef), G.Refs.VRBody, TEXT("VRBodyMesh")), G.In(SetSource, TEXT("SourceMesh")));
+    UK2Node_CallFunction* UseSource = G.Message(Anim, G.Refs.VRWeapon, TEXT("UseSourceMesh"));
+    G.Link(G.IsCategory(HeldCategory, Category::HandheldGrenade), G.In(UseSource, TEXT("Value")));
+    return { SetSource, UseSource };
+}
+
+void BuildShowHeldExplosiveMesh(FMenuGenBlueprint& BP, const FExplosivesRefs& Refs)
+{
+    FExplosivesGraph G(FunctionGraph(BP, N::ShowHeldExplosiveMesh), Refs);
+    UEdGraphPin* HeldCategory = G.Out(G.Own(N::GetHeldExplosiveCategory), N::Result);
+    TArray<UEdGraphNode*> Steps = { PlaceMesh(G, HeldCategory) };
+    Steps.Append(SetMesh(G));
+    Steps.Append(SetAnimation(G));
+    Steps.Append(UseVRRig(G, HeldCategory));
+    Steps.Add(SetVisibility(G, true));
+    G.Chain(G.Entry(), Steps);
+}
+
+void BuildReleaseHeldExplosive(FMenuGenBlueprint& BP, const FExplosivesRefs& Refs)
+{
+    FExplosivesGraph G(FunctionGraph(BP, N::ReleaseHeldExplosive), Refs);
+    UK2Node_IfThenElse* Holding = G.Branch(G.Out(G.Own(N::IsHoldingExplosive), N::Result));
+    UK2Node_CallFunction* Disarm = G.Own(N::SetHeldExplosiveArmed);
+    G.SetDefault(Disarm, N::bArmed, TEXT("false"));
+    UK2Node_VariableSet* Clear = G.Set(N::HeldExplosive, nullptr);
+    UK2Node_CallFunction* SetCategory = G.On(G.Var(N::HandInteraction), Refs.Hand, TEXT("SetHeldItemCategory"));
+    G.SetCategory(SetCategory, TEXT("ItemCategory"), Category::None);
+    UK2Node_CallFunction* Update = G.On(G.Var(N::VRBodyRef), Refs.VRBody, TEXT("UpdateExplosiveSlot"));
+    G.Then(G.Entry(), Holding);
+    G.Chain(Holding->GetThenPin(), { Disarm, Clear, SetCategory, SetVisibility(G, false), Update });
+}
+
+// Grenade: the two arm sounds and a looping 0.4 s timer that runs FuseBeep. Mine: its arm sound.
+void BuildArm(FExplosivesGraph& G, UEdGraphPin* From)
+{
+    const FExplosivesRefs& Refs = G.Refs;
+    UEdGraphPin* HeldCategory = G.Out(G.Own(N::GetHeldExplosiveCategory), N::Result);
+    UK2Node_IfThenElse* IsGrenade = G.Branch(G.IsCategory(HeldCategory, Category::HandheldGrenade));
+    UK2Node_CallFunction* Timer = G.Library(UKismetSystemLibrary::StaticClass(), TEXT("K2_SetTimerDelegate"));
+    UK2Node_CreateDelegate* Beep = G.Nodes().Delegate(N::FuseBeep);
+    G.Link(Beep->GetDelegateOutPin(), G.In(Timer, TEXT("Delegate")));
+    G.SetDefault(Timer, TEXT("Time"), TEXT("0.4"));
+    G.SetDefault(Timer, TEXT("bLooping"), TEXT("true"));
+    UK2Node_VariableSet* Store = G.Set(N::FuseBeepTimer, G.ReturnValue(Timer));
+    G.Exec(From, IsGrenade);
+    G.Chain(IsGrenade->GetThenPin(), { SoundAtHeldMesh(G, Refs.StrikerSound), SoundAtHeldMesh(G, Refs.GrenadeFoleySound), Timer, Store });
+    G.Exec(IsGrenade->GetElsePin(), SoundAtHeldMesh(G, Refs.MineFoleySound));
+}
+
+void BuildDisarm(FExplosivesGraph& G, UEdGraphPin* From)
+{
+    UK2Node_CallFunction* Clear = G.Library(UKismetSystemLibrary::StaticClass(), TEXT("K2_ClearAndInvalidateTimerHandle"));
+    G.Link(G.Var(N::FuseBeepTimer), G.In(Clear, TEXT("Handle")));
+    G.Exec(From, Clear);
+}
+
+// Nothing happens when the value does not change, or when arming with nothing in the hand.
+void BuildSetHeldExplosiveArmed(FMenuGenBlueprint& BP, const FExplosivesRefs& Refs)
+{
+    FExplosivesGraph G(FunctionGraph(BP, N::SetHeldExplosiveArmed), Refs);
+    UEdGraphPin* Armed = G.Input(N::bArmed);
+    UEdGraphPin* Unchanged = G.BoolEquals(Armed, G.Var(N::bHeldExplosiveArmed));
+    UEdGraphPin* NothingToArm = G.And(Armed, G.Not(G.Out(G.Own(N::IsHoldingExplosive), N::Result)));
+    UK2Node_IfThenElse* Skip = G.Branch(G.Or(Unchanged, NothingToArm));
+    UK2Node_VariableSet* Store = G.Set(N::bHeldExplosiveArmed, Armed);
+    UK2Node_IfThenElse* Arming = G.Branch(Armed);
+    G.Then(G.Entry(), Skip);
+    G.Chain(Skip->GetElsePin(), { Store, Arming });
+    BuildArm(G, Arming->GetThenPin());
+    BuildDisarm(G, Arming->GetElsePin());
+}
+} // namespace
+
+UK2Node_CallFunction* ExplosivesHandlerBuild::SoundAtHeldMesh(FExplosivesGraph& G, USoundBase* Sound)
+{
+    UK2Node_CallFunction* Node = G.Library(UGameplayStatics::StaticClass(), TEXT("SpawnSoundAttached"));
+    G.SetObject(Node, TEXT("Sound"), Sound);
+    G.Link(G.Var(N::HeldExplosiveMesh), G.In(Node, TEXT("AttachToComponent")));
+    return Node;
+}
+
+void ExplosivesHandlerBuild::BuildHeldFunctions(FMenuGenBlueprint& Blueprint, const FExplosivesRefs& Refs)
+{
+    BuildShowHeldExplosiveMesh(Blueprint, Refs);
+    BuildReleaseHeldExplosive(Blueprint, Refs);
+    BuildSetHeldExplosiveArmed(Blueprint, Refs);
+}

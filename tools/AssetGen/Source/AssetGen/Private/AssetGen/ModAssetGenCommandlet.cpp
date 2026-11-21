@@ -7,6 +7,7 @@
 #include "AssetRegistryModule.h"
 #include "ButtonAtlasGen/ButtonAtlasGen.h"
 #include "CyberHudGen/CyberHudGen.h"
+#include "ExplosivesHandlerGen/ExplosivesHandlerGen.h"
 #include "HudIconGen/HudIconGen.h"
 #include "MenuGen/MenuGen.h"
 #include "Modules/ModuleManager.h"
@@ -34,6 +35,7 @@ TArray<FAssetGenerator> Generators(const FString& ModRoot)
         { TEXT("WristVitals"), &WristVitalsGen::Generate },
         { TEXT("ProjectileTrace"), &ProjectileTraceGen::Generate },
         { TEXT("ArmAnimation"), &ArmAnimationGen::Generate },
+        { TEXT("ExplosivesHandler"), &ExplosivesHandlerGen::Generate },
     };
 }
 

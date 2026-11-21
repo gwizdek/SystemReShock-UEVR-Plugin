@@ -45,18 +45,6 @@ UEdGraphNode* FMenuGenGraph::Start() const
     return Entry();
 }
 
-template <class NodeType>
-NodeType* FMenuGenGraph::Make(TFunctionRef<void(NodeType*)> Setup)
-{
-    FGraphNodeCreator<NodeType> Creator(*Graph);
-    NodeType* Node = Creator.CreateNode(false);
-    Setup(Node);
-    Node->NodePosX = NextX;
-    NextX += 320;
-    Creator.Finalize();
-    return Node;
-}
-
 UK2Node_CallFunction* FMenuGenGraph::Call(UClass* Owner, FName Function)
 {
     UFunction* Target = Owner->FindFunctionByName(Function);

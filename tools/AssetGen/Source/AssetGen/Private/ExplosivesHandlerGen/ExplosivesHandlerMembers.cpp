@@ -1,0 +1,109 @@
+#include "ExplosivesHandlerBuild.h"
+
+#include "AssetGenLog.h"
+#include "Components/ActorComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/Blueprint.h"
+#include "Engine/EngineTypes.h"
+#include "ExplosivesHandlerRefs.h"
+#include "K2Node_CustomEvent.h"
+#include "K2Node_Event.h"
+#include "MenuGen/MenuGenBlueprint.h"
+#include "MenuGen/MenuGenGraph.h"
+#include "MenuGen/MenuGenTypes.h"
+
+using namespace MenuGenPins;
+namespace N = ExplosivesHandlerNames;
+
+namespace
+{
+FEdGraphPinType StructType(UScriptStruct* Struct)
+{
+    FEdGraphPinType Type = Simple(UEdGraphSchema_K2::PC_Struct);
+    Type.PinSubCategoryObject = Struct;
+    return Type;
+}
+
+FMenuGenParam Param(FName Name, const FEdGraphPinType& Type)
+{
+    return FMenuGenParam{ Name, Type };
+}
+
+// A transform default is "location|pitch,yaw,roll|scale". The two offsets are the mirror images
+// of the right hand's offsets, relative to LeftHandItemSocket (see the plan).
+void AddVariables(FMenuGenBlueprint& BP, const FExplosivesRefs& Refs)
+{
+    const FEdGraphPinType Transform = StructType(TBaseStructure<FTransform>::Get());
+    BP.AddVariable(N::VRBodyRef, Object(Refs.VRBody));
+    BP.AddVariable(N::HandInteraction, Object(Refs.Hand));
+    BP.AddVariable(N::HeldExplosive, Object(Refs.Explosive));
+    BP.AddVariable(N::bHeldExplosiveArmed, Bool(), false, TEXT("false"));
+    BP.AddVariable(N::HeldExplosiveMesh, Object(USkeletalMeshComponent::StaticClass()));
+    BP.AddVariable(N::ExplosiveSlotSocketName, Name(), false, TEXT("ExplosiveSlotSocket"));
+    BP.AddVariable(N::ExplosiveSlotReach, Float(), false, TEXT("10.0"));
+    BP.AddVariable(N::FuseBeepTimer, StructType(FTimerHandle::StaticStruct()));
+    BP.AddVariable(N::HeldGrenadeOffset, Transform, false, TEXT("-1.66,-0.37,1.38|0,180,90|1,1,1"));
+    BP.AddVariable(N::HeldMineOffset, Transform, false, TEXT("0.34,-3.17,0.38|0,180,180|1,1,1"));
+}
+
+void AddFunctions(FMenuGenBlueprint& BP, const FExplosivesRefs& Refs)
+{
+    const TArray<FMenuGenParam> NoParams;
+    const TArray<FMenuGenParam> BoolResult = { Param(N::Result, Bool()) };
+    BP.AddFunction(N::IsHoldingExplosive, NoParams, BoolResult, true);
+    BP.AddFunction(N::GetHeldExplosiveCategory, NoParams, { Param(N::Result, Byte(Refs.Category)) }, true);
+    BP.AddFunction(N::CanTakeFromSlot, NoParams, BoolResult, false);
+    BP.AddFunction(N::TryTakeFromSlot, NoParams, BoolResult, false);
+    BP.AddFunction(N::TakeHeldExplosive, { Param(N::Manager, Object(Refs.Explosive)) }, NoParams, false);
+    BP.AddFunction(N::ShowHeldExplosiveMesh, NoParams, NoParams, false);
+    BP.AddFunction(N::ReleaseHeldExplosive, NoParams, NoParams, false);
+    BP.AddFunction(N::SetHeldExplosiveArmed, { Param(N::bArmed, Bool()) }, NoParams, false);
+}
+
+// The editor puts disabled BeginPlay and Tick nodes into a new component's event graph. They are
+// replaced by real ones, together with the FuseBeep event that SetHeldExplosiveArmed's timer runs.
+void AddEvents(FMenuGenBlueprint& BP)
+{
+    UEdGraph* EventGraph = BP.Blueprint()->UbergraphPages[0];
+    TArray<UK2Node_Event*> Defaults;
+    EventGraph->GetNodesOfClass<UK2Node_Event>(Defaults);
+    for (UK2Node_Event* Node : Defaults)
+    {
+        EventGraph->RemoveNode(Node);
+    }
+    FMenuGenGraph G(EventGraph);
+    for (const TCHAR* Event : { TEXT("ReceiveBeginPlay"), TEXT("ReceiveTick") })
+    {
+        G.Make<UK2Node_Event>([Event](UK2Node_Event* Node)
+        {
+            Node->EventReference.SetExternalMember(Event, UActorComponent::StaticClass());
+            Node->bOverrideFunction = true;
+        });
+    }
+    G.Make<UK2Node_CustomEvent>([](UK2Node_CustomEvent* Node)
+    {
+        Node->CustomFunctionName = N::FuseBeep;
+        Node->bIsEditable = true;
+    });
+}
+} // namespace
+
+void ExplosivesHandlerBuild::AddMembers(FMenuGenBlueprint& Blueprint, const FExplosivesRefs& Refs)
+{
+    AddVariables(Blueprint, Refs);
+    AddFunctions(Blueprint, Refs);
+    AddEvents(Blueprint);
+}
+
+UEdGraph* ExplosivesHandlerBuild::FunctionGraph(FMenuGenBlueprint& Blueprint, FName Name)
+{
+    for (UEdGraph* Graph : Blueprint.Blueprint()->FunctionGraphs)
+    {
+        if (Graph->GetFName() == Name)
+        {
+            return Graph;
+        }
+    }
+    UE_LOG(LogAssetGen, Error, TEXT("%s has no function graph %s"), *Blueprint.Blueprint()->GetName(), *Name.ToString());
+    return nullptr;
+}
