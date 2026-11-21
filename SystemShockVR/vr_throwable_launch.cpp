@@ -6,6 +6,7 @@
 #include "SDK/ITEM_HandheldExplosive_Base_classes.hpp"
 #include "SDK/ITEM_HandheldExplosive_Base_parameters.hpp"
 #include "SDK/ITEM_ExplosiveBase_classes.hpp"
+#include "SDK/WEAPON_GrenadeManager_classes.hpp"
 #include "SDK/InventoryBag_classes.hpp"
 #include "SDK/InventoryFunctionLibrary_classes.hpp"
 #include "SDK/STRUCT_WeaponMode_structs.hpp"
@@ -73,26 +74,35 @@ AExplosiveProjectile_Base_C* VRThrowableLaunch::throw_item(const ThrowContext& c
     release.profile->on_released(item);
     prepare_hands(context, release);
 
-    UITEM_ExplosiveBase_C* removed = take_armed_item(item);
-    if (removed == nullptr) {
+    const ThrownItem thrown = take_armed_item(item);
+    if (thrown.removed == nullptr) {
         API::get()->log_error("[vr_throwable_launch][throw_item] No armed %s to throw", release.profile->name);
         return nullptr;
     }
-    AExplosiveProjectile_Base_C* projectile = spawn_at_hand(context, removed, release);
+    AExplosiveProjectile_Base_C* projectile = launch(context, release, thrown);
+    if (projectile != nullptr) {
+        item->ArmTimestamp = -1.f;
+    }
+    return projectile;
+}
+
+AExplosiveProjectile_Base_C* VRThrowableLaunch::launch(const ThrowContext& context, const ThrowRelease& release,
+                                                       const ThrownItem& thrown) {
+    AExplosiveProjectile_Base_C* projectile = spawn_at_hand(context, thrown.removed, release);
     if (projectile == nullptr) {
-        API::get()->log_error("[vr_throwable_launch][throw_item] SpawnExplosive returned no %s", release.profile->name);
+        API::get()->log_error("[vr_throwable_launch][launch] SpawnExplosive returned no %s", release.profile->name);
         return nullptr;
     }
-    apply_damage_settings(item, projectile);
+    apply_damage_settings(release.item, projectile);
     const float speed = static_cast<float>(release.velocity.Magnitude());
-    release.profile->on_spawned({ .item = item, .removed_item = removed, .projectile = projectile, .speed = speed });
-    item->ArmTimestamp = -1.f;
+    release.profile->on_spawned({ .item = release.item, .removed_item = thrown.removed, .projectile = projectile,
+        .speed = speed, .armed_time = thrown.armed_time, .last_beep_time = thrown.last_beep_time });
     if (UPrimitiveComponent* body = physics_component(projectile)) {
         ThrowBodyClearance::begin(context.world, body);
         set_velocity(body, release);
     }
     else {
-        API::get()->log_error("[vr_throwable_launch][throw_item] %s has no physics component", release.profile->name);
+        API::get()->log_error("[vr_throwable_launch][launch] %s has no physics component", release.profile->name);
     }
     log_throw(context, release, speed);
     return projectile;
@@ -161,21 +171,32 @@ void VRThrowableLaunch::prepare_hands(const ThrowContext& context, const ThrowRe
     }
 }
 
-// ThrowExplosive: the armed item is no longer active and one of it leaves the bag.
-UITEM_ExplosiveBase_C* VRThrowableLaunch::take_armed_item(UITEM_HandheldExplosive_Base_C* item) {
+// ThrowExplosive: the armed item is no longer active and one of it leaves the bag. The fuse
+// continues from the handheld's ArmTimestamp, which keep_hot holds at "now", and a grenade
+// manager's last beep.
+ThrownItem VRThrowableLaunch::take_armed_item(UITEM_HandheldExplosive_Base_C* item) {
     UITEM_ExplosiveBase_C* armed = nullptr;
     item->GetArmedExplosiveItem(&armed);
     if (armed == nullptr) {
-        return nullptr;
+        return {};
     }
     item->SetActiveConsumableItem(nullptr);
+    const float last_beep = PluginUtils::is_a<UWEAPON_GrenadeManager_C>(item)
+        ? static_cast<UWEAPON_GrenadeManager_C*>(item)->LastFuseBeepTimestamp
+        : item->ArmTimestamp;
+    return { .removed = take_one(armed), .armed_time = item->ArmTimestamp, .last_beep_time = last_beep };
+}
+
+UITEM_ExplosiveBase_C* VRThrowableLaunch::take_one(UITEM_ConsumableBase_C* stack) {
     UInventoryBag_C* bag = nullptr;
-    armed->GetBag(&bag);
+    if (stack != nullptr) {
+        stack->GetBag(&bag);
+    }
     if (bag == nullptr) {
         return nullptr;
     }
     UITEM_Base_C* removed = nullptr;
-    bag->RemoveItemCount(armed, 1, &removed);
+    bag->RemoveItemCount(stack, 1, &removed);
     return PluginUtils::is_a<UITEM_ExplosiveBase_C>(removed) ? static_cast<UITEM_ExplosiveBase_C*>(removed) : nullptr;
 }
 

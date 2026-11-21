@@ -21,19 +21,28 @@ struct ThrowInputResult {
     bool grip_release_used{ false };
 };
 
-// The physical throw for throwables with a profile (vr_throwable_profiles.hpp).
+// The physical throw for throwables with a profile (vr_throwable_profiles.hpp), in either hand.
+// A hand holds one of two kinds of item:
 //
-// - The trigger arms while the grip is held: the plugin calls the game's primary attack, so
-//   the game's arm animation plays and its own TryArmExplosive runs.
-// - An armed item is hot but has no countdown in the hand: the plugin stops the game's fuse and
-//   moves ArmTimestamp to the current time every tick, so the fuse beep keeps its slowest rhythm.
+// - Equipped: the game's equipped handheld, which the game puts in the main hand. The trigger
+//   arms it while the grip is held: the plugin calls the game's primary attack, so the game's
+//   arm animation plays and its own TryArmExplosive runs. An armed item is hot but has no
+//   countdown in the hand: the plugin stops the game's fuse and moves ArmTimestamp to the
+//   current time every tick, so the fuse beep keeps its slowest rhythm.
+// - Handler: the explosive the hand's explosives handler holds, the offhand's from the body
+//   slot (VROffhandExplosive). The trigger arms it through the handler at once; the game's
+//   handheld is never touched.
+//
+// For both:
 // - A second trigger press disarms it.
 // - Releasing the grip takes the hand's velocity relative to the pawn and the pawn's velocity
 //   at that moment (VRControllers). An armed item is thrown from the hand with them and gets its
 //   full fuse from the throw. Released while still arming, it is thrown as soon as it is armed.
 // - Tracking is checked only at the release. When the VR runtime does not track the hand then,
-//   its pose is an estimate: the item is disarmed instead and stays in the hand. Losing tracking
-//   while holding does nothing, so tracking can come back before the throw.
+//   its pose is an estimate: an equipped item is disarmed instead and stays in the hand; the
+//   handler's item is not thrown, and the hand interaction's TryRelease lets go of it, because
+//   the open hand cannot keep it. Losing tracking while holding does nothing, so tracking can
+//   come back before the throw.
 //
 // See documentation/grenades.md.
 class VRThrowable final
@@ -73,9 +82,13 @@ private:
         ReleaseMotion release{};
     };
 
+    // Where the hand's item comes from (see the class comment).
+    enum class Source { Equipped, Handler };
+
     struct Held {
         SDK::UITEM_HandheldExplosive_Base_C* item{ nullptr };
         const ThrowableProfile* profile{ nullptr };
+        Source source{ Source::Equipped };
     };
 
     static void sync_body_flags(const ThrowContext& context);
@@ -83,8 +96,9 @@ private:
     static HandState& state(VRHand hand);
     static float play_time(const ThrowContext& context);
     static void update_hand(const ThrowContext& context, VRHand hand);
+    static void update_equipped(const ThrowContext& context, VRHand hand, const Held& held);
     static void use_trigger(const ThrowContext& context, VRHand hand, const ThrowButtons& buttons, const Held& held);
-    static void start_arming(const ThrowContext& context, VRHand hand);
+    static void start_arming(const ThrowContext& context, VRHand hand, const Held& held);
     static void disarm(const ThrowContext& context, VRHand hand, const Held& held);
     static bool use_grip_release(const ThrowContext& context, VRHand hand, const Held& held);
     static ReleaseMotion release_motion(const ThrowContext& context, VRHand hand);

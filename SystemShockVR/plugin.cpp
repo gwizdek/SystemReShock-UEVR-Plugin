@@ -92,6 +92,7 @@
 #include "vr_throwable.hpp"
 #include "vr_projectile_trace.hpp"
 #include "vr_aimed_throw.hpp"
+#include "vr_offhand_explosive.hpp"
 #include "vr_throwable_tuning.hpp"
 #include "vr_minimap.hpp"
 #include "vr_wrist_vitals.hpp"
@@ -1029,8 +1030,22 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
         if (right_throw.mute_trigger) {
             m_gamepad_right_trigger.mute_state(state);
         }
-        else if (m_gamepad_right_trigger.is_released()) {
-            VRAimedThrow::handle_trigger_release(throw_context());
+        else {
+            // Aimed throw: the game arms the equipped item; the release throws it from the hand.
+            VRAimedThrow::handle_trigger(throw_context(), VRHand::Right,
+                m_gamepad_right_trigger.is_pressed(), m_gamepad_right_trigger.is_released());
+        }
+
+        // The left hand arms and throws the explosive it took from the body slot the same way.
+        const ThrowInputResult left_throw = VRThrowable::handle_input(throw_context(), VRHand::Left, {
+            .grip_down = m_gamepad_left_shoulder.is_pressed() || m_gamepad_left_shoulder.is_held(),
+            .grip_released = m_gamepad_left_shoulder.is_released(),
+            .trigger_pressed = m_gamepad_left_trigger.is_pressed(),
+        });
+        if (!left_throw.mute_trigger) {
+            // Aimed throw: the press arms the held explosive, the release throws it.
+            VRAimedThrow::handle_trigger(throw_context(), VRHand::Left,
+                m_gamepad_left_trigger.is_pressed(), m_gamepad_left_trigger.is_released());
         }
 
         // Right Trigger
@@ -1082,9 +1097,11 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
             }
         }
 
-        // Left Trigger: holding it shows the expanded minimap. The game's ADS binding must not see
-        // it; auto ADS calls the aim input events itself.
-        VRMinimap::set_expanded(m_gamepad_left_trigger.is_pressed() || m_gamepad_left_trigger.is_held());
+        // Left Trigger: holding it shows the expanded minimap, except while the left hand holds an
+        // explosive, which the trigger arms. The game's ADS binding must not see it; auto ADS
+        // calls the aim input events itself.
+        const bool left_holds_explosive = VROffhandExplosive::held(throw_context(), VRHand::Left) != nullptr;
+        VRMinimap::set_expanded(!left_holds_explosive && (m_gamepad_left_trigger.is_pressed() || m_gamepad_left_trigger.is_held()));
         m_gamepad_left_trigger.mute_state(state);
 
         // Right Shoulder
@@ -1146,9 +1163,11 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
             // set hand pose: pointing
             g_vr_body->HandInteractionLeft()->SelectedPose() = E_ENUM_VRHandPose::NewEnumerator3;
 
-            // toggle energy shield gesture
+            // toggle energy shield gesture, unless TryGrab has just taken an explosive from the
+            // body slot, which can be close to the right wrist
             if (
                 g_vr_body->HandInteractionLeft()->HeldGrabComponent() == nullptr &&
+                VROffhandExplosive::held(throw_context(), VRHand::Left) == nullptr &&
                 g_vr_body->HandInteractionLeft()->IsReachingSocket(UKismetStringLibrary::Conv_StringToName(L"RightInnerWristSocket"), 5.0f)
                 ) {
 
@@ -1158,7 +1177,9 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
         if (m_gamepad_left_shoulder.is_released()) {
             // set undefined hand pose
             g_vr_body->HandInteractionLeft()->SelectedPose() = E_ENUM_VRHandPose::NewEnumerator0;
-
+        }
+        // A release that threw the held explosive does nothing else.
+        if (m_gamepad_left_shoulder.is_released() && !left_throw.grip_release_used) {
             // toggle holster gesture for held condsumable (Battery Pack)
             if (
                 g_vr_body->HandInteractionLeft()->IsReachingBackpack() &&
@@ -1306,6 +1327,7 @@ void UEVRPlugin::handle_game_state_change() {
             // consumed first, so the options are applied once per change, even when one throws
             m_game_state.consume();
             API::get()->log_warn("[plugin][handle_game_state_change] New Game State: %s", GameStateName[m_game_state.get()]);
+            VROffhandExplosive::set_in_play(throw_context(), m_game_state.get() == GAME_STATE_CITADEL_STATION);
             const UEVR_VRData* vr = API::get()->param()->vr;
             const UEVR_SDKData* sdk = API::get()->sdk();
 

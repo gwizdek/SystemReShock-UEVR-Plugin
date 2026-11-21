@@ -71,6 +71,10 @@ public:
 	static class UClass* StaticClass() { return reinterpret_cast<class UClass*>(BridgeClass()); }
 	static A_BP_VRBody_C* GetDefaultObj() { return reinterpret_cast<A_BP_VRBody_C*>(BridgeClass()->get_class_default_object()); }
 
+	static bridge::Prop& BridgeProp_ExplosiveProjectileTraceRight() { static bridge::Prop Ref{ L"ExplosiveProjectileTraceRight" }; return Ref; }
+	class UNiagaraComponent*& ExplosiveProjectileTraceRight() { return BridgeProp_ExplosiveProjectileTraceRight().ref<class UNiagaraComponent*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_ExplosiveProjectileTraceLeft() { static bridge::Prop Ref{ L"ExplosiveProjectileTraceLeft" }; return Ref; }
+	class UNiagaraComponent*& ExplosiveProjectileTraceLeft() { return BridgeProp_ExplosiveProjectileTraceLeft().ref<class UNiagaraComponent*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_ExplosivesHandlerLeft() { static bridge::Prop Ref{ L"ExplosivesHandlerLeft" }; return Ref; }
 	class U_BP_ExplosivesHandlerComponent_C*& ExplosivesHandlerLeft() { return BridgeProp_ExplosivesHandlerLeft().ref<class U_BP_ExplosivesHandlerComponent_C*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_ExplosivesHandlerRight() { static bridge::Prop Ref{ L"ExplosivesHandlerRight" }; return Ref; }
@@ -79,8 +83,6 @@ public:
 	class USkeletalMeshComponent*& HeldExplosiveMeshLeft() { return BridgeProp_HeldExplosiveMeshLeft().ref<class USkeletalMeshComponent*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_ExplosiveSlotMesh() { static bridge::Prop Ref{ L"ExplosiveSlotMesh" }; return Ref; }
 	class USkeletalMeshComponent*& ExplosiveSlotMesh() { return BridgeProp_ExplosiveSlotMesh().ref<class USkeletalMeshComponent*>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_ExplosiveProjectileTrace() { static bridge::Prop Ref{ L"ExplosiveProjectileTrace" }; return Ref; }
-	class UNiagaraComponent*& ExplosiveProjectileTrace() { return BridgeProp_ExplosiveProjectileTrace().ref<class UNiagaraComponent*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_Subtitles() { static bridge::Prop Ref{ L"Subtitles" }; return Ref; }
 	class UWidgetComponent*& Subtitles() { return BridgeProp_Subtitles().ref<class UWidgetComponent*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_UnreadMediaIcon() { static bridge::Prop Ref{ L"UnreadMediaIcon" }; return Ref; }
@@ -199,8 +201,6 @@ public:
 	bool& AutoADS() { return BridgeProp_AutoADS().ref<bool>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_BoundHackerInventory() { static bridge::Prop Ref{ L"BoundHackerInventory" }; return Ref; }
 	class UCOMP_HackerInventory_C*& BoundHackerInventory() { return BridgeProp_BoundHackerInventory().ref<class UCOMP_HackerInventory_C*>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_bProjectileTraceActive() { static bridge::Prop Ref{ L"bProjectileTraceActive" }; return Ref; }
-	bool& bProjectileTraceActive() { return BridgeProp_bProjectileTraceActive().ref<bool>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_bPhysicalGrenadeThrow() { static bridge::Prop Ref{ L"bPhysicalGrenadeThrow" }; return Ref; }
 	bool& bPhysicalGrenadeThrow() { return BridgeProp_bPhysicalGrenadeThrow().ref<bool>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_bPhysicalMineThrow() { static bridge::Prop Ref{ L"bPhysicalMineThrow" }; return Ref; }
@@ -213,6 +213,21 @@ public:
 	bool& bExplosiveSlotEnabled() { return BridgeProp_bExplosiveSlotEnabled().ref<bool>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_BoundHotbar() { static bridge::Prop Ref{ L"BoundHotbar" }; return Ref; }
 	class UCOMP_Hotbar_C*& BoundHotbar() { return BridgeProp_BoundHotbar().ref<class UCOMP_Hotbar_C*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_bProjectileTraceActiveLeft() { static bridge::Prop Ref{ L"bProjectileTraceActiveLeft" }; return Ref; }
+	bool& bProjectileTraceActiveLeft() { return BridgeProp_bProjectileTraceActiveLeft().ref<bool>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_bProjectileTraceActiveRight() { static bridge::Prop Ref{ L"bProjectileTraceActiveRight" }; return Ref; }
+	bool& bProjectileTraceActiveRight() { return BridgeProp_bProjectileTraceActiveRight().ref<bool>(this, BridgeClass()); }
+
+	// Function GetProjectileTrace (BlueprintCallable, BlueprintPure, BlueprintEvent)
+	static bridge::Func& BridgeFunc_GetProjectileTrace() { static bridge::Func Ref{ L"GetProjectileTrace", { L"Hand", L"Result" } }; return Ref; }
+	void GetProjectileTrace(E_ENUM_VRHand Hand, class UNiagaraComponent** Result)
+	{
+		bridge::Call BridgeCall(BridgeFunc_GetProjectileTrace(), bridge::as_uobject(this));
+		BridgeCall.set<E_ENUM_VRHand>(0, Hand);
+		if (Result != nullptr) { BridgeCall.set<class UNiagaraComponent*>(1, *Result); }
+		BridgeCall.invoke();
+		if (Result != nullptr) { *Result = BridgeCall.get<class UNiagaraComponent*>(1); }
+	}
 
 	// Function SetExplosiveSlotEnabled (BlueprintCallable, BlueprintEvent)
 	static bridge::Func& BridgeFunc_SetExplosiveSlotEnabled() { static bridge::Func Ref{ L"SetExplosiveSlotEnabled", { L"bEnabled" } }; return Ref; }
@@ -254,29 +269,32 @@ public:
 	}
 
 	// Function ProjectileTrace (BlueprintCallable, BlueprintEvent)
-	static bridge::Func& BridgeFunc_ProjectileTrace() { static bridge::Func Ref{ L"ProjectileTrace", { L"StartPosition", L"ForwardVector", L"GravityZ" } }; return Ref; }
-	void ProjectileTrace(const struct FVector& StartPosition, const struct FVector& ForwardVector, float GravityZ)
+	static bridge::Func& BridgeFunc_ProjectileTrace() { static bridge::Func Ref{ L"ProjectileTrace", { L"Hand", L"StartPosition", L"ForwardVector", L"GravityZ" } }; return Ref; }
+	void ProjectileTrace(E_ENUM_VRHand Hand, const struct FVector& StartPosition, const struct FVector& ForwardVector, float GravityZ)
 	{
 		bridge::Call BridgeCall(BridgeFunc_ProjectileTrace(), bridge::as_uobject(this));
-		BridgeCall.set<struct FVector>(0, StartPosition);
-		BridgeCall.set<struct FVector>(1, ForwardVector);
-		BridgeCall.set<float>(2, GravityZ);
+		BridgeCall.set<E_ENUM_VRHand>(0, Hand);
+		BridgeCall.set<struct FVector>(1, StartPosition);
+		BridgeCall.set<struct FVector>(2, ForwardVector);
+		BridgeCall.set<float>(3, GravityZ);
 		BridgeCall.invoke();
 	}
 
 	// Function StopProjectileTrace (BlueprintCallable, BlueprintEvent)
-	static bridge::Func& BridgeFunc_StopProjectileTrace() { static bridge::Func Ref{ L"StopProjectileTrace", {  } }; return Ref; }
-	void StopProjectileTrace()
+	static bridge::Func& BridgeFunc_StopProjectileTrace() { static bridge::Func Ref{ L"StopProjectileTrace", { L"Hand" } }; return Ref; }
+	void StopProjectileTrace(E_ENUM_VRHand Hand)
 	{
 		bridge::Call BridgeCall(BridgeFunc_StopProjectileTrace(), bridge::as_uobject(this));
+		BridgeCall.set<E_ENUM_VRHand>(0, Hand);
 		BridgeCall.invoke();
 	}
 
 	// Function StartProjectileTrace (BlueprintCallable, BlueprintEvent)
-	static bridge::Func& BridgeFunc_StartProjectileTrace() { static bridge::Func Ref{ L"StartProjectileTrace", {  } }; return Ref; }
-	void StartProjectileTrace()
+	static bridge::Func& BridgeFunc_StartProjectileTrace() { static bridge::Func Ref{ L"StartProjectileTrace", { L"Hand" } }; return Ref; }
+	void StartProjectileTrace(E_ENUM_VRHand Hand)
 	{
 		bridge::Call BridgeCall(BridgeFunc_StartProjectileTrace(), bridge::as_uobject(this));
+		BridgeCall.set<E_ENUM_VRHand>(0, Hand);
 		BridgeCall.invoke();
 	}
 
@@ -699,11 +717,12 @@ public:
 		if (Cls == nullptr) { bridge::warm_skipped(BridgeClassPath); return false; }
 		bool Ok = true;
 		Ok &= bridge::warm(Cls, {
+			&BridgeProp_ExplosiveProjectileTraceRight(),
+			&BridgeProp_ExplosiveProjectileTraceLeft(),
 			&BridgeProp_ExplosivesHandlerLeft(),
 			&BridgeProp_ExplosivesHandlerRight(),
 			&BridgeProp_HeldExplosiveMeshLeft(),
 			&BridgeProp_ExplosiveSlotMesh(),
-			&BridgeProp_ExplosiveProjectileTrace(),
 			&BridgeProp_Subtitles(),
 			&BridgeProp_UnreadMediaIcon(),
 			&BridgeProp_ActiveHazard(),
@@ -763,15 +782,17 @@ public:
 			&BridgeProp_HackerCurrentMontage(),
 			&BridgeProp_AutoADS(),
 			&BridgeProp_BoundHackerInventory(),
-			&BridgeProp_bProjectileTraceActive(),
 			&BridgeProp_bPhysicalGrenadeThrow(),
 			&BridgeProp_bPhysicalMineThrow(),
 			&BridgeProp_SlotExplosive(),
 			&BridgeProp_SlotExplosiveIndex(),
 			&BridgeProp_bExplosiveSlotEnabled(),
 			&BridgeProp_BoundHotbar(),
+			&BridgeProp_bProjectileTraceActiveLeft(),
+			&BridgeProp_bProjectileTraceActiveRight(),
 		});
 		Ok &= bridge::warm(Cls, {
+			&BridgeFunc_GetProjectileTrace(),
 			&BridgeFunc_SetExplosiveSlotEnabled(),
 			&BridgeFunc_UpdateExplosiveSlot(),
 			&BridgeFunc_IsExplosiveSlotShown(),

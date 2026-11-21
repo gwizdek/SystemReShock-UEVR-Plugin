@@ -7,6 +7,7 @@
 #include "SDK/WEAPON_ProximityMineManager_classes.hpp"
 #include "SDK/ITEM_ExplosiveBase_classes.hpp"
 #include "SDK/StreamingSaveGameSystem_classes.hpp"
+#include "SDK/HeadMountedDisplay_classes.hpp"
 #include "BridgeSDK/_BP_VRBody_classes.hpp"
 #include "BridgeSDK/_BP_HandInteractionComponent_classes.hpp"
 
@@ -14,6 +15,7 @@
 #include "plugin_utils.hpp"
 #include "vr_throwable_profiles.hpp"
 #include "vr_throwable.hpp"
+#include "vr_offhand_explosive.hpp"
 
 using namespace SDK;
 using namespace uevr;
@@ -39,17 +41,22 @@ float play_time(const ThrowContext& context) {
 
 } // namespace
 
-void VRAimedThrow::handle_trigger_release(const ThrowContext& context) {
+void VRAimedThrow::handle_trigger(const ThrowContext& context, VRHand hand, bool pressed, bool released) {
     try {
-        if (s_waiting_item != nullptr) {
+        if (pressed) {
+            arm_handler_explosive(context, hand);
+        }
+        if (!released) {
             return;
         }
-        if (const std::optional<HotExplosive> explosive = hot_explosive(context)) {
+        const std::optional<HotExplosive> explosive = hot_explosive(context, hand);
+        // An equipped item thrown a moment ago still waits for its montage.
+        if (explosive && (explosive->from_handler || s_waiting_item == nullptr)) {
             throw_explosive(context, *explosive);
         }
     }
     catch (...) {
-        API::get()->log_error("[vr_aimed_throw][handle_trigger_release] Exception");
+        API::get()->log_error("[vr_aimed_throw][handle_trigger] Exception");
     }
 }
 
@@ -59,7 +66,7 @@ void VRAimedThrow::handle_tick(const ThrowContext& context) {
             finish_when_montage_ends(context);
             return;
         }
-        const std::optional<HotExplosive> explosive = hot_explosive(context);
+        const std::optional<HotExplosive> explosive = hot_equipped_explosive(context);
         if (!explosive) {
             s_hot_item = nullptr;
             return;
@@ -87,8 +94,8 @@ void VRAimedThrow::keep_hot(const ThrowContext& context, const HotExplosive& exp
     VRThrowable::keep_hot(context, explosive.item);
 }
 
-std::optional<VRAimedThrow::Launch> VRAimedThrow::hot_launch(const ThrowContext& context) {
-    const std::optional<HotExplosive> explosive = hot_explosive(context);
+std::optional<VRAimedThrow::Launch> VRAimedThrow::hot_launch(const ThrowContext& context, VRHand hand) {
+    const std::optional<HotExplosive> explosive = hot_explosive(context, hand);
     return explosive ? launch(context, *explosive) : std::nullopt;
 }
 
@@ -104,8 +111,43 @@ const ThrowableProfile* VRAimedThrow::aimed_profile(const UITEM_WeaponBase_C* we
     return nullptr;
 }
 
+// The handler's explosive comes first: a hand that holds one cannot hold the equipped item.
+std::optional<VRAimedThrow::HotExplosive> VRAimedThrow::hot_explosive(const ThrowContext& context, VRHand hand) {
+    if (std::optional<HotExplosive> held = hot_handler_explosive(context, hand)) {
+        return held;
+    }
+    std::optional<HotExplosive> equipped = hot_equipped_explosive(context);
+    return equipped && equipped->hand == hand ? equipped : std::nullopt;
+}
+
+// The explosive of the hand's explosives handler while the aimed throw is on for it and the
+// handler armed it. The stack the game would consume next gives the item that would be thrown.
+std::optional<VRAimedThrow::HotExplosive> VRAimedThrow::hot_handler_explosive(const ThrowContext& context, VRHand hand) {
+    UITEM_HandheldExplosive_Base_C* item = VROffhandExplosive::held(context, hand);
+    const ThrowableProfile* profile = aimed_profile(item);
+    if (profile == nullptr || !VROffhandExplosive::is_armed(context, hand)) {
+        return std::nullopt;
+    }
+    UITEM_ConsumableBase_C* stack = nullptr;
+    item->GetBestSlottedItemToConsume(&stack);
+    if (!PluginUtils::is_a<UITEM_ExplosiveBase_C>(stack)) {
+        return std::nullopt;
+    }
+    return HotExplosive{ .item = item, .armed = static_cast<UITEM_ExplosiveBase_C*>(stack), .profile = profile,
+        .hand = hand, .from_handler = true };
+}
+
+// The trigger press arms the handler's explosive while the aimed throw is on for it; holding
+// the trigger then shows the path, and the release throws.
+void VRAimedThrow::arm_handler_explosive(const ThrowContext& context, VRHand hand) {
+    UITEM_HandheldExplosive_Base_C* item = VROffhandExplosive::held(context, hand);
+    if (aimed_profile(item) != nullptr && !VROffhandExplosive::is_armed(context, hand)) {
+        VROffhandExplosive::set_armed(context, hand, true);
+    }
+}
+
 // The equipped grenade or mine while the aimed throw is on for it and the trigger armed it.
-std::optional<VRAimedThrow::HotExplosive> VRAimedThrow::hot_explosive(const ThrowContext& context) {
+std::optional<VRAimedThrow::HotExplosive> VRAimedThrow::hot_equipped_explosive(const ThrowContext& context) {
     if (context.vr_body == nullptr || context.pawn == nullptr) {
         return std::nullopt;
     }
@@ -135,14 +177,14 @@ VRHand VRAimedThrow::holding_hand(const ThrowContext& context, const UITEM_Handh
     return in_left ? VRHand::Left : VRHand::Right;
 }
 
-// From the hand, along PlayerCamera at ThrowSpeed. The mod attaches PlayerCamera to the right
-// hand, so this is where the hand points.
+// From the hand, along the hand's motion controller at ThrowSpeed.
 std::optional<VRAimedThrow::Launch> VRAimedThrow::launch(const ThrowContext& context, const HotExplosive& explosive) {
+    USceneComponent* controller = VRControllers::component(context.vr_body, explosive.hand);
     const std::optional<FVector> start = VRThrowableLaunch::hand_spawn_location(context, explosive.hand);
-    if (!start) {
+    if (controller == nullptr || !start) {
         return std::nullopt;
     }
-    const FVector forward = context.pawn->PlayerCamera->GetForwardVector();
+    const FVector forward = controller->GetForwardVector();
     const FVector velocity = forward * explosive.armed->ThrowSpeed;
     const auto gravity_z = explosive.profile->path_gravity_z;
     return Launch{ .start = *start, .velocity = velocity, .gravity_z = gravity_z != nullptr ? gravity_z(velocity) : 0.f };
@@ -167,6 +209,10 @@ void VRAimedThrow::throw_explosive(const ThrowContext& context, const HotExplosi
         .hand = explosive.hand,
         .velocity = aimed->velocity,
     };
+    if (explosive.from_handler) {
+        VROffhandExplosive::throw_item(context, release);
+        return;
+    }
     if (VRThrowableLaunch::throw_item(context, release) == nullptr) {
         return;
     }

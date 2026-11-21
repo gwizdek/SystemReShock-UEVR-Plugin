@@ -41,17 +41,17 @@ void stop_hand_beep(UITEM_HandheldExplosive_Base_C* item) {
 }
 
 // WEAPON_GrenadeManager.LaunchExplosiveFromCamera: the grenade keeps the fuse time and the beep
-// rhythm of the hand, never detonates on contact, and gets contact damage from the speed.
+// rhythm of the hand, never detonates on contact, and gets contact damage from the speed. The
+// throw passes the hand's fuse times, so the offhand, which has no armed manager, works too.
 void initialize_grenade(const SpawnedThrowable& spawned) {
     if (!PluginUtils::is_a<AGrenadeProjectile_Base_C>(spawned.projectile)) {
         API::get()->log_error("[vr_throwable_profiles][initialize_grenade] Projectile is not a grenade");
         return;
     }
-    auto* manager = static_cast<UWEAPON_GrenadeManager_C*>(spawned.item);
     int32 contact_damage = 0;
     spawned.removed_item->GetContactDamageFromSpeed(spawned.speed, &contact_damage);
     static_cast<AGrenadeProjectile_Base_C*>(spawned.projectile)->InitializeGrenade(
-        manager->ArmTimestamp, manager->LastFuseBeepTimestamp, false, contact_damage);
+        spawned.armed_time, spawned.last_beep_time, false, contact_damage);
     API::get()->log_warn("[vr_throwable_profiles][initialize_grenade] speed=%.0f ContactDamage=%d", spawned.speed, contact_damage);
 }
 

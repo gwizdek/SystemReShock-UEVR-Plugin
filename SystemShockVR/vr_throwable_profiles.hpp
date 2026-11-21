@@ -28,6 +28,10 @@ struct SpawnedThrowable {
     SDK::AExplosiveProjectile_Base_C* projectile{ nullptr };
     // The launch speed in world units per second.
     float speed{ 0.f };
+    // Play times the thrown grenade's fuse continues from: when the item was armed and when its
+    // fuse beep last played (InitializeGrenade).
+    float armed_time{ 0.f };
+    float last_beep_time{ 0.f };
 };
 
 // What differs between throwables. VRThrowable runs the same steps for all of them: arm with
