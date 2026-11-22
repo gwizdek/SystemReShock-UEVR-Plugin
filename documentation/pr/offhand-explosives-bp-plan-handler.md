@@ -9,7 +9,7 @@
 > **Step A is done:** the AssetGen generator `ExplosivesHandler` made
 > `/Game/Mods/VRBody/_BP_ExplosivesHandlerComponent` (chunk 10), including the disarm animation
 > members of Step F, `TryReturnToBackpack` of Step G and the `HeldMineOffset` of Step H. Steps B
-> to H are done in the editor.
+> to I are done in the editor; Step I's material comes from the generator `SlotPlaceholder`.
 
 ## Why a separate component
 
@@ -375,6 +375,82 @@ hand: `HandInteractionLeft.InteractionPose` is 17, and the left hand is the mirr
 right one. If an offset is tuned again, keep the right one in `ExplosiveRightOffsets` of the
 `ArmAnimation` generator, run that generator and put the logged left offset into `HeldMineOffset`
 of the `ExplosivesHandler` generator.
+
+## Step I: the slot shows a placeholder while the left hand holds an explosive
+
+A grip release at the slot puts the left hand's explosive back (Step G). While the hand holds
+one, the slot shows the held explosive as a dim blue glow, so the player sees where it goes. The
+glow keeps the depth test: the hand and the body still cover it.
+
+**Generated (done).** The `SlotPlaceholder` generator made
+`/Game/Mods/VRBody/Materials/MI_ExplosiveSlotPlaceholder` (chunk 10): an instance of the game's
+`M_Pickup_Restoratives_Depth`, the glow of the cyberspace restorative pickup (additive, unlit,
+usable on skeletal meshes), with `Glow_Color` (0, 0.00257, 0.02). The parent is a stand-in at the
+game's path in chunk 0, never shipped, so in the game the instance runs on the game's material.
+
+**Editor work, `_BP_VRBody`:**
+
+- Variable `SlotPlaceholderMaterial`: Material Interface (object reference), default
+  `MI_ExplosiveSlotPlaceholder`.
+- New function `ShowSlotMesh`. It shows one explosive in the slot, with the materials it is given.
+  It takes over the mesh part of today's `UpdateExplosiveSlot` (from `LoadAsset_Blocking` to
+  `SetVisibility` (true)); move those nodes here and add the material loop.
+
+  **Signature.** Not pure, no return value, no local variables.
+
+  | Input | Type | Meaning |
+  |---|---|---|
+  | `Manager` | `ITEM_HandheldExplosive_Base` (object reference) | The explosive to show: its `DisplayMesh`, and its type for the offset. Both callers pass a valid one. |
+  | `Material` | Material Interface (object reference) | The material for every slot of the mesh. Left unconnected at the call, it is empty (None): the mesh shows its own materials. |
+
+  **Nodes, in execution order:**
+
+  1. `Load Asset Blocking`. `Asset` ← `Manager` → `Get Display Mesh` (the soft reference on the
+     manager, as today).
+  2. `Cast To SkeletalMesh`, the normal cast with execution pins. `Object` ← the return value of 1.
+     - Cast Failed → `ExplosiveSlotMesh` → `Set Visibility` (`New Visibility` false, `Propagate to
+       Children` false). Nothing after it: the function ends.
+  3. Cast succeeded → `ExplosiveSlotMesh` → `Set Skeletal Mesh` (`New Mesh` ← `As Skeletal Mesh`
+     of 2, `Reinit Pose` true).
+  4. `ExplosiveSlotMesh` → `Set Relative Transform` (`Sweep` false, `Teleport` false).
+     `New Transform` ← `Select Transform`:
+     - `A` ← `SlotMineOffset`, `B` ← `SlotGrenadeOffset`;
+     - `Pick A` ← `Success` of a pure `Cast To WEAPON_ProximityMineManager` with `Object` ←
+       `Manager` (right-click a cast node → Convert to pure cast). A mine uses the mine offset,
+       every grenade the grenade offset.
+  5. `For Loop` (the standard macro):
+     - `First Index` 0;
+     - `Last Index` ← `ExplosiveSlotMesh` → `Get Num Materials` → `Subtract` (integer) 1. Read it
+       after step 3: the count belongs to the new mesh;
+     - `Loop Body` → `ExplosiveSlotMesh` → `Set Material` (`Element Index` ← `Index` of the loop,
+       `Material` ← the function input `Material`).
+  6. `For Loop` `Completed` → `ExplosiveSlotMesh` → `Set Visibility` (`New Visibility` true,
+     `Propagate to Children` false).
+
+  **Why the loop runs every time, also for the normal mesh.** A material set with `Set Material`
+  is an override on the component, and it stays when `Set Skeletal Mesh` changes the mesh. So
+  after the placeholder, the normal explosive would still show the placeholder material. Setting
+  every slot to None removes the overrides, and the mesh draws its own materials again. The
+  engine's `EmptyOverrideMaterials` would do this in one call, but Blueprints cannot call it.
+  The frag grenade's mesh has one material slot (checked in the game); the loop also covers a
+  mesh with more.
+- `UpdateExplosiveSlot`, after `SET SlotExplosive` and `SET SlotExplosiveIndex` (unchanged):
+  1. Branch on `IsExplosiveSlotShown()`. True → `ShowSlotMesh` (`Manager` = `SlotExplosive`,
+     `Material` empty).
+  2. False → Branch on `bExplosiveSlotEnabled` AND `ExplosivesHandlerLeft.IsHoldingExplosive()`.
+     True → `ShowSlotMesh` (`Manager` = `ExplosivesHandlerLeft.HeldExplosive`, `Material` =
+     `SlotPlaceholderMaterial`). False → `ExplosiveSlotMesh.SetVisibility` (false).
+
+`IsExplosiveSlotShown` stays as it is. It is false while the left hand holds an explosive, so the
+placeholder offers nothing: the right hand cannot equip from it. The handler already calls
+`UpdateExplosiveSlot` when the hand takes and lets go of an explosive, and the plugin calls
+`SetExplosiveSlotEnabled` (false) when the MFD opens, which hides the placeholder.
+
+**Check after deploying:** take the slot grenade with the left hand: the slot shows the same
+grenade as a dim blue glow (`ExplosiveSlotMesh.GetMaterial(0)` is `MI_ExplosiveSlotPlaceholder`).
+Release the grip at the slot: the grenade is back, with `Grenades_Mat`. Take it again and throw
+it or put it back over the shoulder: the slot shows the normal grenade (or nothing, after the last
+one). Open the MFD while holding one: the slot is hidden.
 
 ## Steps 6 and 7
 

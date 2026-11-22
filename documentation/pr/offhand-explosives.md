@@ -183,9 +183,16 @@ The slot shows the mesh of the slot explosive when all of these are true:
    is alive. **Plugin:** on these state changes it calls `_BP_VRBody.SetExplosiveSlotEnabled`.
 4. The MFD is closed. **Plugin**, the same way.
 
-Otherwise the slot is empty. `_BP_VRBody.UpdateExplosiveSlot` works this out and sets the mesh. It
-runs on the hotbar's `OnAddedToHotbar` and `OnRemovedFromHotbar`, when the left hand takes or lets
-go of an explosive, and in `SetExplosiveSlotEnabled`. Nothing polls every tick.
+Otherwise the slot offers nothing. While the left hand holds an explosive (condition 2) and
+conditions 3 and 4 hold, the slot shows a **placeholder**: the held explosive's mesh in
+`MI_ExplosiveSlotPlaceholder`, a dim blue glow with the depth test. It shows where a grip release
+puts the explosive back. The placeholder offers nothing to take. `MI_ExplosiveSlotPlaceholder` is
+an instance of the game's `M_Pickup_Restoratives_Depth`, made by the AssetGen generator
+`SlotPlaceholder`.
+
+`_BP_VRBody.UpdateExplosiveSlot` works this out and sets the mesh and its materials. It runs on the
+hotbar's `OnAddedToHotbar` and `OnRemovedFromHotbar`, when the left hand takes or lets go of an
+explosive, and in `SetExplosiveSlotEnabled`. Nothing polls every tick.
 
 The slot counts every item of a type, also one that the main hand has equipped or armed. So even
 with one grenade left, the main hand can equip it and the offhand can take it from the slot. Both
@@ -261,7 +268,7 @@ For the offhand (`bIsMainHand` is false), the hand interaction:
    `ANIMBP_ProximityMine.GetDefaultParams` (see "The mine's hold pose"). The left mesh uses the
    mirror images of these offsets relative to `LeftHandItemSocket`, set per type when the mesh is
    shown;
-4. calls `VRBodyRef.UpdateExplosiveSlot()`, which hides the slot mesh.
+4. calls `VRBodyRef.UpdateExplosiveSlot()`, which shows the slot placeholder.
 
 When `TryGrab` takes the explosive, it returns without trying its other targets. Nothing leaves
 the bag: the MFD grid, the hotbar and every count stay as they are. The manager belongs to the
