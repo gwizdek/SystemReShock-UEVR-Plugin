@@ -88,14 +88,22 @@ def weapon_mesh_shown(pawn):
 
 
 def toggle_weapon(pawn, inventory, shown):
-    """Holsters (shown=False) or draws (shown=True) the equipped weapon; nothing when none is equipped."""
-    if address_of(uevr.field(inventory, "CurrentEquippedWeapon")) is None:
-        return False
-    if weapon_mesh_shown(pawn) == shown:
-        return False
     call(inventory, "ToggleWeaponEquipState")
     wait_until(lambda: weapon_mesh_shown(pawn) == shown, HOLSTER_TIMEOUT_S, "the weapon to change state")
+
+
+def holster(pawn, inventory):
+    """Holsters the drawn weapon. False when none is drawn."""
+    if address_of(uevr.field(inventory, "CurrentEquippedWeapon")) is None or not weapon_mesh_shown(pawn):
+        return False
+    toggle_weapon(pawn, inventory, shown=False)
     return True
+
+
+def draw_again(pawn, inventory):
+    """Draws the weapon that holster() put away. Holstering clears CurrentEquippedWeapon; the
+    toggle equips PreviousEquippedWeapon again."""
+    toggle_weapon(pawn, inventory, shown=True)
 
 
 def bone_transform(reply):
@@ -165,12 +173,12 @@ def main():
     anim = address_of(call(mesh, "GetAnimInstance")["result"])
     if inventory is None or mesh is None or anim is None:
         raise RuntimeError("No pawn with an inventory and arms; load a save in Citadel Station")
-    holstered = toggle_weapon(pawn, inventory, shown=False)
+    holstered = holster(pawn, inventory)
     try:
         capture_all(pawn, anim, mesh)
     finally:
         if holstered:
-            toggle_weapon(pawn, inventory, shown=True)
+            draw_again(pawn, inventory)
 
 
 if __name__ == "__main__":
