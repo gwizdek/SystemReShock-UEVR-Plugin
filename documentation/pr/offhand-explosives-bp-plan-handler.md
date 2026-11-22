@@ -135,10 +135,13 @@ its value.
      (nothing wired, so none) → `HandInteraction.SetHeldItemCategory` (`None`) →
      `HeldExplosiveMesh.SetVisibility` (false) → `VRBodyRef.UpdateExplosiveSlot`.
 - `TryReturnToBackpack`: not pure, output `Result` (Boolean). The hand keeps its explosive when
-  the grip opens; a grip release in the backpack zone puts it back, as the main hand's release
-  there holsters its weapon.
-  1. Branch on `IsHoldingExplosive()` AND `HandInteraction.IsReachingBackpack`.
-  2. True → `ReleaseHeldExplosive` → Return (`Result` true). False → Return (`Result` false).
+  the grip opens. A grip release puts it back in the backpack zone, as the main hand's release
+  there holsters its weapon, and at the slot, within the same reach as taking from it.
+  1. `HandInteraction.IsReachingSocket` (`InTogglerName` = `ExplosiveSlotSocketName`, `InRange` =
+     `ExplosiveSlotReach`), as in `CanTakeFromSlot`.
+  2. Branch on `IsHoldingExplosive()` AND (`HandInteraction.IsReachingBackpack` OR the return
+     value of step 1).
+  3. True → `ReleaseHeldExplosive` → Return (`Result` true). False → Return (`Result` false).
 - `SetHeldExplosiveArmed`: input `bArmed` (Boolean).
   1. Branch on `bArmed == bHeldExplosiveArmed` OR (`bArmed` AND NOT `IsHoldingExplosive()`).
      True → end.
@@ -304,7 +307,7 @@ Then compile HIC and the anim BP, and regenerate the BridgeSDK.
 Both hands hold an explosive the same way: it stays in the hand when the grip opens, and a grip
 release in the backpack zone over the shoulders puts an unarmed one back. The main hand does this
 with the equipped weapon and the plugin's holster gesture. The offhand does it through the
-handler's `TryReturnToBackpack` (Step A).
+handler's `TryReturnToBackpack` (Step A), which also puts it back on a grip release at the slot.
 
 - HIC `TryRelease`, the `IsHoldingExplosive()` branch at the start: replace the call
   `ExplosivesHandler.ReleaseHeldExplosive` with `ExplosivesHandler.TryReturnToBackpack`. Its
@@ -315,8 +318,9 @@ not throw, as before. The physical throw still needs the grip: the trigger arms 
 grip is held, and the release throws. The aimed throw does not need the grip.
 
 **Check after deploying:** take the slot grenade with the left hand and open the grip: the grenade
-stays in the hand. Release the grip over the left shoulder: it goes back to the slot. Arm it
-with the grip held and release the grip during a swing: it is thrown, and the hand is empty.
+stays in the hand. Release the grip over the left shoulder: it goes back to the slot. Take it
+again, then press and release the grip at the slot: it goes back too. Arm it with the grip held
+and release the grip during a swing: it is thrown, and the hand is empty.
 
 ## Step H: the proximity mine's hold pose
 

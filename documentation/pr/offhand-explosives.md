@@ -84,7 +84,7 @@ offhand explosive uses this path and never goes through the game's grenade manag
 | Taking the explosive (grip press at the slot) | BP | `_BP_HandInteractionComponent.TryGrab` |
 | Empty right hand at the slot: equip the slot explosive | BP | `TryGrab` → pawn `ReceiveInputForHotbarSlotByIndex` |
 | What the hand holds, `HeldItemCategory`, the hand mesh, the hold pose | BP | `_BP_HandInteractionComponent` |
-| Putting an unarmed explosive back (grip release in the backpack zone) | BP | `_BP_HandInteractionComponent.TryRelease` → handler `TryReturnToBackpack` |
+| Putting an unarmed explosive back (grip release in the backpack zone or at the slot) | BP | `_BP_HandInteractionComponent.TryRelease` → handler `TryReturnToBackpack` |
 | Letting go when the type runs out | BP | `_BP_HandInteractionComponent` tick |
 | Letting go on MFD, state change, death, plugin unload | Plugin calls BP | `plugin.cpp` → `ReleaseHeldExplosive` |
 | Left trigger and left grip routing, minimap | Plugin | `plugin.cpp` |
@@ -297,8 +297,9 @@ weapon.
 mesh and calls `VRBodyRef.UpdateExplosiveSlot()`. The inventory does not change, so nothing has to
 be put back and nothing can fail. These call it:
 
-- `TryRelease`, on a left grip release in the backpack zone over the shoulders, through the
-  handler's `TryReturnToBackpack`. A release anywhere else keeps the explosive in the hand, as the
+- `TryRelease`, on a left grip release in the backpack zone over the shoulders or at the slot,
+  through the handler's `TryReturnToBackpack`. At the slot the hand must be as close as for taking
+  from it (`ExplosiveSlotReach`). A release anywhere else keeps the explosive in the hand, as the
   main hand keeps an equipped grenade. The plugin calls `TryRelease` on every left grip release,
   as now. An armed explosive is thrown by the plugin before that (see "Throwing");
 - the plugin, after a throw, and for the automatic let-go below.
@@ -421,8 +422,8 @@ hand.
 **Aimed throw.** The left trigger press arms the explosive and shows the path from the left hand.
 Releasing the trigger throws it from the hand along the left motion controller's forward
 direction, at the item's `ThrowSpeed`. The grip is not needed: a grip release keeps the explosive
-in the hand, also while it is armed; only in the backpack zone it goes back, disarmed. This works
-the same for grenades and for the proximity mine.
+in the hand, also while it is armed; only in the backpack zone or at the slot it goes back,
+disarmed. This works the same for grenades and for the proximity mine.
 
 **The throw itself** uses the shared projectile steps of `VRThrowableLaunch` (finding 5). The
 item leaves the bag here, in the order of the game's `ThrowExplosive`:
@@ -490,9 +491,9 @@ The gun can then fire in the same tick as an offhand throw, and each goes where 
 |---|---|---|---|---|
 | Empty, at the slot, slot shows an explosive | `TryGrab` picks it up (BP) | as now | as now (minimap) | as now |
 | Empty, elsewhere | as now | as now | as now | as now |
-| Holding, unarmed | – (the physical throw arms only while it is held) | in the backpack zone `TryRelease` puts it back (BP); elsewhere nothing | physical throw with the grip held, aimed throw always: arms it (plugin) | – |
+| Holding, unarmed | – (the physical throw arms only while it is held) | in the backpack zone or at the slot `TryRelease` puts it back (BP); elsewhere nothing | physical throw with the grip held, aimed throw always: arms it (plugin) | – |
 | Holding, armed, physical throw | – | throws it (plugin) | disarms it (plugin) | – |
-| Holding, armed, aimed throw | – | in the backpack zone `TryRelease` puts it back disarmed (BP); elsewhere nothing | – | throws it (plugin) |
+| Holding, armed, aimed throw | – | in the backpack zone or at the slot `TryRelease` puts it back disarmed (BP); elsewhere nothing | – | throws it (plugin) |
 
 "As now" means the current gestures in `plugin.cpp` run unchanged. The plugin tells "holding"
 from the hand interaction's `HeldItemCategory`.

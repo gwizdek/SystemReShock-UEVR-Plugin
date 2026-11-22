@@ -122,16 +122,22 @@ void BuildReleaseHeldExplosive(FMenuGenBlueprint& BP, const FExplosivesRefs& Ref
 }
 
 // The hand keeps its explosive when the grip opens, as the main hand keeps an equipped grenade.
-// A grip release in the backpack zone over the shoulders puts it back, as the main hand's
-// release there holsters its weapon. Put back armed, it is disarmed (ReleaseHeldExplosive).
+// A grip release puts it back in two places: in the backpack zone over the shoulders, as the
+// main hand's release there holsters its weapon, and at the slot, within the reach that taking
+// from the slot uses (CanTakeFromSlot). Put back armed, it is disarmed (ReleaseHeldExplosive).
 // HIC's TryRelease calls this on every grip release while the hand holds an explosive.
 void BuildTryReturnToBackpack(FMenuGenBlueprint& BP, const FExplosivesRefs& Refs)
 {
     FExplosivesGraph G(FunctionGraph(BP, N::TryReturnToBackpack), Refs);
+    UEdGraphPin* Hand = G.Var(N::HandInteraction);
     UEdGraphPin* Holding = G.Out(G.Own(N::IsHoldingExplosive), N::Result);
-    UEdGraphPin* AtBackpack = G.Member(G.Var(N::HandInteraction), Refs.Hand, TEXT("IsReachingBackpack"));
-    UK2Node_IfThenElse* PutBack = G.Branch(G.And(Holding, AtBackpack));
-    G.Then(G.Entry(), PutBack);
+    UEdGraphPin* AtBackpack = G.Member(Hand, Refs.Hand, TEXT("IsReachingBackpack"));
+    UK2Node_CallFunction* AtSlot = G.On(Hand, Refs.Hand, TEXT("IsReachingSocket"));
+    G.Link(G.Var(N::ExplosiveSlotSocketName), G.In(AtSlot, TEXT("InTogglerName")));
+    G.Link(G.Var(N::ExplosiveSlotReach), G.In(AtSlot, TEXT("InRange")));
+    UK2Node_IfThenElse* PutBack = G.Branch(G.And(Holding, G.Or(AtBackpack, G.Out(AtSlot, TEXT("ReturnValue")))));
+    G.Then(G.Entry(), AtSlot);
+    G.Then(AtSlot, PutBack);
     G.Chain(PutBack->GetThenPin(), { G.Own(N::ReleaseHeldExplosive), G.ReturnBool(true) });
     G.Exec(PutBack->GetElsePin(), G.ReturnBool(false));
 }
