@@ -359,11 +359,19 @@ void VRBody::align_control_yaw_to_look_pivot(SDK::APAWN_Hacker_Simple_C* pawn) {
     API::get()->log_warn("[vr_body][align_control_yaw_to_look_pivot] Control yaw %.1f -> %.1f", control_yaw, rotation.Yaw);
 }
 
+// The actor's hidden flag is independent of each component's Visible flag, which the Blueprints
+// use for their own meshes (the explosive slot, the offhand explosive). A recursive SetVisibility
+// on VRBodyMesh would show those too. Actors attached to the body (access card, hardware panel)
+// keep their own hidden flag, so they are shown and hidden here as well. The hardware panel
+// holds neural HUD widgets, which only the Hacker Implant pawn has (hide_neural_hud_widgets).
 void VRBody::show_vr_body() {
     try {
-        g_vr_body->VRBodyMesh()->SetVisibility(true, true);
+        g_vr_body->SetActorHiddenInGame(false);
         if (g_vr_body->AccessCard() != nullptr) {
             g_vr_body->AccessCard()->SetActorHiddenInGame(false);
+        }
+        if (g_vr_body->HackerHardware() != nullptr && PluginUtils::is_a<APAWN_Hacker_Implant_C>(g_vr_body->HackerPawn())) {
+            g_vr_body->HackerHardware()->SetActorHiddenInGame(false);
         }
         g_vr_body->HackerPawn()->WeaponMesh->SetVisibility(true, true);
     }
@@ -375,8 +383,8 @@ void VRBody::show_vr_body() {
 
 // The VR body's wrist widget components and its hardware panel show the neural HUD's widgets,
 // which only the Hacker Implant pawn has. Without it, each component would show a standalone widget made from its
-// default WidgetClass: a minimap and a media display with nothing behind them. Hidden in game,
-// so show_vr_body, which sets the visibility of VRBodyMesh and its children, keeps them hidden.
+// default WidgetClass: a minimap and a media display with nothing behind them. They are also
+// hidden in game, so the off/on visibility toggles that refresh some of them cannot show them.
 void VRBody::hide_neural_hud_widgets(A_BP_VRBody_C* vr_body) {
     try {
         UWidgetComponent* components[] = {
@@ -406,9 +414,12 @@ void VRBody::hide_neural_hud_widgets(A_BP_VRBody_C* vr_body) {
 
 void VRBody::hide_vr_body() {
     try {
-        g_vr_body->VRBodyMesh()->SetVisibility(false, true);
+        g_vr_body->SetActorHiddenInGame(true);
         if (g_vr_body->AccessCard() != nullptr) {
             g_vr_body->AccessCard()->SetActorHiddenInGame(true);
+        }
+        if (g_vr_body->HackerHardware() != nullptr) {
+            g_vr_body->HackerHardware()->SetActorHiddenInGame(true);
         }
         g_vr_body->HackerPawn()->WeaponMesh->SetVisibility(false, true);
     }

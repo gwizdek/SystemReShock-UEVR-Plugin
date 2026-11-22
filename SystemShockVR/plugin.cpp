@@ -1474,7 +1474,8 @@ void UEVRPlugin::handle_game_state_change() {
                     sdk->functions->execute_command(L"r.postprocessing.disablematerials 0");
                     m_intro_laptop = nullptr;
                     if (is_valid_vr_body_hacker_simple_pawn()) {
-                        g_vr_body->VRBodyMesh()->SetVisibility(true, false);
+                        // An earlier state may have hidden the whole body (VRBody::hide_vr_body).
+                        g_vr_body->SetActorHiddenInGame(false);
                         m_pawn.get()->bUseControllerRotationPitch = false;
                         m_pawn.get()->bUseControllerRotationRoll = false;
                         m_pawn.get()->bUseControllerRotationYaw = true;
@@ -1496,7 +1497,8 @@ void UEVRPlugin::handle_game_state_change() {
 
                 case GAME_STATE_PSEUDOSPACE:
                     if (is_valid_vr_body_hacker_simple_pawn()) {
-                        g_vr_body->VRBodyMesh()->SetVisibility(true, false);
+                        // An earlier state may have hidden the whole body (VRBody::hide_vr_body).
+                        g_vr_body->SetActorHiddenInGame(false);
                         m_pawn.get()->bUseControllerRotationPitch = false;
                         m_pawn.get()->bUseControllerRotationRoll = false;
                         m_pawn.get()->bUseControllerRotationYaw = true;
@@ -1669,6 +1671,11 @@ void UEVRPlugin::handle_level_change() {
                     VRBody::initialize_laser_dot();
                     VRBody::overwrite_hacker_crouch_animations();
                     VRBody::initialize_minimap(m_neural_hud);
+                    // The new VR body's minimap and media display start invisible;
+                    // handle_media_display only applies changes of the HUD's state.
+                    bool media_display_visible = false;
+                    m_neural_hud->IsMediaDisplayVisible(&media_display_visible);
+                    VRBody::set_media_display_visibility(media_display_visible);
                     VRBody::initialize_hacker_hardware(m_neural_hud);
                     VRBody::initialize_active_hazard(m_neural_hud);
                     VRBody::initialize_unread_media_icon(m_neural_hud);

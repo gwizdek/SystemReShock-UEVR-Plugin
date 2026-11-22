@@ -188,7 +188,11 @@ void WorldUiLayer::update() {
 // Returns true when the slot is visible.
 bool WorldUiLayer::update_slot(int index) {
     const Slot& slot = m_slots[index];
-    const bool visible = slot.component->IsVisible() && !slot.component->bHiddenInGame;
+    // A hidden owner actor hides the component too: VRBody::hide_vr_body hides the whole VR body
+    // as an actor and leaves the components' own flags as they are.
+    const AActor* owner = slot.component->GetOwner();
+    const bool owner_hidden = owner != nullptr && owner->bHidden;
+    const bool visible = !owner_hidden && slot.component->IsVisible() && !slot.component->bHiddenInGame;
     const float alpha = visible ? slot.tint.A : 0.f;
     write_alpha(index, alpha);
     if (alpha <= 0.f) {

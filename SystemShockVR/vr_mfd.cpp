@@ -127,6 +127,9 @@ void VRMFD::show_mfd() {
             return;
         }
 
+        // The mask is a component of the VR body actor. When the MFD opens straight from a state
+        // that hid the whole body (VRBody::hide_vr_body), the actor must be shown for the mask.
+        g_vr_body->SetActorHiddenInGame(false);
         g_vr_body->MFDMaskComponent()->SetCollisionResponseToChannel(
             WIDGET_INTERACTION_TRACE_CHANNEL, SDK::ECollisionResponse::ECR_Block
         );

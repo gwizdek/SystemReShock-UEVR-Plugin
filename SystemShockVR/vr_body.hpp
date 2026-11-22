@@ -29,6 +29,9 @@ public:
     static void set_player_response_to_collision_channel(SDK::ECollisionChannel channel, SDK::ECollisionResponse response);
     static void reset_player_camera();
     static void align_control_yaw_to_look_pivot(SDK::APAWN_Hacker_Simple_C* pawn);
+    // Show and hide the whole VR body as an actor (SetActorHiddenInGame), together with the
+    // actors attached to it and the pawn's weapon mesh. The Visible flag of each component
+    // stays as the Blueprints and the plugin set it, so a mesh a Blueprint has hidden stays hidden.
     static void show_vr_body();
     static void hide_vr_body();
     static void hide_neural_hud_widgets(SDK::A_BP_VRBody_C* vr_body);
