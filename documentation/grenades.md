@@ -368,11 +368,18 @@ The text below says "grenade" for both.
 
 **Taking a grenade into a hand**
 
-- From the item selector: always into the right hand, as now.
-- From the belly holster, in front of the body at the belly: reach there with an empty hand and press
-  the grip. This works for either hand, and only while no weapon is equipped. When the other hand
-  holds a gun, the holster does nothing.
-- Release the grip at the holster with an unarmed grenade to put it back.
+- From the item selector: always into the right hand.
+- From the slot on the right hip, which shows the explosive in the lowest hotbar slot that holds
+  one. An empty right hand takes it the game's way: the grip there equips it, as the item selector
+  does. The left hand takes it with the grip into the offhand
+  (`_BP_ExplosivesHandlerComponent`); nothing leaves the inventory.
+- The grenade stays in the hand when the grip opens, in either hand.
+- To put an unarmed grenade back, release the grip over the shoulder, in the backpack zone. The
+  right hand holsters it (the holster gesture). The left hand puts it back into the slot
+  (`TryReturnToBackpack` of the handler, called by the hand interaction's `TryRelease`).
+- After a throw the left hand is empty; it takes the next grenade from the slot. The right hand
+  draws the next one by itself while any are left.
+- Opening the MFD or a menu empties the left hand. The grenade stays in the inventory.
 
 **Arming and throwing**
 
@@ -399,7 +406,8 @@ The text below says "grenade" for both.
   disarms as soon as the game has armed. Tracking is checked only at the release: losing it while
   holding does nothing, so it can come back before the throw. Without the runtime's state
   (unknown), the throw works as usual.
-- Releasing the grip with an unarmed grenade does nothing; the grenade stays in the hand.
+- Releasing the grip with an unarmed grenade does nothing; the grenade stays in the hand. In the
+  backpack zone the release puts it back (see above).
 - The vanilla throw and toss animations and their messages do not run for these grenades.
 - A grenade's contact damage comes from the release speed, with the game's
   `GetContactDamageFromSpeed`.

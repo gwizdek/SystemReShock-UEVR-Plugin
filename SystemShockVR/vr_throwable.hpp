@@ -34,6 +34,9 @@ struct ThrowInputResult {
 //   handheld is never touched.
 //
 // For both:
+// - The item stays in the hand when the grip opens. An unarmed item goes back only with a grip
+//   release in the backpack zone over the shoulders: the main hand's holster gesture, and for the
+//   handler's item the hand interaction's TryRelease (the handler's TryReturnToBackpack).
 // - A second trigger press disarms it. The handler's item is disarmed at once. The equipped
 //   item plays the game's arm animation again and is disarmed when it ends; the game has no
 //   disarm animation. A grip release meanwhile does nothing more.
@@ -41,10 +44,8 @@ struct ThrowInputResult {
 //   at that moment (VRControllers). An armed item is thrown from the hand with them and gets its
 //   full fuse from the throw. Released while still arming, it is thrown as soon as it is armed.
 // - Tracking is checked only at the release. When the VR runtime does not track the hand then,
-//   its pose is an estimate: an equipped item is disarmed instead and stays in the hand; the
-//   handler's item is not thrown, and the hand interaction's TryRelease lets go of it, because
-//   the open hand cannot keep it. Losing tracking while holding does nothing, so tracking can
-//   come back before the throw.
+//   its pose is an estimate: the item is disarmed instead and stays in the hand. Losing tracking
+//   while holding does nothing, so tracking can come back before the throw.
 //
 // See documentation/grenades.md.
 class VRThrowable final

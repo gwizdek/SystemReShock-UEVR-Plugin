@@ -84,7 +84,7 @@ offhand explosive uses this path and never goes through the game's grenade manag
 | Taking the explosive (grip press at the slot) | BP | `_BP_HandInteractionComponent.TryGrab` |
 | Empty right hand at the slot: equip the slot explosive | BP | `TryGrab` → pawn `ReceiveInputForHotbarSlotByIndex` |
 | What the hand holds, `HeldItemCategory`, the hand mesh, the hold pose | BP | `_BP_HandInteractionComponent` |
-| Letting go of an unarmed explosive (grip release) | BP | `_BP_HandInteractionComponent.TryRelease` |
+| Putting an unarmed explosive back (grip release in the backpack zone) | BP | `_BP_HandInteractionComponent.TryRelease` → handler `TryReturnToBackpack` |
 | Letting go when the type runs out | BP | `_BP_HandInteractionComponent` tick |
 | Letting go on MFD, state change, death, plugin unload | Plugin calls BP | `plugin.cpp` → `ReleaseHeldExplosive` |
 | Left trigger and left grip routing, minimap | Plugin | `plugin.cpp` |
@@ -113,7 +113,7 @@ assets of the current pak, read with the bytecode exporter.
 | 8 | [vr_aimed_throw.cpp](../../SystemShockVR/vr_aimed_throw.cpp) | One hot grenade or mine (`s_hot_item`, `s_waiting_item`), found through `CurrentEquippedWeapon`. The direction is `PlayerCamera` forward. `Launch` carries the path's gravity from the profile (`path_gravity_z`), because the mine's hover pulls it down less than gravity. | Per-hand state. Each hand aims with its own motion controller's forward. No throw reads `PlayerCamera` (see "PlayerCamera, weapon fire and throws"). |
 | 9 | [vr_projectile_trace.cpp](../../SystemShockVR/vr_projectile_trace.cpp) | One state (`s_active`) and one component (`ExplosiveProjectileTrace`, a child of the VR body root). It shows for a hot grenade or mine of the aimed throw. `_BP_VRBody.ProjectileTrace(StartPosition, ForwardVector, GravityZ)` predicts the path. The start point is computed in `on_pre_engine_tick`, before the pawn moves and before UEVR updates the controllers, so the path lags one frame behind the hand. | Two components on the motion controllers, per-hand state, for grenades and mines. |
 | 10 | [plugin.cpp:1085](../../SystemShockVR/plugin.cpp#L1085) left trigger | Holding the left trigger shows the expanded minimap (`VRMinimap::set_expanded`), and the game never sees that trigger. | While the left hand holds an explosive, the left trigger goes to the throw code and the minimap does not expand. |
-| 11 | [plugin.cpp:1141](../../SystemShockVR/plugin.cpp#L1141) left grip | Press: `TryGrab`, energy shield at `RightInnerWristSocket`. Release: battery pack holster and VisionUnit at the backpack, `TryRelease`. | Press: `TryGrab` takes from the slot first (BP). Release: the plugin throws an armed explosive first and then skips the other release actions; `TryRelease` lets go of an unarmed one (BP). The slot must not overlap the backpack zone. |
+| 11 | [plugin.cpp:1141](../../SystemShockVR/plugin.cpp#L1141) left grip | Press: `TryGrab`, energy shield at `RightInnerWristSocket`. Release: battery pack holster and VisionUnit at the backpack, `TryRelease`. | Press: `TryGrab` takes from the slot first (BP). Release: the plugin throws an armed explosive first and then skips the other release actions; `TryRelease` puts an unarmed one back in the backpack zone and keeps it in the hand elsewhere (BP). The slot must not overlap the backpack zone. |
 | 12 | `_BP_HandInteractionComponent` `HandleEventWeaponDrawn`, `HandleEventWeaponHolstered` | Both run for both hands on every draw and holster. For the hand that does not hold the weapon they set `HeldItemCategory` to `None`, or to `PickupItem` while it holds a grab component. Drawing a gun in the right hand would clear the left hand's explosive. | Both keep the held explosive's category while `HeldExplosive` is set. |
 | 13 | `_BP_HandInteractionComponent` `IsEmptyHand`, `TryGrab`, `HandleWeaponInteractionSources`, `HandleOverlappingInteractable`, `HandleOverlappingIndexFinger`, `HandleCollidingIndexFinger` | They test `IsHoldingWeapon` (and the grab component) to skip their work. A hand with a held explosive would still snap to the rifle's handguard, press keypads with its finger and grab objects. | They treat a held explosive like a held weapon. |
 | 14 | `_BP_HandInteractionComponent` `SetHeldItemCategory` | Sets `HeldItemCategory` and broadcasts `OnHeldItemCategoryChanged`. `_BP_InteractablesHighlighter.OnHeldItemCategoryChanged` turns the hand's highlight trace off for every category except `None`. | The hand interaction sets the category only through `SetHeldItemCategory`, so the left highlighter turns off while the hand holds an explosive. Nothing else to add. |
@@ -294,9 +294,10 @@ functions of audit findings 12 and 13 treat the held explosive like a held weapo
 mesh and calls `VRBodyRef.UpdateExplosiveSlot()`. The inventory does not change, so nothing has to
 be put back and nothing can fail. These call it:
 
-- `TryRelease`, on the left grip release with an unarmed explosive, at the slot or anywhere else.
-  The plugin calls `TryRelease` on every left grip release, as now. An armed explosive is thrown
-  by the plugin before that (see "Throwing");
+- `TryRelease`, on a left grip release in the backpack zone over the shoulders, through the
+  handler's `TryReturnToBackpack`. A release anywhere else keeps the explosive in the hand, as the
+  main hand keeps an equipped grenade. The plugin calls `TryRelease` on every left grip release,
+  as now. An armed explosive is thrown by the plugin before that (see "Throwing");
 - the plugin, after a throw, and for the automatic let-go below.
 
 **When the type runs out.** **Where:** BP. Every tick, the hand interaction reads
@@ -320,7 +321,7 @@ When the VR body is created again, the hand interaction and its state go with th
 **Where:** the plugin decides (input); the hand interaction stores the armed state and plays the
 beep.
 
-- The left grip holds the explosive. The hand mesh follows the left hand.
+- The explosive stays in the left hand when the grip opens. The hand mesh follows the left hand.
 - **Left trigger, unarmed:** the plugin calls `SetHeldExplosiveArmed(true)`. The left hand plays
   the mirrored arm animation (see the next section).
 - **Left trigger, armed:** the plugin calls `SetHeldExplosiveArmed(false)`. It stays in the hand.
@@ -389,13 +390,15 @@ Throw** for mines. It applies to both hands.
 **Physical throw.** Releasing the left grip with an armed explosive throws it, exactly as the main
 hand does: the left hand's velocity relative to the pawn, the profile's speed curve, the pawn's
 share, and the tracking check. The plugin does this before the other release actions and skips
-them afterwards. When the hand is not tracked at the release, nothing is thrown, and `TryRelease`
-lets go of it, because the open hand cannot keep it.
+them afterwards. When the hand is not tracked at the release, nothing is thrown: the explosive is
+disarmed and stays in the hand, as in the main hand. Arming needs the grip held, as in the main
+hand.
 
 **Aimed throw.** The left trigger press arms the explosive and shows the path from the left hand.
 Releasing the trigger throws it from the hand along the left motion controller's forward
-direction, at the item's `ThrowSpeed`. Releasing the grip while it is armed lets go of it through
-`TryRelease`; it is not thrown. This works the same for grenades and for the proximity mine.
+direction, at the item's `ThrowSpeed`. The grip is not needed: a grip release keeps the explosive
+in the hand, also while it is armed; only in the backpack zone it goes back, disarmed. This works
+the same for grenades and for the proximity mine.
 
 **The throw itself** uses the shared projectile steps of `VRThrowableLaunch` (finding 5). The
 item leaves the bag here, in the order of the game's `ThrowExplosive`:
@@ -427,8 +430,8 @@ every tick makes this rare.
   - **by the main hand:** the main hand draws nothing new, as now (`prepare_hands` cycles to the
     next weapon). The offhand's count check sees 0 and the explosive disappears from the left
     hand.
-- While the left hand holds an explosive, the left grip is held, so the left grip press gestures
-  (energy shield, grab) cannot start.
+- While the left hand holds an explosive, a left grip press grabs nothing (`TryGrab` returns at
+  `IsHoldingExplosive`), and the plugin skips the energy shield gesture.
 
 ### PlayerCamera, weapon fire and throws
 
@@ -463,9 +466,9 @@ The gun can then fire in the same tick as an offhand throw, and each goes where 
 |---|---|---|---|---|
 | Empty, at the slot, slot shows an explosive | `TryGrab` picks it up (BP) | as now | as now (minimap) | as now |
 | Empty, elsewhere | as now | as now | as now | as now |
-| Holding, unarmed | – | `TryRelease` lets go of it (BP) | arms it (plugin) | – |
+| Holding, unarmed | – (the physical throw arms only while it is held) | in the backpack zone `TryRelease` puts it back (BP); elsewhere nothing | physical throw with the grip held, aimed throw always: arms it (plugin) | – |
 | Holding, armed, physical throw | – | throws it (plugin) | disarms it (plugin) | – |
-| Holding, armed, aimed throw | – | `TryRelease` lets go of it (BP) | – | throws it (plugin) |
+| Holding, armed, aimed throw | – | in the backpack zone `TryRelease` puts it back disarmed (BP); elsewhere nothing | – | throws it (plugin) |
 
 "As now" means the current gestures in `plugin.cpp` run unchanged. The plugin tells "holding"
 from the hand interaction's `HeldItemCategory`.

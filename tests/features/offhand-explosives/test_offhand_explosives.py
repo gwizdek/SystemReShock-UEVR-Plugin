@@ -4,15 +4,18 @@ with the aimed throw and its path.
 What it checks, in the default display, from test-save_offhand-explosives (Save 45 with the frag
 grenade equipped in the right hand):
 - the left grip at the hip slot takes the slot explosive: the left hand's explosives handler
-  holds the frag manager, the hand's category is HandheldGrenade, the hand mesh shows and the slot
-  empties, while the count and the right hand's grenade stay;
-- physical throw, left: the left trigger arms it; opening the grip during a swing throws it along
-  the swing, one grenade leaves the bag, the left hand empties and the right hand keeps its grenade;
+  holds the frag manager, also after the grip opens, the hand's category is HandheldGrenade, the
+  hand mesh shows and the slot empties, while the count and the right hand's grenade stay;
+- a left grip release in the backpack zone over the left shoulder puts it back: the hand empties,
+  nothing leaves the bag and the slot shows it again;
+- physical throw, left: the trigger without the grip does not arm it; with the grip held it arms
+  it; opening the grip during a swing throws it along the swing, one grenade leaves the bag, the
+  left hand empties and the right hand keeps its grenade;
 - physical throw, right: the trigger with the grip held arms the equipped grenade (the game's arm
   animation); opening the grip during a swing throws it along the swing and the hand draws the
   next one;
-- aimed throw (the plugin's physical grenade throw switched off), left: holding the trigger arms
-  the grenade and shows the left path only; the release throws it along the left controller at
+- aimed throw (the plugin's physical grenade throw switched off), left: holding the trigger, with
+  the grip open, arms the grenade and shows the left path only; the release throws it along the left controller at
   the grenade's throw speed, not along PlayerCamera, which follows the right hand; the path hides;
 - aimed throw, right: holding the trigger shows the right path once the game armed the grenade;
   the release throws it along the right controller;
@@ -30,7 +33,7 @@ import sys
 import time
 
 import explosives
-from explosives import CATEGORY_GRENADE, FRAG, Explosives, angle, set_grip, set_trigger, take_from_slot
+from explosives import CATEGORY_GRENADE, FRAG, GRIP_FRAME_S, Explosives, angle, put_back, set_grip, set_trigger, take_from_slot
 from game_api import simhost, uevr
 from hand_moves import HandMoves
 from inventory import settled_equipped_weapon
@@ -55,6 +58,10 @@ AIMED_MAX_FLAT_ANGLE = 2.0
 FRAG_THROW_SPEED = 1200.0
 SPEED_TOLERANCE = 0.03
 NOT_CAMERA_MIN_ANGLE = 10.0
+# How long the hand must keep the explosive after the grip opens, and how long a trigger press
+# without the grip must leave it unarmed: a few input frames.
+GRIP_OPEN_QUIET_S = 0.3
+NOT_ARMED_WAIT_S = 0.3
 
 
 def wait_for(read, done, timeout_s):
@@ -113,18 +120,36 @@ def test_take(report, game, moves):
     report.begin("Left hand takes the slot explosive")
     count = game.frag_count()
     distance = take_from_slot(game, moves)
-    report.check("the left hand holds the frag grenade", game.held("left") == FRAG, f"{game.held('left')}, reach {distance:.1f} cm")
+    held = wait_stable(lambda: game.held("left"), quiet_s=GRIP_OPEN_QUIET_S, timeout_s=2.0)
+    report.check("the left hand holds the frag grenade, also after the grip opens", held == FRAG, f"{held}, reach {distance:.1f} cm")
     report.check("its category is HandheldGrenade", game.category("left") == CATEGORY_GRENADE, f"{game.category('left')}")
     report.check("the hand mesh shows and the slot is empty", game.shown(game.left_mesh) and not game.shown(game.slot_mesh))
     report.check("the count and the right hand's grenade stay", game.frag_count() == count and game.equipped() == FRAG,
                  f"count {count} -> {game.frag_count()}, right {game.equipped()}")
 
 
+def test_put_back(report, game, moves):
+    report.begin("Left hand puts it back over the shoulder")
+    count = game.frag_count()
+    distance, reaching = put_back(game, moves)
+    report.check("the hand is in the backpack zone", reaching, f"{distance:.1f} cm from the left shoulder's backpack socket")
+    empty = wait_for(lambda: game.held("left"), lambda held: held is None, 2.0) is None
+    report.check("the grip release there empties the hand, nothing leaves the bag", empty and game.frag_count() == count,
+                 f"left {game.held('left')}, count {count} -> {game.frag_count()}")
+    report.check("the slot shows it again", wait_for(lambda: game.shown(game.slot_mesh), bool, 2.0))
+
+
 def test_left_physical(report, game, moves):
     report.begin("Physical throw, left hand")
+    take_from_slot(game, moves)
     ready(moves, "left")
     click_trigger("left")
-    report.check("the left trigger arms it", wait_for(lambda: game.armed("left"), bool, 1.0))
+    report.check("the trigger without the grip does not arm it",
+                 wait_for(lambda: game.armed("left"), bool, NOT_ARMED_WAIT_S) is False and game.held("left") == FRAG)
+    set_grip("left", True)
+    time.sleep(GRIP_FRAME_S)  # the grip must be down in the input frame that sees the trigger
+    click_trigger("left")
+    report.check("the trigger with the grip held arms it", wait_for(lambda: game.armed("left"), bool, 1.0))
     count, seen = game.frag_count(), game.projectiles()
     moves.swing("left", SWING_DIRECTION, SWING_M, SWING_STEPS, SWING_INTERVAL_S)
     set_grip("left", False)
@@ -137,7 +162,7 @@ def test_right_physical(report, game, moves):
     report.begin("Physical throw, right hand")
     ready(moves, "right")
     set_grip("right", True)
-    time.sleep(0.05)  # the grip must be down in the input frame that sees the trigger
+    time.sleep(GRIP_FRAME_S)  # the grip must be down in the input frame that sees the trigger
     click_trigger("right")
     report.check("the trigger with the grip held arms it", wait_for(game.equipped_armed, bool, 3.0))
     count, seen = game.frag_count(), game.projectiles()
@@ -153,7 +178,7 @@ def test_aimed_left(report, game, moves):
     ready(moves, "left", rotation=[LEFT_AIM_YAW, 0, 0])
     set_trigger("left", 1.0)
     shown = wait_for(lambda: game.shown(game.trail["left"]), bool, 2.0)
-    report.check("holding the trigger arms it and shows the left path only",
+    report.check("holding the trigger, with the grip open, arms it and shows the left path only",
                  game.armed("left") and shown and not game.shown(game.trail["right"]))
     count, seen = game.frag_count(), game.projectiles()
     aim, camera = game.forward(game.controller["left"]), game.forward(game.camera)
@@ -195,7 +220,7 @@ def test_mfd(report, game, moves):
 
 
 def run(report, game, moves):
-    steps = [test_start, test_take, test_left_physical, test_right_physical]
+    steps = [test_start, test_take, test_put_back, test_left_physical, test_right_physical]
     for step in steps:
         try:
             step(report, game, moves)

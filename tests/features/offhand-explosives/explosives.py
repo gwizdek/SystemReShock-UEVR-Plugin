@@ -4,6 +4,7 @@ projectiles, and the setup steps both scripts share.
 """
 import math
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "test-scripts"))
@@ -23,6 +24,8 @@ PROJECTILE = "FragGrenadeProjectile"
 SLOT_SOCKET = "ExplosiveSlotSocket"
 CATEGORY_GRENADE = 3
 HANDS = ("left", "right")
+# A button state must stay at least one input frame for the plugin to see the press.
+GRIP_FRAME_S = 0.05
 
 
 def equip_frag():
@@ -45,8 +48,9 @@ def set_trigger(hand, value):
     simhost.send({"cmd": "analog", "hand": hand, "button": "trigger", "value": value})
 
 
-def take_from_slot(game, moves, hand="left"):
+def take_from_slot(game, moves, hand="left", open_grip=True):
     """The hand's grip at the hip slot, with the hand moved there in one pose (hand_moves.py).
+    The grip opens again afterwards unless open_grip is False; the hand keeps the explosive.
     Returns how far the hand's controller stayed from the slot socket."""
     set_grip(hand, False)
     distance = moves.reach(hand, game.slot_location(), tolerance_cm=2.0)
@@ -55,7 +59,21 @@ def take_from_slot(game, moves, hand="left"):
         wait_until(lambda: game.held(hand), bool, timeout_s=2.0)
     except TimeoutError:
         pass
+    if open_grip:
+        set_grip(hand, False)
     return distance
+
+
+def put_back(game, moves, hand="left"):
+    """A grip press and release in the backpack zone over the hand's shoulder, which puts an
+    unarmed explosive back. Returns how far the controller stayed from the backpack socket and
+    whether the hand interaction saw the hand in the zone."""
+    distance = moves.reach(hand, game.backpack_location(hand), tolerance_cm=2.0)
+    reaching = game.reaching_backpack(hand)
+    set_grip(hand, True)
+    time.sleep(GRIP_FRAME_S)
+    set_grip(hand, False)
+    return distance, reaching
 
 
 def angle(a, b):
@@ -118,6 +136,15 @@ class Explosives:
 
     def slot_location(self):
         return _vec(uevr.call(self.rig, "GetSocketLocation", {"InSocketName": SLOT_SOCKET}))
+
+    def backpack_location(self, hand):
+        """The backpack socket over the hand's shoulder; HIC's ComputeIsReachingBackpack measures
+        the motion controller's distance to it."""
+        socket = f"{hand.title()}ShoulderBackpackSocket"
+        return _vec(uevr.call(self.rig, "GetSocketLocation", {"InSocketName": socket}))
+
+    def reaching_backpack(self, hand):
+        return bool(uevr.field(self.interaction[hand], "IsReachingBackpack"))
 
     def projectiles(self):
         return {actor["address"] for actor in uevr.actors(PROJECTILE)}

@@ -256,12 +256,6 @@ bool VRThrowable::use_grip_release(const ThrowContext& context, VRHand hand, con
         return true;
     }
     const ReleaseMotion motion = release_motion(context, hand);
-    if (current.source == Source::Handler && !motion.tracked) {
-        API::get()->log_warn("[vr_throwable][use_grip_release] The %s hand was not tracked at the release; letting go without a throw",
-            VRControllers::hand_name(hand));
-        hand_state = {};
-        return false;
-    }
     if (hand_state.phase == Phase::Armed) {
         finish_release(context, hand, current, motion);
     }

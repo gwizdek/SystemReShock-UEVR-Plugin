@@ -8,9 +8,8 @@ the hand poses (simulator state), so the script does these:
 1. loads the test save, unless --no-load is given (then it uses the running level);
 2. waits for the frag grenade in the right hand;
 3. moves the left controller onto the hip slot socket (ExplosiveSlotSocket of
-   _BP_VRBody.VRBodyMesh) in one pose and holds the grip, which takes the slot explosive into the
-   left hand. Letting go of the grip drops it, so the grip stays held until the simulator's
-   `release`;
+   _BP_VRBody.VRBodyMesh) in one pose and presses the grip, which takes the slot explosive into
+   the left hand. The hand keeps it when the grip opens;
 4. poses both hands at eye level, 30 cm apart: --pose front shows the grenades' bands, --pose
    tops turns their top lights toward the camera.
 
