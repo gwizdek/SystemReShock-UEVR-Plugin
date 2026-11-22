@@ -71,7 +71,7 @@ BridgeSDK generator picks it up by itself.
 | `ExplosiveSlotSocketName` | Name | `ExplosiveSlotSocket` |
 | `ExplosiveSlotReach` | Float | 10.0 |
 | `FuseBeepTimer` | Timer Handle | |
-| `HeldGrenadeOffset` | Transform | Location (-1.66, -0.37, 1.38), Rotation X 90, Y 0, Z 180 |
+| `HeldGrenadeOffset` | Transform | Location (-1.36, -0.37, 1.38), Rotation X 91.1, Y 0, Z -170: the mirror of the right hand's (-1.7, -1, -2.8), X 1.1, Y -10, Z 0 at `RightHandGunSocket` |
 | `HeldMineOffset` | Transform | Location (0.34, -3.17, 0.38), Rotation X 180, Y 0, Z 180 |
 
 The editor cannot move variables from one Blueprint to another. Create them new here, with the same
