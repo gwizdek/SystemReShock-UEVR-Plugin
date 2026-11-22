@@ -29,11 +29,13 @@ FMenuGenParam Param(FName Name, const FEdGraphPinType& Type)
     return FMenuGenParam{ Name, Type };
 }
 
-// A transform default is "location|pitch,yaw,roll|scale". The two offsets are the mirror images
-// of the right hand's offsets from the anim BPs' GetDefaultParams (at RightHandGunSocket),
-// relative to LeftHandItemSocket, mirrored as the ArmAnimation generator mirrors the hands, with
-// the object's own X axis flipped (see the plan). The grenade's right offset is location
-// (-1.7, -1, -2.8), rotation X 1.1, Y -10, Z 0.
+// A transform default is "location|pitch,yaw,roll|scale". The two offsets are relative to
+// LeftHandItemSocket and are the mirror images of the right hand's offsets from the anim BPs'
+// GetDefaultParams (at RightHandGunSocket), mirrored as the ArmAnimation generator mirrors the
+// hands, with the object's own X axis flipped (see the plan). The grenade's right offset is
+// location (-1.7, -1, -2.8), rotation X 1.1, Y -10, Z 0. The mine's offset was tuned by eye here,
+// in the left hand; the right one, (2.43, -0.80, -1.06), rotation X 101.62, Y 44.79, Z -4.32, is
+// its mirror. The ArmAnimation generator logs the mirror of both right offsets.
 void AddVariables(FMenuGenBlueprint& BP, const FExplosivesRefs& Refs)
 {
     const FEdGraphPinType Transform = StructType(TBaseStructure<FTransform>::Get());
@@ -48,7 +50,7 @@ void AddVariables(FMenuGenBlueprint& BP, const FExplosivesRefs& Refs)
     BP.AddVariable(N::ExplosiveSlotReach, Float(), false, TEXT("10.0"));
     BP.AddVariable(N::FuseBeepTimer, StructType(FTimerHandle::StaticStruct()));
     BP.AddVariable(N::HeldGrenadeOffset, Transform, false, TEXT("-1.36,-0.37,1.38|0,-170,91.1|1,1,1"));
-    BP.AddVariable(N::HeldMineOffset, Transform, false, TEXT("0.34,-3.17,0.38|0,180,180|1,1,1"));
+    BP.AddVariable(N::HeldMineOffset, Transform, false, TEXT("2.77,-2.11,1.18|-3.06,135.13,-165.34|1,1,1"));
 }
 
 void AddFunctions(FMenuGenBlueprint& BP, const FExplosivesRefs& Refs)
