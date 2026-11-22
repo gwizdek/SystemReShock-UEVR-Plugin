@@ -210,6 +210,7 @@
     <ClInclude Include="vr_throwable_tuning.hpp" />
     <ClInclude Include="vr_minimap.hpp" />
     <ClInclude Include="vr_wrist_vitals.hpp" />
+    <ClInclude Include="vr_weapon_draw.hpp" />
     <ClInclude Include="world_ui.hpp" />
     <ClInclude Include="world_ui_layer.hpp" />
     <ClInclude Include="openxr_minimal.hpp" />
@@ -341,6 +342,7 @@
     <ClCompile Include="vr_throwable_tuning.cpp" />
     <ClCompile Include="vr_minimap.cpp" />
     <ClCompile Include="vr_wrist_vitals.cpp" />
+    <ClCompile Include="vr_weapon_draw.cpp" />
     <ClCompile Include="world_ui.cpp" />
     <ClCompile Include="world_ui_layer.cpp" />
     <ClCompile Include="openxr_runtime.cpp" />

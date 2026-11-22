@@ -96,6 +96,7 @@
 #include "vr_throwable_tuning.hpp"
 #include "vr_minimap.hpp"
 #include "vr_wrist_vitals.hpp"
+#include "vr_weapon_draw.hpp"
 #include "world_ui.hpp"
 
 #include <windows.h>
@@ -986,7 +987,8 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
         if (m_is_pulling_gun_out && m_is_right_hand_reaching_backpack.disabled()) {
             if (
                 !g_vr_body->HandInteractionRight()->IsHoldingWeapon() &&
-                g_vr_body->HandInteractionRight()->HeldGrabComponent() == nullptr
+                g_vr_body->HandInteractionRight()->HeldGrabComponent() == nullptr &&
+                VRWeaponDraw::can_draw(g_vr_body->HackerPawn()->COMP_HackerInventory)
                 ) {
                 SDK::FKey h_key_name{
                     .KeyName = SDK::UKismetStringLibrary::Conv_StringToName(L"H")

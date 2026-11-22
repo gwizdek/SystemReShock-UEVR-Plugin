@@ -25,6 +25,7 @@
 #include "vr_mfd_pointer.hpp"
 #include "vr_mfd_inventory.hpp"
 #include "vr_plugin_shared.hpp"
+#include "vr_weapon_draw.hpp"
 #include "plugin_utils.hpp"
 
 extern SDK::A_BP_VRBody_C* g_vr_body;
@@ -183,7 +184,8 @@ void VRMFD::close_mfd(UWIDGET_PlayerHUD_C* neural_hud) {
         );
         g_vr_body->MFDMaskComponent()->Hide();
 
-        if (g_vr_body->IsWeaponHolstered() && VRMFD::m_had_equipped_weapon) {
+        if (g_vr_body->IsWeaponHolstered() && VRMFD::m_had_equipped_weapon &&
+            VRWeaponDraw::can_draw(g_vr_body->HackerPawn()->COMP_HackerInventory)) {
             // use holster weapon button: show weapon
             SDK::FKey h_key_name{
                 .KeyName = SDK::UKismetStringLibrary::Conv_StringToName(L"H")
