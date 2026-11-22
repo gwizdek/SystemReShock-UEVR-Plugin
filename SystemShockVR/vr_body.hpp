@@ -34,6 +34,11 @@ public:
     // stays as the Blueprints and the plugin set it, so a mesh a Blueprint has hidden stays hidden.
     static void show_vr_body();
     static void hide_vr_body();
+    // Opens each hand whose grip is not held, as a grip release does in Citadel Station (the
+    // right hand only while it holds no weapon). The plugin sets the poses on grip press and
+    // release only in Citadel Station, so a grip let go in the MFD, the pause menu or an
+    // interaction would leave the hand pointing.
+    static void open_released_hands(bool left_grip_held, bool right_grip_held);
     static void hide_neural_hud_widgets(SDK::A_BP_VRBody_C* vr_body);
     static bool is_valid_hacker_implant();
     static void initialize_ads();

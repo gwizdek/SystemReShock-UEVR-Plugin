@@ -18,6 +18,7 @@
 #include "BridgeSDK/_BP_LaserDot_classes.hpp"
 #include "BridgeSDK/_BP_MFDMaskComponent_classes.hpp"
 #include "BridgeSDK/_BP_HackerHardware_classes.hpp"
+#include "BridgeSDK/_BP_HandInteractionComponent_classes.hpp"
 #include "BridgeSDK/_BP_DebugWidgetComponent_classes.hpp"
 #include "BridgeSDK/_WIDGET_VRHUD_classes.hpp"
 
@@ -411,6 +412,21 @@ void VRBody::hide_neural_hud_widgets(A_BP_VRBody_C* vr_body) {
         API::get()->log_error("[vr_body][hide_neural_hud_widgets] Exception");
     }
 }
+
+void VRBody::open_released_hands(bool left_grip_held, bool right_grip_held) {
+    try {
+        if (!left_grip_held) {
+            g_vr_body->HandInteractionLeft()->SelectedPose() = E_ENUM_VRHandPose::NewEnumerator0;
+        }
+        if (!right_grip_held && !g_vr_body->HandInteractionRight()->IsHoldingWeapon()) {
+            g_vr_body->HandInteractionRight()->SelectedPose() = E_ENUM_VRHandPose::NewEnumerator0;
+        }
+    }
+    catch (...) {
+        API::get()->log_error("[vr_body][open_released_hands] Exception");
+    }
+}
+
 
 void VRBody::hide_vr_body() {
     try {

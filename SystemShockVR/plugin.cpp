@@ -1401,6 +1401,7 @@ void UEVRPlugin::handle_game_state_change() {
                         m_pawn.get()->bUseControllerRotationRoll = false;
                         m_pawn.get()->bUseControllerRotationYaw = true;
                         VRBody::show_vr_body();
+                        VRBody::open_released_hands(m_gamepad_left_shoulder.get(), m_gamepad_right_shoulder.get());
 
                         API::UObjectHook::set_disabled(false);
                         vr->set_aim_method(m_default_aim_method);
