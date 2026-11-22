@@ -5,10 +5,10 @@ What it checks, in the default display, from test-save_offhand-explosives (Save 
 grenade equipped in the right hand):
 - the left grip at the hip slot takes the slot explosive: the left hand's explosives handler
   holds the frag manager, also after the grip opens away from the slot, the hand's category is
-  HandheldGrenade, the hand mesh shows and the slot empties, while the count and the right hand's
-  grenade stay;
+  HandheldGrenade, the hand mesh shows and the slot shows the placeholder
+  (MI_ExplosiveSlotPlaceholder), while the count and the right hand's grenade stay;
 - a left grip release in the backpack zone over the left shoulder puts it back: the hand empties,
-  nothing leaves the bag and the slot shows it again;
+  nothing leaves the bag and the slot shows the grenade again with its own material;
 - a left grip release at the slot puts it back the same way;
 - physical throw, left: the trigger without the grip does not arm it; with the grip held it arms
   it; opening the grip during a swing throws it along the swing, one grenade leaves the bag, the
@@ -21,8 +21,9 @@ grenade equipped in the right hand):
   the grenade's throw speed, not along PlayerCamera, which follows the right hand; the path hides;
 - aimed throw, right: holding the trigger shows the right path once the game armed the grenade;
   the release throws it along the right controller;
-- the MFD: opening it lets go of the left explosive and empties the slot; closing it shows the
-  slot again and keeps the empty hand's mesh hidden (VRBody::show_vr_body must not show it).
+- the MFD: opening it lets go of the left explosive and hides the slot; closing it shows the
+  slot again with the grenade's own material and keeps the empty hand's mesh hidden
+  (VRBody::show_vr_body must not show it).
 
 Needs: the game running with UEVR and the UEVR MCP plugin, tools/WmrSimHost running (`run 0`),
 and the deployed plugin built from SystemShockVR\\x64\\Release (plugin_flags.py). See
@@ -35,8 +36,8 @@ import sys
 import time
 
 import explosives
-from explosives import (CATEGORY_GRENADE, FRAG, GRIP_FRAME_S, Explosives, angle, put_back, put_back_at_slot, set_grip,
-                        set_trigger, take_from_slot)
+from explosives import (CATEGORY_GRENADE, FRAG, GRIP_FRAME_S, PLACEHOLDER_MATERIAL, Explosives, angle, put_back,
+                        put_back_at_slot, set_grip, set_trigger, take_from_slot)
 from game_api import simhost, uevr
 from hand_moves import HandMoves
 from inventory import settled_equipped_weapon
@@ -115,8 +116,9 @@ def test_start(report, game, moves):
     game.remember_frag_manager()
     moves.calibrate("left")
     mesh = uevr.field(game.slot_mesh, "SkeletalMesh") or {}
-    report.check("the slot shows the frag grenade", game.shown(game.slot_mesh) and "Grenades_Frag" in mesh.get("fullName", ""),
-                 mesh.get("fullName", "no mesh").split(".")[-1])
+    report.check("the slot shows the frag grenade with its own material",
+                 game.slot_normal() and "Grenades_Frag" in mesh.get("fullName", ""),
+                 f"{mesh.get('fullName', 'no mesh').split('.')[-1]}, {game.slot_material()}")
 
 
 def test_take(report, game, moves):
@@ -127,7 +129,10 @@ def test_take(report, game, moves):
     report.check("the left hand holds the frag grenade, also after the grip opens away from the slot", held == FRAG,
                  f"{held}, reach {distance:.1f} cm")
     report.check("its category is HandheldGrenade", game.category("left") == CATEGORY_GRENADE, f"{game.category('left')}")
-    report.check("the hand mesh shows and the slot is empty", game.shown(game.left_mesh) and not game.shown(game.slot_mesh))
+    placeholder = wait_for(game.slot_material, lambda name: name == PLACEHOLDER_MATERIAL, 2.0)
+    report.check("the hand mesh shows and the slot shows the placeholder",
+                 game.shown(game.left_mesh) and game.shown(game.slot_mesh) and placeholder == PLACEHOLDER_MATERIAL,
+                 f"slot material {placeholder}")
     report.check("the count and the right hand's grenade stay", game.frag_count() == count and game.equipped() == FRAG,
                  f"count {count} -> {game.frag_count()}, right {game.equipped()}")
 
@@ -140,7 +145,8 @@ def test_put_back(report, game, moves):
     empty = wait_for(lambda: game.held("left"), lambda held: held is None, 2.0) is None
     report.check("the grip release there empties the hand, nothing leaves the bag", empty and game.frag_count() == count,
                  f"left {game.held('left')}, count {count} -> {game.frag_count()}")
-    report.check("the slot shows it again", wait_for(lambda: game.shown(game.slot_mesh), bool, 2.0))
+    report.check("the slot shows it again with its own material", wait_for(game.slot_normal, bool, 2.0),
+                 f"{game.slot_material()}")
 
 
 def test_put_back_at_slot(report, game, moves):
@@ -153,7 +159,8 @@ def test_put_back_at_slot(report, game, moves):
     report.check("the grip release at the slot empties the hand, nothing leaves the bag",
                  taken == FRAG and empty and game.frag_count() == count,
                  f"taken {taken}, {distance:.1f} cm from the slot, left {game.held('left')}, count {count} -> {game.frag_count()}")
-    report.check("the slot shows it again", wait_for(lambda: game.shown(game.slot_mesh), bool, 2.0))
+    report.check("the slot shows it again with its own material", wait_for(game.slot_normal, bool, 2.0),
+                 f"{game.slot_material()}")
 
 
 def test_left_physical(report, game, moves):
@@ -232,7 +239,8 @@ def test_mfd(report, game, moves):
     report.check("the slot and the hand mesh are hidden", not game.shown(game.slot_mesh) and not game.shown(game.left_mesh))
     mfd.toggle()
     wait_for(mfd.is_open, lambda is_open: not is_open, 3.0)
-    report.check("closing it shows the slot again", wait_for(lambda: game.shown(game.slot_mesh), bool, 2.0))
+    report.check("closing it shows the slot again with the grenade's own material", wait_for(game.slot_normal, bool, 2.0),
+                 f"{game.slot_material()}")
     report.check("the empty hand's mesh stays hidden", not game.shown(game.left_mesh))
 
 

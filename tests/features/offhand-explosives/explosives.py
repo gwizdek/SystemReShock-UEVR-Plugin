@@ -22,6 +22,9 @@ SOURCE_SAVE = "Save 45"
 FRAG = "WEAPON_FragGrenadeManager_C"
 PROJECTILE = "FragGrenadeProjectile"
 SLOT_SOCKET = "ExplosiveSlotSocket"
+# The slot's material while the left hand holds an explosive, and the frag grenade's own material.
+PLACEHOLDER_MATERIAL = "MI_ExplosiveSlotPlaceholder"
+FRAG_MATERIAL = "Grenades_Mat"
 CATEGORY_GRENADE = 3
 HANDS = ("left", "right")
 # A button state must stay at least one input frame for the plugin to see the press.
@@ -156,6 +159,16 @@ class Explosives:
         owner = uevr.call(component, "GetOwner")
         owner_hidden = owner is not None and uevr.field(owner["address"], "bHidden")
         return bool(uevr.field(component, "bVisible")) and not uevr.field(component, "bHiddenInGame") and not owner_hidden
+
+    def slot_material(self):
+        """Name of the slot mesh's first material: the placeholder while the left hand holds an
+        explosive, the explosive's own material otherwise."""
+        material = uevr.call(self.slot_mesh, "GetMaterial", {"ElementIndex": 0})
+        return material["fullName"].rsplit(".", 1)[-1] if material else None
+
+    def slot_normal(self):
+        """The slot shows the frag grenade with its own material."""
+        return self.shown(self.slot_mesh) and self.slot_material() == FRAG_MATERIAL
 
     def slot_location(self):
         return _vec(uevr.call(self.rig, "GetSocketLocation", {"InSocketName": SLOT_SOCKET}))
