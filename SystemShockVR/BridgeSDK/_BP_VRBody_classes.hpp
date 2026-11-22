@@ -217,6 +217,10 @@ public:
 	bool& bProjectileTraceActiveLeft() { return BridgeProp_bProjectileTraceActiveLeft().ref<bool>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_bProjectileTraceActiveRight() { static bridge::Prop Ref{ L"bProjectileTraceActiveRight" }; return Ref; }
 	bool& bProjectileTraceActiveRight() { return BridgeProp_bProjectileTraceActiveRight().ref<bool>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_SlotMineOffset() { static bridge::Prop Ref{ L"SlotMineOffset" }; return Ref; }
+	struct FTransform& SlotMineOffset() { return BridgeProp_SlotMineOffset().ref<struct FTransform>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_SlotGrenadeOffset() { static bridge::Prop Ref{ L"SlotGrenadeOffset" }; return Ref; }
+	struct FTransform& SlotGrenadeOffset() { return BridgeProp_SlotGrenadeOffset().ref<struct FTransform>(this, BridgeClass()); }
 
 	// Function GetProjectileTrace (BlueprintCallable, BlueprintPure, BlueprintEvent)
 	static bridge::Func& BridgeFunc_GetProjectileTrace() { static bridge::Func Ref{ L"GetProjectileTrace", { L"Hand", L"Result" } }; return Ref; }
@@ -790,6 +794,8 @@ public:
 			&BridgeProp_BoundHotbar(),
 			&BridgeProp_bProjectileTraceActiveLeft(),
 			&BridgeProp_bProjectileTraceActiveRight(),
+			&BridgeProp_SlotMineOffset(),
+			&BridgeProp_SlotGrenadeOffset(),
 		});
 		Ok &= bridge::warm(Cls, {
 			&BridgeFunc_GetProjectileTrace(),
