@@ -1,15 +1,45 @@
-"""Sends commands to tools/WmrSimHost, which owns the simulated WMR headset."""
-import json
-import subprocess
-from pathlib import Path
+"""Sends commands to tools/WmrSimHost, which owns the simulated WMR headset.
 
-REPO = Path(__file__).resolve().parents[4]
-HOST_EXE = REPO / "tools" / "WmrSimHost" / "bin" / "Release" / "net48" / "WmrSimHost.exe"
+The host takes one JSON line per connection on its named pipe and answers with one line
+(tools/WmrSimHost/Pipe.cs). Talking to the pipe directly takes about 1 ms per command;
+starting `WmrSimHost.exe send` for each command took about 33 ms.
+"""
+import json
+import time
+
+PIPE = "\\\\.\\pipe\\WmrSimHost"
+# The pipe has one instance: after a reply the host needs a moment to open the next one.
+CONNECT_TIMEOUT_S = 3.0
+ERROR_PIPE_BUSY = 231
+
+
+def _connect():
+    deadline = time.perf_counter() + CONNECT_TIMEOUT_S
+    while True:
+        try:
+            return open(PIPE, "r+b", buffering=0)
+        except OSError as error:
+            busy = isinstance(error, FileNotFoundError) or getattr(error, "winerror", None) == ERROR_PIPE_BUSY
+            if not busy or time.perf_counter() > deadline:
+                raise RuntimeError(f"WmrSimHost is not running ({error})") from None
+            time.sleep(0.0005)
+
+
+def _request(line):
+    with _connect() as pipe:
+        pipe.write((line + "\n").encode("utf-8"))
+        reply = b""
+        while not reply.endswith(b"\n"):
+            chunk = pipe.read(4096)
+            if not chunk:
+                break
+            reply += chunk
+    return reply.decode("utf-8")
 
 
 def send(command):
     """Runs one host command and returns its "result". Raises on an error reply."""
-    out = subprocess.run([str(HOST_EXE), "send", json.dumps(command)], capture_output=True, text=True).stdout
+    out = _request(json.dumps(command))
     reply = json.loads(out)
     if not reply.get("ok"):
         raise RuntimeError(reply.get("error", out))

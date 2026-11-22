@@ -24,6 +24,8 @@ The modules in `tests\test-scripts\`:
 | `vr_input.py` | Controller input: hand rotation, trigger, grip, thumbstick. |
 | `waits.py` | Waits that poll for a state. |
 | `hand_pointer.py` | Points the right hand at a screen pixel with the fewest poses. |
+| `hand_moves.py` | Moves a hand's motion controller to a world point in one pose after a 3-pose calibration per level; swings a hand for a physical throw. |
+| `plugin_flags.py` | Sets a plugin switch that has no ini key (for example the physical grenade throw) in the running plugin for the length of a test. |
 | `mfd.py`, `mfd_actions.py` | MFD state, element positions, and clicks made of real input. |
 | `inventory.py` | The inventory grid in the MFD: items, free cells, where to point to pick up or drop an item, the equipped weapon. |
 | `test_saves.py` | Creates and deletes the per-feature test saves (see "Test saves" below). |
@@ -96,6 +98,9 @@ number of poses, and print both at the end of each run.
   `GetProjectedWindowBounds`, `GetProjectedCellLocationFromGridCoordinates`), turn them into the
   pose that reaches them, and set that pose once. `hand_pointer.py` calibrates once per level
   with 3 poses and then reaches a target in one pose.
+- **Send simulator commands through the pipe.** `simhost.send` writes to the host's named pipe
+  directly, about 0.1 ms per command; starting `WmrSimHost.exe send` for each one costs about
+  33 ms.
 - **Model how input maps to the game, and calibrate it once.** Measure first (a small grid of
   poses), find the model that fits, and solve for the pose in closed form. A linear guess
   over long moves costs correction poses.
