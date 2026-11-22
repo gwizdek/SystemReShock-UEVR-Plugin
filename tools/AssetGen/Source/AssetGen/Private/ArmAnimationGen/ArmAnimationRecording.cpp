@@ -52,6 +52,25 @@ bool ArmRecordingFrames(const TSharedPtr<FJsonObject>& Root, int32 BoneCount, TA
     return true;
 }
 
+// {"bone": name, "hand": name, "boneComponent": transform, "handComponent": transform}, optional.
+bool ArmRecordingHeldProp(const TSharedPtr<FJsonObject>& Root, FArmRecording& Out)
+{
+    const TSharedPtr<FJsonObject>* Held = nullptr;
+    if (!Root->TryGetObjectField(TEXT("heldProp"), Held)) return true;
+    FArmHeldProp Prop;
+    FString Bone, Hand;
+    if (!(*Held)->TryGetStringField(TEXT("bone"), Bone) || !(*Held)->TryGetStringField(TEXT("hand"), Hand) ||
+        !ArmRecordingTransform((*Held)->TryGetField(TEXT("boneComponent")), Prop.BoneComponent) ||
+        !ArmRecordingTransform((*Held)->TryGetField(TEXT("handComponent")), Prop.HandComponent))
+    {
+        return false;
+    }
+    Prop.Bone = FName(*Bone);
+    Prop.Hand = FName(*Hand);
+    Out.HeldProp = Prop;
+    return true;
+}
+
 bool ArmRecordingParse(const FString& Text, FArmRecording& Out)
 {
     TSharedPtr<FJsonObject> Root;
@@ -59,10 +78,10 @@ bool ArmRecordingParse(const FString& Text, FArmRecording& Out)
     double Length = 0.0;
     const TArray<TSharedPtr<FJsonValue>>* Bones = nullptr;
     if (!Root->TryGetNumberField(TEXT("length"), Length) || !Root->TryGetArrayField(TEXT("bones"), Bones)) return false;
-    Root->TryGetStringField(TEXT("montage"), Out.Montage);
+    Root->TryGetStringField(TEXT("animation"), Out.Animation);
     Out.Length = static_cast<float>(Length);
     for (const TSharedPtr<FJsonValue>& Bone : *Bones) Out.Bones.Add(FName(*Bone->AsString()));
-    return Out.Length > 0.f && ArmRecordingFrames(Root, Out.Bones.Num(), Out.Frames);
+    return Out.Length > 0.f && ArmRecordingFrames(Root, Out.Bones.Num(), Out.Frames) && ArmRecordingHeldProp(Root, Out);
 }
 } // namespace
 
@@ -84,7 +103,7 @@ bool Load(const FString& FileName, FArmRecording& Out)
         return false;
     }
     UE_LOG(LogAssetGen, Display, TEXT("Read %s: %d frames over %.3f s, %d bones, from %s"),
-        *File, Out.Frames.Num(), Out.Length, Out.Bones.Num(), *Out.Montage);
+        *File, Out.Frames.Num(), Out.Length, Out.Bones.Num(), *Out.Animation);
     return true;
 }
 } // namespace ArmAnimationRecording

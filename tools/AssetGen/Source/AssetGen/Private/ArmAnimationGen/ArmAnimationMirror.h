@@ -27,6 +27,12 @@ public:
     // False when the bone has no parent or a "Right" bone has no left partner.
     bool MirrorLocal(FName RightBone, const FTransform& RightLocal, FTransform& OutLeftLocal) const;
 
+    // Mirrors an object held by a right bone, given relative to that bone, onto the left partner:
+    //     InLeftBone = ObjectFlip * InRightBone * F(bone)^-1,
+    // with ObjectFlip turning the object's own X axis around, so that the result is a rotation and
+    // not a reflection. False when the bone has no left partner.
+    bool MirrorAttached(FName RightBone, const FTransform& InRightBone, FTransform& OutInLeftBone) const;
+
 private:
     bool Flip(int32 RightIndex, FMatrix& Out) const;
 

@@ -2,7 +2,9 @@
 
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
+#include "Engine/SkeletalMesh.h"
 #include "ArmAnimationMirror.h"
+#include "ArmAnimationOffsets.h"
 #include "ArmAnimationRecording.h"
 #include "AssetGen/AssetGenAsset.h"
 #include "AssetGen/AssetGenContext.h"
@@ -11,8 +13,40 @@
 namespace
 {
 constexpr const TCHAR* ArmSkeletonPath = TEXT("/Game/Mods/VRBody/_CH_Hacker_Rig_Skeleton._CH_Hacker_Rig_Skeleton");
-constexpr const TCHAR* GrenadeArmPath = TEXT("/Game/Mods/VRBody/HandAnimations/CHA_Hand_GrenadeArm_Left");
-constexpr const TCHAR* GrenadeArmRecording = TEXT("grenade_arm.json");
+// The VR rig's mesh, for the sockets that hold the explosives.
+constexpr const TCHAR* ArmMeshPath = TEXT("/Game/Mods/VRBody/_CH_Hacker_Rig._CH_Hacker_Rig");
+constexpr const TCHAR* MineHoldRecording = TEXT("mine_hold.json");
+
+// One sequence made from one recording.
+struct FArmSequenceSpec
+{
+    const TCHAR* PackagePath;
+    const TCHAR* RecordingFile;
+    // True: the right finger tracks become left finger tracks, mirrored. False: kept as recorded.
+    bool bMirrorToLeft;
+};
+
+const FArmSequenceSpec ArmSequences[] = {
+    { TEXT("/Game/Mods/VRBody/HandAnimations/CHA_Hand_GrenadeArm_Left"), TEXT("grenade_arm.json"), true },
+    { TEXT("/Game/Mods/VRBody/HandAnimations/CHA_Hand_ProxMineHold_Right"), MineHoldRecording, false },
+    { TEXT("/Game/Mods/VRBody/HandAnimations/CHA_Hand_ProxMineHold_Left"), MineHoldRecording, true },
+};
+
+// The right offsets that ANIMBP_FragGrenade and ANIMBP_ProximityMine return from GetDefaultParams,
+// at RightHandGunSocket. Keep them the same as the Blueprints by hand. The mine's is the mirror of
+// the left hand's HeldMineOffset, which was tuned by eye in the game: the game's own place for the
+// mine sticks out between the VR fingers.
+const FArmRightOffset ExplosiveRightOffsets[] = {
+    { TEXT("Frag grenade (ANIMBP_FragGrenade)"), FTransform(FRotator(-10.f, 0.f, 1.1f), FVector(-1.7f, -1.f, -2.8f)) },
+    { TEXT("Proximity mine (ANIMBP_ProximityMine)"), FTransform(FRotator(44.79f, -4.32f, 101.62f), FVector(2.43f, -0.80f, -1.06f)) },
+};
+
+// What the tracks of one sequence come from. Mirror is null when the tracks stay as recorded.
+struct FArmTrackSource
+{
+    const FArmRecording& Recording;
+    const FArmAnimationMirror* Mirror;
+};
 
 // The mod's own hand poses, made by hand in left and right pairs. The mirror is compared with
 // them and the difference is logged. They are not exact mirrors of each other, so a difference
@@ -26,18 +60,17 @@ bool IsRightBone(FName Bone)
     return !FArmAnimationMirror::LeftName(Bone).IsNone();
 }
 
-// One bone's keys over all frames: a right bone mirrored onto its left partner, any other bone
-// as recorded.
-bool ArmTrack(const FArmRecording& Recording, int32 BoneIndex, const FArmAnimationMirror& Mirror,
-              FName& OutBone, FRawAnimSequenceTrack& OutTrack)
+// One bone's keys over all frames: with a mirror, a right bone mirrored onto its left partner;
+// any other bone as recorded.
+bool ArmTrack(const FArmTrackSource& Source, int32 BoneIndex, FName& OutBone, FRawAnimSequenceTrack& OutTrack)
 {
-    const FName Bone = Recording.Bones[BoneIndex];
-    const bool bMirror = IsRightBone(Bone);
+    const FName Bone = Source.Recording.Bones[BoneIndex];
+    const bool bMirror = Source.Mirror != nullptr && IsRightBone(Bone);
     OutBone = bMirror ? FArmAnimationMirror::LeftName(Bone) : Bone;
-    for (const TArray<FTransform>& Frame : Recording.Frames)
+    for (const TArray<FTransform>& Frame : Source.Recording.Frames)
     {
         FTransform Key = Frame[BoneIndex];
-        if (bMirror && !Mirror.MirrorLocal(Bone, Frame[BoneIndex], Key)) return false;
+        if (bMirror && !Source.Mirror->MirrorLocal(Bone, Frame[BoneIndex], Key)) return false;
         OutTrack.PosKeys.Add(Key.GetTranslation());
         OutTrack.RotKeys.Add(Key.GetRotation());
         OutTrack.ScaleKeys.Add(Key.GetScale3D());
@@ -60,13 +93,13 @@ UAnimSequence* NewArmSequence(USkeleton* Skeleton, const FString& PackagePath, c
     return Sequence;
 }
 
-bool AddArmTracks(UAnimSequence* Sequence, const FArmRecording& Recording, const FArmAnimationMirror& Mirror)
+bool AddArmTracks(UAnimSequence* Sequence, const FArmTrackSource& Source)
 {
-    for (int32 BoneIndex = 0; BoneIndex < Recording.Bones.Num(); ++BoneIndex)
+    for (int32 BoneIndex = 0; BoneIndex < Source.Recording.Bones.Num(); ++BoneIndex)
     {
         FName Bone;
         FRawAnimSequenceTrack Track;
-        if (!ArmTrack(Recording, BoneIndex, Mirror, Bone, Track)) return false;
+        if (!ArmTrack(Source, BoneIndex, Bone, Track)) return false;
         if (Sequence->AddNewRawTrack(Bone, &Track) == INDEX_NONE)
         {
             UE_LOG(LogAssetGen, Error, TEXT("%s has no bone %s"), *Sequence->GetSkeleton()->GetName(), *Bone.ToString());
@@ -81,19 +114,35 @@ bool AddArmTracks(UAnimSequence* Sequence, const FArmRecording& Recording, const
 }
 
 bool MakeArmSequence(const FAssetGenContext& Context, USkeleton* Skeleton, const FArmAnimationMirror& Mirror,
-                     const TCHAR* PackagePath, const TCHAR* RecordingFile)
+                     const FArmSequenceSpec& Spec)
 {
-    if (AssetGenAsset::Exists(PackagePath) && !Context.bOverwrite)
+    if (AssetGenAsset::Exists(Spec.PackagePath) && !Context.bOverwrite)
     {
-        return AssetGenAsset::LoadExisting<UAnimSequence>(PackagePath) != nullptr;
+        return AssetGenAsset::LoadExisting<UAnimSequence>(Spec.PackagePath) != nullptr;
     }
     FArmRecording Recording;
-    if (!ArmAnimationRecording::Load(RecordingFile, Recording)) return false;
-    UAnimSequence* Sequence = NewArmSequence(Skeleton, PackagePath, Recording);
-    if (!AddArmTracks(Sequence, Recording, Mirror)) return false;
+    if (!ArmAnimationRecording::Load(Spec.RecordingFile, Recording)) return false;
+    UAnimSequence* Sequence = NewArmSequence(Skeleton, Spec.PackagePath, Recording);
+    if (!AddArmTracks(Sequence, { Recording, Spec.bMirrorToLeft ? &Mirror : nullptr })) return false;
     UE_LOG(LogAssetGen, Display, TEXT("%s: %d tracks, %d frames, %.3f s"),
-        PackagePath, Sequence->GetRawAnimationData().Num(), Recording.Frames.Num(), Recording.Length);
+        Spec.PackagePath, Sequence->GetRawAnimationData().Num(), Recording.Frames.Num(), Recording.Length);
     return AssetGenAsset::Save(Sequence, { AssetGen::ModChunk });
+}
+
+// Logs the game's grip on the mine and the left mirror of each explosive's right offset; the
+// offsets go into the Blueprints by hand.
+bool LogExplosiveOffsets(const FArmAnimationMirror& Mirror)
+{
+    const USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, ArmMeshPath);
+    FArmRecording Recording;
+    if (Mesh == nullptr)
+    {
+        UE_LOG(LogAssetGen, Error, TEXT("Cannot load %s"), ArmMeshPath);
+        return false;
+    }
+    return ArmAnimationRecording::Load(MineHoldRecording, Recording) &&
+           ArmAnimationOffsets::LogHeldPropOffsets(Mesh, Mirror, Recording) &&
+           ArmAnimationOffsets::LogMirroredOffsets(Mesh, Mirror, ExplosiveRightOffsets);
 }
 } // namespace
 
@@ -169,6 +218,10 @@ bool Generate(const FAssetGenContext& Context)
     FArmAnimationMirror Mirror;
     if (!Mirror.Init(Skeleton->GetReferenceSkeleton())) return false;
     for (const TCHAR* Pose : ArmMirrorCheckPoses) ArmAnimationCheck::AgainstPosePair(Skeleton, Mirror, Pose);
-    return MakeArmSequence(Context, Skeleton, Mirror, GrenadeArmPath, GrenadeArmRecording);
+    for (const FArmSequenceSpec& Spec : ArmSequences)
+    {
+        if (!MakeArmSequence(Context, Skeleton, Mirror, Spec)) return false;
+    }
+    return LogExplosiveOffsets(Mirror);
 }
 } // namespace ArmAnimationGen

@@ -77,6 +77,22 @@ bool FArmAnimationMirror::Flip(int32 RightIndex, FMatrix& Out) const
     return true;
 }
 
+bool FArmAnimationMirror::MirrorAttached(FName RightBone, const FTransform& InRightBone, FTransform& OutInLeftBone) const
+{
+    const int32 Bone = RefSkeleton != nullptr ? RefSkeleton->FindBoneIndex(RightBone) : INDEX_NONE;
+    FMatrix BoneFlip;
+    if (Bone == INDEX_NONE || LeftName(RightBone).IsNone() || !Flip(Bone, BoneFlip))
+    {
+        UE_LOG(LogAssetGen, Error, TEXT("No left partner for %s"), *RightBone.ToString());
+        return false;
+    }
+    FMatrix ObjectFlip = FMatrix::Identity;
+    ObjectFlip.M[0][0] = -1.f;
+    OutInLeftBone = FTransform(ObjectFlip * InRightBone.ToMatrixWithScale() * BoneFlip.Inverse());
+    OutInLeftBone.NormalizeRotation();
+    return true;
+}
+
 bool FArmAnimationMirror::MirrorLocal(FName RightBone, const FTransform& RightLocal, FTransform& OutLeftLocal) const
 {
     const int32 Bone = RefSkeleton != nullptr ? RefSkeleton->FindBoneIndex(RightBone) : INDEX_NONE;
