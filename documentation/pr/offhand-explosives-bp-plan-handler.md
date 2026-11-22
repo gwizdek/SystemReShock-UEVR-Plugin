@@ -8,7 +8,8 @@
 >
 > **Step A is done:** the AssetGen generator `ExplosivesHandler` made
 > `/Game/Mods/VRBody/_BP_ExplosivesHandlerComponent` (chunk 10), including the disarm animation
-> members of Step F. Steps B to E are done in the editor; Step F is next.
+> members of Step F and `TryReturnToBackpack` of Step G. Steps B to F are done in the editor;
+> Step G is next.
 
 ## Why a separate component
 
@@ -133,6 +134,11 @@ its value.
   2. `SetHeldExplosiveArmed` (`bArmed` false) → `EndDisarmAnimation` → `SET HeldExplosive`
      (nothing wired, so none) → `HandInteraction.SetHeldItemCategory` (`None`) →
      `HeldExplosiveMesh.SetVisibility` (false) → `VRBodyRef.UpdateExplosiveSlot`.
+- `TryReturnToBackpack`: not pure, output `Result` (Boolean). The hand keeps its explosive when
+  the grip opens; a grip release in the backpack zone puts it back, as the main hand's release
+  there holsters its weapon.
+  1. Branch on `IsHoldingExplosive()` AND `HandInteraction.IsReachingBackpack`.
+  2. True → `ReleaseHeldExplosive` → Return (`Result` true). False → Return (`Result` false).
 - `SetHeldExplosiveArmed`: input `bArmed` (Boolean).
   1. Branch on `bArmed == bHeldExplosiveArmed` OR (`bArmed` AND NOT `IsHoldingExplosive()`).
      True → end.
@@ -187,7 +193,7 @@ A pure function may hold a Branch and two Return nodes.
 | Function | Change |
 |---|---|
 | `TryGrab` | First nodes: Branch on `IsValid(ExplosivesHandler)` → true: Branch on `ExplosivesHandler.TryTakeFromSlot()` → true: return. Every other path goes on to the existing first node. Then the existing first test `IsHoldingWeapon` becomes `IsHoldingWeapon OR IsHoldingExplosive()`. |
-| `TryRelease` | First node: Branch on `IsHoldingExplosive()` → true: `ExplosivesHandler.ReleaseHeldExplosive`, then return. |
+| `TryRelease` | First node: Branch on `IsHoldingExplosive()` → true: `ExplosivesHandler.TryReturnToBackpack`, then return (Step G). |
 | `HandleEventWeaponDrawn` | In the branch where the weapon is for this hand (before `WeaponRef` is set): if `IsHoldingExplosive()`, call `ExplosivesHandler.ReleaseHeldExplosive` first, because the drawn item takes the hand. In the branch where it is for the other hand: the last step sets the category to `PickupItem` or `None`. Before it, if `IsHoldingExplosive()`, call `SetHeldItemCategory(ExplosivesHandler.GetHeldExplosiveCategory())` instead. |
 | `HandleEventWeaponHolstered` | The same as the second part above, in its branch that clears the hand. |
 | `IsEmptyHand` | Add `IsHoldingExplosive()` to the OR chain. |
@@ -291,6 +297,25 @@ once: the beep stops, the fingers play the arm motion once more, and the grenade
 motion ends. A trigger press during the motion arms the grenade again.
 
 Then compile HIC and the anim BP, and regenerate the BridgeSDK.
+
+## Step G: the offhand keeps its explosive when the grip opens
+
+Both hands hold an explosive the same way: it stays in the hand when the grip opens, and a grip
+release in the backpack zone over the shoulders puts an unarmed one back. The main hand does this
+with the equipped weapon and the plugin's holster gesture. The offhand does it through the
+handler's `TryReturnToBackpack` (Step A).
+
+- HIC `TryRelease`, the `IsHoldingExplosive()` branch at the start: replace the call
+  `ExplosivesHandler.ReleaseHeldExplosive` with `ExplosivesHandler.TryReturnToBackpack`. Its
+  `Result` is not needed. The branch still returns afterwards, so a release elsewhere does nothing.
+
+The plugin needs no change for this: it calls `TryRelease` on every left grip release that did
+not throw, as before. The physical throw still needs the grip: the trigger arms only while the
+grip is held, and the release throws. The aimed throw does not need the grip.
+
+**Check after deploying:** take the slot grenade with the left hand and open the grip: the grenade
+stays in the hand. Release the grip over the left shoulder: it goes back to the slot. Arm it
+with the grip held and release the grip during a swing: it is thrown, and the hand is empty.
 
 ## Steps 6 and 7
 

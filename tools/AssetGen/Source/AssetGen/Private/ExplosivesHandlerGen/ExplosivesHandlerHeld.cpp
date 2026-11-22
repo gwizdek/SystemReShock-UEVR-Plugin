@@ -121,6 +121,21 @@ void BuildReleaseHeldExplosive(FMenuGenBlueprint& BP, const FExplosivesRefs& Ref
     G.Chain(Holding->GetThenPin(), { Disarm, G.Own(N::EndDisarmAnimation), Clear, SetCategory, SetVisibility(G, false), Update });
 }
 
+// The hand keeps its explosive when the grip opens, as the main hand keeps an equipped grenade.
+// A grip release in the backpack zone over the shoulders puts it back, as the main hand's
+// release there holsters its weapon. Put back armed, it is disarmed (ReleaseHeldExplosive).
+// HIC's TryRelease calls this on every grip release while the hand holds an explosive.
+void BuildTryReturnToBackpack(FMenuGenBlueprint& BP, const FExplosivesRefs& Refs)
+{
+    FExplosivesGraph G(FunctionGraph(BP, N::TryReturnToBackpack), Refs);
+    UEdGraphPin* Holding = G.Out(G.Own(N::IsHoldingExplosive), N::Result);
+    UEdGraphPin* AtBackpack = G.Member(G.Var(N::HandInteraction), Refs.Hand, TEXT("IsReachingBackpack"));
+    UK2Node_IfThenElse* PutBack = G.Branch(G.And(Holding, AtBackpack));
+    G.Then(G.Entry(), PutBack);
+    G.Chain(PutBack->GetThenPin(), { G.Own(N::ReleaseHeldExplosive), G.ReturnBool(true) });
+    G.Exec(PutBack->GetElsePin(), G.ReturnBool(false));
+}
+
 // Set Timer by Event: runs the custom event once after Time seconds, or every Time seconds.
 UK2Node_CallFunction* SetTimer(FExplosivesGraph& G, FName Event, const FString& Time, bool bLooping)
 {
@@ -196,5 +211,6 @@ void ExplosivesHandlerBuild::BuildHeldFunctions(FMenuGenBlueprint& Blueprint, co
 {
     BuildShowHeldExplosiveMesh(Blueprint, Refs);
     BuildReleaseHeldExplosive(Blueprint, Refs);
+    BuildTryReturnToBackpack(Blueprint, Refs);
     BuildSetHeldExplosiveArmed(Blueprint, Refs);
 }

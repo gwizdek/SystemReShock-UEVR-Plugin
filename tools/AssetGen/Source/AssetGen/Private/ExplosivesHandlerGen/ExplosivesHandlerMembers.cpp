@@ -59,6 +59,7 @@ void AddFunctions(FMenuGenBlueprint& BP, const FExplosivesRefs& Refs)
     BP.AddFunction(N::TakeHeldExplosive, { Param(N::Manager, Object(Refs.Explosive)) }, NoParams, false);
     BP.AddFunction(N::ShowHeldExplosiveMesh, NoParams, NoParams, false);
     BP.AddFunction(N::ReleaseHeldExplosive, NoParams, NoParams, false);
+    BP.AddFunction(N::TryReturnToBackpack, NoParams, BoolResult, false);
     BP.AddFunction(N::SetHeldExplosiveArmed, { Param(N::bArmed, Bool()) }, NoParams, false);
 }
 

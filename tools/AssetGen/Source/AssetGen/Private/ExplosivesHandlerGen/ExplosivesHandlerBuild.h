@@ -35,6 +35,7 @@ constexpr const TCHAR* TryTakeFromSlot = TEXT("TryTakeFromSlot");
 constexpr const TCHAR* TakeHeldExplosive = TEXT("TakeHeldExplosive");
 constexpr const TCHAR* ShowHeldExplosiveMesh = TEXT("ShowHeldExplosiveMesh");
 constexpr const TCHAR* ReleaseHeldExplosive = TEXT("ReleaseHeldExplosive");
+constexpr const TCHAR* TryReturnToBackpack = TEXT("TryReturnToBackpack");
 constexpr const TCHAR* SetHeldExplosiveArmed = TEXT("SetHeldExplosiveArmed");
 constexpr const TCHAR* FuseBeep = TEXT("FuseBeep");
 constexpr const TCHAR* EndDisarmAnimation = TEXT("EndDisarmAnimation");
@@ -54,7 +55,7 @@ void AddMembers(FMenuGenBlueprint& Blueprint, const FExplosivesRefs& Refs);
 // IsHoldingExplosive, GetHeldExplosiveCategory, CanTakeFromSlot, TryTakeFromSlot, TakeHeldExplosive.
 void BuildSlotFunctions(FMenuGenBlueprint& Blueprint, const FExplosivesRefs& Refs);
 
-// ShowHeldExplosiveMesh, ReleaseHeldExplosive, SetHeldExplosiveArmed.
+// ShowHeldExplosiveMesh, ReleaseHeldExplosive, TryReturnToBackpack, SetHeldExplosiveArmed.
 void BuildHeldFunctions(FMenuGenBlueprint& Blueprint, const FExplosivesRefs& Refs);
 
 // BeginPlay, Tick, FuseBeep and EndDisarmAnimation.
