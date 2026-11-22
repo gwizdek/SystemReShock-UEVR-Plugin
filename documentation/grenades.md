@@ -250,7 +250,7 @@ and the same spin as above.
 ## How the VR mod handles grenades now
 
 - The mod's `ANIMBP_FragGrenade` implements `_BI_VRWeapon`. Its `GetDefaultParams` returns socket
-  `RightHandGunSocket`, offset (-2, -1, -2.8), `OutHand = Right`, `OutUseHackerPawnWeaponAnims = true`,
+  `RightHandGunSocket`, offset (-1.7, -1, -2.8) with rotation X 1.1, Y -10, `OutHand = Right`, `OutUseHackerPawnWeaponAnims = true`,
   `OutIsHandheldConsumable = false`, `OutIsHandheldExplosive = true`, item category `HandheldGrenade`.
   The hand is fixed to the right hand. `ANIMBP_ProximityMine` returns `HandheldProximityMine`.
 - `_BP_HandInteractionComponent.HandleEventWeaponDrawn` stores these values on the hand.
