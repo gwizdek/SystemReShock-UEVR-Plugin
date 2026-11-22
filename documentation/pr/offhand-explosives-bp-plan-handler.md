@@ -8,8 +8,8 @@
 >
 > **Step A is done:** the AssetGen generator `ExplosivesHandler` made
 > `/Game/Mods/VRBody/_BP_ExplosivesHandlerComponent` (chunk 10), including the disarm animation
-> members of Step F and `TryReturnToBackpack` of Step G. Steps B to F are done in the editor;
-> Step G is next.
+> members of Step F, `TryReturnToBackpack` of Step G and the `HeldMineOffset` of Step H. Steps B
+> to H are done in the editor.
 
 ## Why a separate component
 
@@ -72,7 +72,7 @@ BridgeSDK generator picks it up by itself.
 | `ExplosiveSlotReach` | Float | 10.0 |
 | `FuseBeepTimer` | Timer Handle | |
 | `HeldGrenadeOffset` | Transform | Location (-1.36, -0.37, 1.38), Rotation X 91.1, Y 0, Z -170: the mirror of the right hand's (-1.7, -1, -2.8), X 1.1, Y -10, Z 0 at `RightHandGunSocket` |
-| `HeldMineOffset` | Transform | Location (0.34, -3.17, 0.38), Rotation X 180, Y 0, Z 180 |
+| `HeldMineOffset` | Transform | Location (2.77, -2.11, 1.18), Rotation X -165.34, Y -3.06, Z 135.13: tuned by eye in the game; the right hand's mine offset is its mirror (Step H) |
 
 The editor cannot move variables from one Blueprint to another. Create them new here, with the same
 names and defaults as in HIC. Step E deletes the HIC copies.
@@ -245,7 +245,8 @@ hand interaction component picks the pose; the anim BP needs no reference to the
   `HeldItemCategory`.
   - `HandheldGrenade` → `InteractionPose` = `GrenadeArmed` when
     `ExplosivesHandler.bHeldExplosiveArmed` is true, else `GrenadeHold`.
-  - `HandheldProximityMine` → `InteractionPose` = `HoldItem`. The mine has no hand animation.
+  - `HandheldProximityMine` → `InteractionPose` = `HoldItem`. Step H replaces it with the mine's
+    own pose.
 - `_CH_Hacker_Rig_Skeleton_AnimBlueprint`, the Blend Poses (_ENUM_VRHandPose) in "Left Hand
   Interaction Pose":
   - `Grenade Hold Pose` ← Sequence Evaluator of `CHA_Hand_GrenadeArm_Left`, Explicit Time 0: the
@@ -316,6 +317,60 @@ grip is held, and the release throws. The aimed throw does not need the grip.
 **Check after deploying:** take the slot grenade with the left hand and open the grip: the grenade
 stays in the hand. Release the grip over the left shoulder: it goes back to the slot. Arm it
 with the grip held and release the grip during a swing: it is thrown, and the hand is empty.
+
+## Step H: the proximity mine's hold pose
+
+The game holds the mine with one grip. The fingers and the mine's place in the hand are the same in
+the mine's idle, ready idle, arm and throw animations (checked in the game); only the draw
+animation moves the fingers. The VR hands do not show this grip yet: the right hand copies the
+fingers from the pawn's arms but puts the mine on the back of the fingers (offset rotation X 90),
+and the left hand shows the generic `HoldItem` pose.
+
+The game's own place for the mine does not work in VR: seen from all sides, the mine sticks out
+between the fingers. The left offset was tuned by eye in the game, in the left hand; the right
+offset below is its mirror.
+
+**Generated (done).** The `ArmAnimation` generator made both poses from a recording of the start
+of `CH_Hacker_ProxMine_Idle` (`tools/AssetGen/Resources/ArmAnimation/README.md`):
+
+- `/Game/Mods/VRBody/HandAnimations/CHA_Hand_ProxMineHold_Right`: the 20 right finger bones, as
+  the game holds the mine;
+- `/Game/Mods/VRBody/HandAnimations/CHA_Hand_ProxMineHold_Left`: the same, mirrored onto the 20
+  left finger bones.
+
+Both are 2 frames of the same pose; they have no `Prop` tracks, because the mine stays closed. The
+generator also logs the left mirror of the right offset below. It is already the handler's
+`HeldMineOffset` (the handler was generated again).
+
+**Editor work:**
+
+- `_ENUM_VRHandPose`: the entry `ProxMineHold` (17), added at the end so the existing values stay
+  the same.
+- `_CH_Hacker_Rig_Skeleton_AnimBlueprint`, the two Blend Poses (_ENUM_VRHandPose) nodes that feed
+  the cached poses `LeftHandInteractionPose` and `RightHandInteractionPose`. The nodes that feed
+  `LeftHandSelectedPose` and `RightHandSelectedPose` hold only the basic poses and stay as they are.
+  - `LeftHandInteractionPose`, the one with the grenade poses: `Prox Mine Hold Pose` ← Sequence
+    Player of `CHA_Hand_ProxMineHold_Left`, blend time 0.1 like the other pins;
+  - `RightHandInteractionPose`, the one with `Hacker Pawn Anim Pose` (Copy Pose From Mesh) and the
+    weapon grips (`CHA_Hand_Gun_Right`, `CHA_Hand_LaserRapier_Right`, `CHA_Hand_Pipe`):
+    `Prox Mine Hold Pose` ← Sequence Player of `CHA_Hand_ProxMineHold_Right`, blend time 0.1.
+- HIC tick, the `HandheldProximityMine` case of Step D: `InteractionPose` = `ProxMineHold`
+  instead of `HoldItem`.
+- `ANIMBP_ProximityMine.GetDefaultParams`:
+  - `OutGripHandPose` = `ProxMineHold` instead of `HackerPawnAnim`. The right fingers then come
+    from the new sequence and not from the pawn's arms. They show the same grip, also while the
+    mine is armed and thrown.
+  - `OutWeaponOffset`: the Make Transform gets Location (2.43, -0.80, -1.06), Rotation X 101.62,
+    Y 44.79, Z -4.32, at `RightHandGunSocket`.
+
+Then compile, regenerate the BridgeSDK (the enum changed), package and deploy the pak.
+
+**Check after deploying:** equip the mine in the right hand: `HandInteractionRight.InteractionPose`
+is 17, and the thumb and fingers close around the mine. Take the mine from the slot with the left
+hand: `HandInteractionLeft.InteractionPose` is 17, and the left hand is the mirror image of the
+right one. If an offset is tuned again, keep the right one in `ExplosiveRightOffsets` of the
+`ArmAnimation` generator, run that generator and put the logged left offset into `HeldMineOffset`
+of the `ExplosivesHandler` generator.
 
 ## Steps 6 and 7
 

@@ -256,10 +256,11 @@ For the offhand (`bIsMainHand` is false), the hand interaction:
    component runs the manager's `AnimBP` (`ANIMBP_FragGrenade` or `ANIMBP_ProximityMine`) with
    `SetSourceMesh(VRBodyMesh)` and `UseSourceMesh(true)`, so the grenade's parts follow the VR
    rig and not the pawn's arms, which follow the main hand (finding 25). The right hand holds its
-   grenade at `RightHandGunSocket` with the offset
-   (-2, -1, -2.8) from `ANIMBP_FragGrenade.GetDefaultParams`, and its mine with the rotation
-   X 90 from `ANIMBP_ProximityMine.GetDefaultParams`. The left mesh uses the mirror images of
-   these offsets relative to `LeftHandItemSocket`, set per type when the mesh is shown;
+   grenade at `RightHandGunSocket` with the offset (-1.7, -1, -2.8), rotation X 1.1, Y -10, from
+   `ANIMBP_FragGrenade.GetDefaultParams`, and its mine with the offset from
+   `ANIMBP_ProximityMine.GetDefaultParams` (see "The mine's hold pose"). The left mesh uses the
+   mirror images of these offsets relative to `LeftHandItemSocket`, set per type when the mesh is
+   shown;
 4. calls `VRBodyRef.UpdateExplosiveSlot()`, which hides the slot mesh.
 
 When `TryGrab` takes the explosive, it returns without trying its other targets. Nothing leaves
@@ -285,9 +286,11 @@ slot explosive through the game instead of holding it:
   other item. While the left hand holds an explosive, the slot is empty, so the right hand cannot
   use it then; the item selector still can.
 
-**Holding.** While `HeldExplosive` is set, the hand interaction's tick sets the hold pose
-(`InteractionPose = HoldItem`, weight 1), as it sets the weapon grip pose for a held weapon. The
-functions of audit findings 12 and 13 treat the held explosive like a held weapon.
+**Holding.** While `HeldExplosive` is set, the hand interaction's tick sets the hold pose of the
+type with weight 1: `GrenadeHold` for a grenade (see "The arm animation in the left hand") and
+`ProxMineHold` for the mine (see "The mine's hold pose"), as it sets the weapon grip pose for a
+held weapon. The functions of audit findings 12 and 13 treat the held explosive like a held
+weapon.
 
 **Letting go.** `ReleaseHeldExplosive()` on the hand interaction empties the hand: it clears
 `HeldExplosive`, disarms (stops the beep), calls `SetHeldItemCategory(None)`, clears the hand
@@ -369,6 +372,27 @@ steps and how the mirror works.
 
 The first frame is the game's grip on a grenade, mirrored. It can also serve as the left hand's
 hold pose, so that arming starts from the pose the hand already shows.
+
+### The mine's hold pose
+
+**Where:** the assets and the offsets are made by tools from a recording of the game (done); BP
+uses them.
+
+The game holds the mine with one grip. The right fingers and the mine's place in the hand are the
+same in `CH_Hacker_ProxMine_Idle`, `_HighIdle`, `_Ready` and `_Throw` (checked in the game, within
+0.1 degrees); only `_Draw_Quick` moves the fingers. The VR hands use the game's fingers but not the
+game's place for the mine: with it, the mine sticks out between the fingers in VR.
+
+- `/Game/Mods/VRBody/HandAnimations/CHA_Hand_ProxMineHold_Right` and `_Left` on
+  `_CH_Hacker_Rig_Skeleton` (chunk 10) hold that grip: the 20 finger bones of the hand, the left
+  one mirrored. Both hands use them through the hand pose `ProxMineHold`: the right hand through
+  `ANIMBP_ProximityMine.GetDefaultParams`, the left hand through the hand interaction's tick.
+- The mine's offsets: (2.77, -2.11, 1.18), rotation X -165.34, Y -3.06, Z 135.13 at
+  `LeftHandItemSocket` (`HeldMineOffset`), tuned by eye in the game, and its mirror image
+  (2.43, -0.80, -1.06), rotation X 101.62, Y 44.79, Z -4.32 at `RightHandGunSocket`.
+
+The same recording and generator as for the grenade make the poses. The generator also logs the
+game's place for the mine and the left mirror of each explosive's right offset.
 
 **Playing it (BP).**
 
