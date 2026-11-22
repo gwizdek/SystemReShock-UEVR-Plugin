@@ -90,6 +90,12 @@ follow pointers, `uevr_invoke_method` for calls with arguments and return values
 `uevr_batch` for several steps in one call. Use Lua only for frame callbacks
 (`mcp.on_frame`), timers (`mcp.set_timer`) and simple glue code.
 
+**Loading an asset that is not in memory.** Neither `uevr_asset_load` nor a method call can
+load an asset by path: `asset_load` only finds loaded objects, and `LoadAsset_Blocking` takes a
+soft reference that the tools cannot pass. Add the asset's object path to `kDevAssets` in
+`SystemShockVR/dev_assets.cpp`, build and hot-deploy the plugin (`scripts/build-and-deploy.ps1`);
+the plugin loads and roots it. Keep that list empty in commits.
+
 **Dot or colon.** The `uevr.api` functions are plain functions. Call them with a dot:
 `uevr.api.find_uobject(name)`, `uevr.api.get_local_pawn()`. A colon passes the table as the
 first argument; `find_uobject` then fails with "expected string, received table". Methods on

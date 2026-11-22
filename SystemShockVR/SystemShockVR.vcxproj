@@ -167,6 +167,7 @@
     <ClInclude Include="build_version.hpp" />
     <ClInclude Include="reentrant_lock.hpp" />
     <ClInclude Include="plugin_utils.hpp" />
+    <ClInclude Include="dev_assets.hpp" />
     <ClInclude Include="bridge_warmup_used.hpp" />
     <ClInclude Include="sdk_bootstrap.hpp" />
     <ClInclude Include="SDK\CoreUObject_structs.hpp" />
@@ -243,6 +244,7 @@
     </ClCompile>
     <ClCompile Include="plugin.cpp" />
     <ClCompile Include="plugin_utils.cpp" />
+    <ClCompile Include="dev_assets.cpp" />
     <ClCompile Include="sdk_bootstrap.cpp" />
     <ClCompile Include="rendering\d3d11.cpp" />
     <ClCompile Include="rendering\d3d12.cpp" />

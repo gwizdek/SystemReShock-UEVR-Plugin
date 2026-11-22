@@ -60,6 +60,7 @@
 #include "plugin.hpp"
 #include "build_version.hpp"
 #include "plugin_utils.hpp"
+#include "dev_assets.hpp"
 #include "sdk_bootstrap.hpp"
 #include "vr_body.hpp"
 #include "vr_item_selector.hpp"
@@ -1631,6 +1632,7 @@ void UEVRPlugin::handle_level_change() {
                 load_mod_utility_classes();
                 m_bp_logger = create_bp_logger();
             }
+            DevAssets::load();
 
             // reset pointers invalidating vr_body
             API::get()->log_warn("[plugin][handle_level_change] Actors / Pointers cleanup");
