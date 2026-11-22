@@ -42,6 +42,10 @@ public:
 	class UITEM_HandheldExplosive_Base_C*& HeldExplosive() { return BridgeProp_HeldExplosive().ref<class UITEM_HandheldExplosive_Base_C*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_bHeldExplosiveArmed() { static bridge::Prop Ref{ L"bHeldExplosiveArmed" }; return Ref; }
 	bool& bHeldExplosiveArmed() { return BridgeProp_bHeldExplosiveArmed().ref<bool>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_bHeldExplosiveDisarming() { static bridge::Prop Ref{ L"bHeldExplosiveDisarming" }; return Ref; }
+	bool& bHeldExplosiveDisarming() { return BridgeProp_bHeldExplosiveDisarming().ref<bool>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_DisarmAnimationTimer() { static bridge::Prop Ref{ L"DisarmAnimationTimer" }; return Ref; }
+	struct FTimerHandle& DisarmAnimationTimer() { return BridgeProp_DisarmAnimationTimer().ref<struct FTimerHandle>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_HeldExplosiveMesh() { static bridge::Prop Ref{ L"HeldExplosiveMesh" }; return Ref; }
 	class USkeletalMeshComponent*& HeldExplosiveMesh() { return BridgeProp_HeldExplosiveMesh().ref<class USkeletalMeshComponent*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_ExplosiveSlotSocketName() { static bridge::Prop Ref{ L"ExplosiveSlotSocketName" }; return Ref; }
@@ -154,6 +158,14 @@ public:
 		BridgeCall.invoke();
 	}
 
+	// Function EndDisarmAnimation (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_EndDisarmAnimation() { static bridge::Func Ref{ L"EndDisarmAnimation", {  } }; return Ref; }
+	void EndDisarmAnimation()
+	{
+		bridge::Call BridgeCall(BridgeFunc_EndDisarmAnimation(), bridge::as_uobject(this));
+		BridgeCall.invoke();
+	}
+
 	// Resolves the class and every property and function above, so no first use pays
 	// the lookup mid-game. Returns false when the class is not loaded yet or a name did
 	// not resolve; whatever is missing resolves on first use as usual.
@@ -167,6 +179,8 @@ public:
 			&BridgeProp_HandInteraction(),
 			&BridgeProp_HeldExplosive(),
 			&BridgeProp_bHeldExplosiveArmed(),
+			&BridgeProp_bHeldExplosiveDisarming(),
+			&BridgeProp_DisarmAnimationTimer(),
 			&BridgeProp_HeldExplosiveMesh(),
 			&BridgeProp_ExplosiveSlotSocketName(),
 			&BridgeProp_ExplosiveSlotReach(),
@@ -186,6 +200,7 @@ public:
 			&BridgeFunc_ReceiveBeginPlay(),
 			&BridgeFunc_ReceiveTick(),
 			&BridgeFunc_FuseBeep(),
+			&BridgeFunc_EndDisarmAnimation(),
 		});
 		return Ok;
 	}
