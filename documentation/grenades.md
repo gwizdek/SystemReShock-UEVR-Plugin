@@ -380,8 +380,12 @@ The text below says "grenade" for both.
   animation plays. Without the grip held, the trigger does nothing.
 - An armed grenade in the hand is hot but has no countdown. The fuse beep keeps its slowest rhythm
   (0.4 s) for as long as it is held. A mine has no beep.
-- A second trigger press disarms it (`TryDisarmExplosive`); the arms go back to their idle and the
-  grenade stays in the inventory. A press while the arm animation still runs does nothing.
+- A second trigger press disarms it. The game has no disarm animation, so the vanilla arm
+  animation plays again, and the grenade is disarmed (`TryDisarmExplosive`) when it ends. The arms
+  then go back to their idle, and the grenade stays in the inventory. While the arm animation
+  runs, a trigger press does nothing, and a grip release does not throw. The grenade in the
+  offhand is disarmed at once, and the left hand plays its arm motion once more while the grenade
+  is already disarmed (`_BP_ExplosivesHandlerComponent.bHeldExplosiveDisarming`).
 - Releasing the grip with an armed grenade throws it. The grenade leaves the hand in the direction
   the hand moved at the release, at a launch speed that grows with the hand speed, so a faster arm
   movement throws further. See "How the release velocity is measured" below. The thrown grenade gets

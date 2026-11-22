@@ -2,6 +2,7 @@
 
 #include "SDK/PAWN_Hacker_Simple_classes.hpp"
 #include "SDK/COMP_HackerInventory_classes.hpp"
+#include "SDK/COMP_ActionManager_classes.hpp"
 #include "SDK/ITEM_HandheldExplosive_Base_classes.hpp"
 #include "SDK/StreamingSaveGameSystem_classes.hpp"
 #include "BridgeSDK/_BP_VRBody_classes.hpp"
@@ -24,6 +25,11 @@ namespace {
 // The game refuses to arm while the weapon is obstructed or the player is busy; then no arm
 // animation starts and the hand goes back to idle after this many seconds.
 constexpr float kArmingTimeout = 2.f;
+
+// The priority (High) and queue time ITEM_HandheldExplosive_Base.Activate queues the arm
+// animation with.
+constexpr ENUM_ActionPriority kArmAnimationPriority = ENUM_ActionPriority::NewEnumerator2;
+constexpr float kArmAnimationQueueTime = 0.25f;
 
 } // namespace
 
@@ -130,6 +136,10 @@ void VRThrowable::update_equipped(const ThrowContext& context, VRHand hand, cons
         }
         return;
     }
+    if (hand_state.phase == Phase::Disarming) {
+        update_disarming(context, hand, current, armed);
+        return;
+    }
     if (hand_state.phase != Phase::Armed) {
         return;
     }
@@ -175,18 +185,63 @@ void VRThrowable::start_arming(const ThrowContext& context, VRHand hand, const H
     API::get()->log_warn("[vr_throwable][start_arming] Arming in the %s hand", VRControllers::hand_name(hand));
 }
 
-// The hand stays armed when the game refuses, so the grenade can still be thrown.
+// The handler disarms its item at once. The game has no disarm animation, so the equipped item
+// plays its arm animation again, queued as Activate queues it, and is disarmed when the
+// animation ends (update_disarming). The arm message in the animation
+// (ReceiveAnimationMessage → TryArmExplosive) does nothing while the item is still armed.
 void VRThrowable::disarm(const ThrowContext& context, VRHand hand, const Held& current) {
     if (current.source == Source::Handler) {
         VROffhandExplosive::set_armed(context, hand, false);
+        state(hand) = {};
+        API::get()->log_warn("[vr_throwable][disarm] Disarmed the %s in the %s hand", current.profile->name, VRControllers::hand_name(hand));
+        return;
     }
-    else if (!VRThrowableLaunch::disarm(context, current.item)) {
-        API::get()->log_error("[vr_throwable][disarm] The game did not disarm the %s hand's %s",
+    if (UAnimMontage* montage = current.item->CachedArmExplosiveMontage) {
+        context.pawn->COMP_ActionManager->TryQueueAction(montage, kArmAnimationPriority, kArmAnimationQueueTime);
+    }
+    HandState& hand_state = state(hand);
+    hand_state.phase = Phase::Disarming;
+    hand_state.release_pending = false;
+    API::get()->log_warn("[vr_throwable][disarm] Disarming the %s in the %s hand", current.profile->name, VRControllers::hand_name(hand));
+}
+
+// Disarms once the arm animation is neither playing nor waiting in the action queue, also when
+// the game did not queue it.
+void VRThrowable::update_disarming(const ThrowContext& context, VRHand hand, const Held& current, bool armed) {
+    if (!armed) {
+        // The game disarmed it, for example when the weapon was switched.
+        state(hand) = {};
+        return;
+    }
+    keep_hot(context, current.item);
+    if (!is_arm_animation_running(context, current.item)) {
+        finish_disarm(context, hand, current);
+    }
+}
+
+bool VRThrowable::is_arm_animation_running(const ThrowContext& context, UITEM_HandheldExplosive_Base_C* item) {
+    UAnimMontage* montage = item->CachedArmExplosiveMontage;
+    if (montage == nullptr) {
+        return false;
+    }
+    UCOMP_ActionManager_C* actions = context.pawn->COMP_ActionManager;
+    bool playing = false;
+    bool queued = false;
+    actions->IsMontageCurrentlyPlaying(montage, &playing);
+    actions->IsActionQueuedWithMontage(montage, &queued);
+    return playing || queued;
+}
+
+// The hand stays armed when the game refuses, so the grenade can still be thrown.
+void VRThrowable::finish_disarm(const ThrowContext& context, VRHand hand, const Held& current) {
+    if (!VRThrowableLaunch::disarm(context, current.item)) {
+        API::get()->log_error("[vr_throwable][finish_disarm] The game did not disarm the %s hand's %s",
             VRControllers::hand_name(hand), current.profile->name);
+        state(hand).phase = Phase::Armed;
         return;
     }
     state(hand) = {};
-    API::get()->log_warn("[vr_throwable][disarm] Disarmed the %s in the %s hand", current.profile->name, VRControllers::hand_name(hand));
+    API::get()->log_warn("[vr_throwable][finish_disarm] Disarmed the %s in the %s hand", current.profile->name, VRControllers::hand_name(hand));
 }
 
 // The hand's velocity is taken when the grip opens, also when the item is thrown only once armed.
@@ -194,6 +249,11 @@ bool VRThrowable::use_grip_release(const ThrowContext& context, VRHand hand, con
     HandState& hand_state = state(hand);
     if (hand_state.phase == Phase::Idle) {
         return false;
+    }
+    // A release while disarming does nothing more: the item stays in the hand. It is still
+    // armed, so the plugin's own release actions, such as the holster gesture, must not run.
+    if (hand_state.phase == Phase::Disarming) {
+        return true;
     }
     const ReleaseMotion motion = release_motion(context, hand);
     if (current.source == Source::Handler && !motion.tracked) {

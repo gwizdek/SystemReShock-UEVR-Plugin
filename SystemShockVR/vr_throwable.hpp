@@ -34,7 +34,9 @@ struct ThrowInputResult {
 //   handheld is never touched.
 //
 // For both:
-// - A second trigger press disarms it.
+// - A second trigger press disarms it. The handler's item is disarmed at once. The equipped
+//   item plays the game's arm animation again and is disarmed when it ends; the game has no
+//   disarm animation. A grip release meanwhile does nothing more.
 // - Releasing the grip takes the hand's velocity relative to the pawn and the pawn's velocity
 //   at that moment (VRControllers). An armed item is thrown from the hand with them and gets its
 //   full fuse from the throw. Released while still arming, it is thrown as soon as it is armed.
@@ -63,7 +65,7 @@ public:
     static void keep_hot(const ThrowContext& context, SDK::UITEM_HandheldExplosive_Base_C* item);
 
 private:
-    enum class Phase { Idle, Arming, Armed };
+    enum class Phase { Idle, Arming, Armed, Disarming };
 
     // The motion when the grip opened, in world units per second.
     struct ReleaseMotion {
@@ -100,6 +102,9 @@ private:
     static void use_trigger(const ThrowContext& context, VRHand hand, const ThrowButtons& buttons, const Held& held);
     static void start_arming(const ThrowContext& context, VRHand hand, const Held& held);
     static void disarm(const ThrowContext& context, VRHand hand, const Held& held);
+    static void update_disarming(const ThrowContext& context, VRHand hand, const Held& held, bool armed);
+    static bool is_arm_animation_running(const ThrowContext& context, SDK::UITEM_HandheldExplosive_Base_C* item);
+    static void finish_disarm(const ThrowContext& context, VRHand hand, const Held& held);
     static bool use_grip_release(const ThrowContext& context, VRHand hand, const Held& held);
     static ReleaseMotion release_motion(const ThrowContext& context, VRHand hand);
     static void finish_release(const ThrowContext& context, VRHand hand, const Held& held, const ReleaseMotion& motion);
