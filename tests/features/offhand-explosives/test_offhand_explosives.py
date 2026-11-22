@@ -4,10 +4,12 @@ with the aimed throw and its path.
 What it checks, in the default display, from test-save_offhand-explosives (Save 45 with the frag
 grenade equipped in the right hand):
 - the left grip at the hip slot takes the slot explosive: the left hand's explosives handler
-  holds the frag manager, also after the grip opens, the hand's category is HandheldGrenade, the
-  hand mesh shows and the slot empties, while the count and the right hand's grenade stay;
+  holds the frag manager, also after the grip opens away from the slot, the hand's category is
+  HandheldGrenade, the hand mesh shows and the slot empties, while the count and the right hand's
+  grenade stay;
 - a left grip release in the backpack zone over the left shoulder puts it back: the hand empties,
   nothing leaves the bag and the slot shows it again;
+- a left grip release at the slot puts it back the same way;
 - physical throw, left: the trigger without the grip does not arm it; with the grip held it arms
   it; opening the grip during a swing throws it along the swing, one grenade leaves the bag, the
   left hand empties and the right hand keeps its grenade;
@@ -33,7 +35,8 @@ import sys
 import time
 
 import explosives
-from explosives import CATEGORY_GRENADE, FRAG, GRIP_FRAME_S, Explosives, angle, put_back, set_grip, set_trigger, take_from_slot
+from explosives import (CATEGORY_GRENADE, FRAG, GRIP_FRAME_S, Explosives, angle, put_back, put_back_at_slot, set_grip,
+                        set_trigger, take_from_slot)
 from game_api import simhost, uevr
 from hand_moves import HandMoves
 from inventory import settled_equipped_weapon
@@ -121,7 +124,8 @@ def test_take(report, game, moves):
     count = game.frag_count()
     distance = take_from_slot(game, moves)
     held = wait_stable(lambda: game.held("left"), quiet_s=GRIP_OPEN_QUIET_S, timeout_s=2.0)
-    report.check("the left hand holds the frag grenade, also after the grip opens", held == FRAG, f"{held}, reach {distance:.1f} cm")
+    report.check("the left hand holds the frag grenade, also after the grip opens away from the slot", held == FRAG,
+                 f"{held}, reach {distance:.1f} cm")
     report.check("its category is HandheldGrenade", game.category("left") == CATEGORY_GRENADE, f"{game.category('left')}")
     report.check("the hand mesh shows and the slot is empty", game.shown(game.left_mesh) and not game.shown(game.slot_mesh))
     report.check("the count and the right hand's grenade stay", game.frag_count() == count and game.equipped() == FRAG,
@@ -136,6 +140,19 @@ def test_put_back(report, game, moves):
     empty = wait_for(lambda: game.held("left"), lambda held: held is None, 2.0) is None
     report.check("the grip release there empties the hand, nothing leaves the bag", empty and game.frag_count() == count,
                  f"left {game.held('left')}, count {count} -> {game.frag_count()}")
+    report.check("the slot shows it again", wait_for(lambda: game.shown(game.slot_mesh), bool, 2.0))
+
+
+def test_put_back_at_slot(report, game, moves):
+    report.begin("Left hand puts it back at the slot")
+    take_from_slot(game, moves)
+    taken = game.held("left")
+    count = game.frag_count()
+    distance = put_back_at_slot(game, moves)
+    empty = wait_for(lambda: game.held("left"), lambda held: held is None, 2.0) is None
+    report.check("the grip release at the slot empties the hand, nothing leaves the bag",
+                 taken == FRAG and empty and game.frag_count() == count,
+                 f"taken {taken}, {distance:.1f} cm from the slot, left {game.held('left')}, count {count} -> {game.frag_count()}")
     report.check("the slot shows it again", wait_for(lambda: game.shown(game.slot_mesh), bool, 2.0))
 
 
@@ -220,7 +237,7 @@ def test_mfd(report, game, moves):
 
 
 def run(report, game, moves):
-    steps = [test_start, test_take, test_put_back, test_left_physical, test_right_physical]
+    steps = [test_start, test_take, test_put_back, test_put_back_at_slot, test_left_physical, test_right_physical]
     for step in steps:
         try:
             step(report, game, moves)

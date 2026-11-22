@@ -26,6 +26,9 @@ CATEGORY_GRENADE = 3
 HANDS = ("left", "right")
 # A button state must stay at least one input frame for the plugin to see the press.
 GRIP_FRAME_S = 0.05
+# A grip release at the slot puts the held explosive back, so after taking it the hand leaves the
+# slot before it opens: this far, in meters, up and forward in the simulated body's frame.
+AWAY_FROM_SLOT_M = (0.0, 0.25, -0.15)
 
 
 def equip_frag():
@@ -48,10 +51,23 @@ def set_trigger(hand, value):
     simhost.send({"cmd": "analog", "hand": hand, "button": "trigger", "value": value})
 
 
+def click_grip(hand):
+    set_grip(hand, True)
+    time.sleep(GRIP_FRAME_S)
+    set_grip(hand, False)
+
+
+def leave_slot(moves, hand):
+    """Moves the hand AWAY_FROM_SLOT_M from where it is, in one pose."""
+    here = moves.location(hand)
+    moves.pose(hand, [p + d for p, d in zip(simhost.hand_position(hand), AWAY_FROM_SLOT_M)])
+    moves.settle(hand, here)
+
+
 def take_from_slot(game, moves, hand="left", open_grip=True):
     """The hand's grip at the hip slot, with the hand moved there in one pose (hand_moves.py).
-    The grip opens again afterwards unless open_grip is False; the hand keeps the explosive.
-    Returns how far the hand's controller stayed from the slot socket."""
+    Unless open_grip is False, the hand then leaves the slot and the grip opens; the hand keeps
+    the explosive. Returns how far the hand's controller stayed from the slot socket."""
     set_grip(hand, False)
     distance = moves.reach(hand, game.slot_location(), tolerance_cm=2.0)
     set_grip(hand, True)
@@ -60,6 +76,7 @@ def take_from_slot(game, moves, hand="left", open_grip=True):
     except TimeoutError:
         pass
     if open_grip:
+        leave_slot(moves, hand)
         set_grip(hand, False)
     return distance
 
@@ -70,10 +87,16 @@ def put_back(game, moves, hand="left"):
     whether the hand interaction saw the hand in the zone."""
     distance = moves.reach(hand, game.backpack_location(hand), tolerance_cm=2.0)
     reaching = game.reaching_backpack(hand)
-    set_grip(hand, True)
-    time.sleep(GRIP_FRAME_S)
-    set_grip(hand, False)
+    click_grip(hand)
     return distance, reaching
+
+
+def put_back_at_slot(game, moves, hand="left"):
+    """A grip press and release at the hip slot, which puts the held explosive back. Returns how
+    far the controller stayed from the slot socket."""
+    distance = moves.reach(hand, game.slot_location(), tolerance_cm=2.0)
+    click_grip(hand)
+    return distance
 
 
 def angle(a, b):
