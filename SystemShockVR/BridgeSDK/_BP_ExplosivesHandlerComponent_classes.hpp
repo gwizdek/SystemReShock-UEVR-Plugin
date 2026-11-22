@@ -68,6 +68,16 @@ public:
 		BridgeCall.invoke();
 	}
 
+	// Function TryReturnToBackpack (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_TryReturnToBackpack() { static bridge::Func Ref{ L"TryReturnToBackpack", { L"Result" } }; return Ref; }
+	void TryReturnToBackpack(bool* Result)
+	{
+		bridge::Call BridgeCall(BridgeFunc_TryReturnToBackpack(), bridge::as_uobject(this));
+		if (Result != nullptr) { BridgeCall.set_bool(0, *Result); }
+		BridgeCall.invoke();
+		if (Result != nullptr) { *Result = BridgeCall.get_bool(0); }
+	}
+
 	// Function ReleaseHeldExplosive (BlueprintCallable, BlueprintEvent)
 	static bridge::Func& BridgeFunc_ReleaseHeldExplosive() { static bridge::Func Ref{ L"ReleaseHeldExplosive", {  } }; return Ref; }
 	void ReleaseHeldExplosive()
@@ -190,6 +200,7 @@ public:
 		});
 		Ok &= bridge::warm(Cls, {
 			&BridgeFunc_SetHeldExplosiveArmed(),
+			&BridgeFunc_TryReturnToBackpack(),
 			&BridgeFunc_ReleaseHeldExplosive(),
 			&BridgeFunc_ShowHeldExplosiveMesh(),
 			&BridgeFunc_TakeHeldExplosive(),
