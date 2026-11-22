@@ -12,6 +12,7 @@
 #include "MenuGen/MenuGen.h"
 #include "Modules/ModuleManager.h"
 #include "ProjectileTraceGen/ProjectileTraceGen.h"
+#include "SlotPlaceholderGen/SlotPlaceholderGen.h"
 #include "WorldUiGen/WorldUiGen.h"
 #include "WristVitalsGen/WristVitalsGen.h"
 
@@ -36,6 +37,7 @@ TArray<FAssetGenerator> Generators(const FString& ModRoot)
         { TEXT("ProjectileTrace"), &ProjectileTraceGen::Generate },
         { TEXT("ArmAnimation"), &ArmAnimationGen::Generate },
         { TEXT("ExplosivesHandler"), &ExplosivesHandlerGen::Generate },
+        { TEXT("SlotPlaceholder"), &SlotPlaceholderGen::Generate },
     };
 }
 

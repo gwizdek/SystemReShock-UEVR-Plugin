@@ -53,6 +53,7 @@ under `Resources/` for its PNGs and the scripts that make them:
 | `ProjectileTrace` | `ProjectileTraceGen/` | none | `M_ProjectileTrace`, the grenade path's ribbon material in the laser's style, coloured by the particle colour, and a chunk-0 stand-in for the game's `VT_VolumetricNoise` that it samples | `documentation/grenade-path-visualizer.md` |
 | `ArmAnimation` | `ArmAnimationGen/` | `Resources/ArmAnimation/` | `CHA_Hand_GrenadeArm_Left`, the game's grenade arm animation mirrored onto the VR rig's left hand; `CHA_Hand_ProxMineHold_Right` and `_Left`, the game's grip on the proximity mine for both hands; it logs the left mirror of the explosives' right offsets | `Resources/ArmAnimation/README.md` |
 | `ExplosivesHandler` | `ExplosivesHandlerGen/` | none | `_BP_ExplosivesHandlerComponent`, the Blueprint component that takes an explosive from the VR body's slot, holds and arms it in the offhand and lets go of it; its variables, functions and graphs, laid out for reading | `documentation/pr/offhand-explosives-bp-plan-handler.md` |
+| `SlotPlaceholder` | `SlotPlaceholderGen/` | none | `MI_ExplosiveSlotPlaceholder`, the dim blue glow that the explosive slot shows while the left hand holds an explosive: an instance of the game's `M_Pickup_Restoratives_Depth`, with a chunk-0 stand-in for that material | `documentation/pr/offhand-explosives-bp-plan-handler.md` |
 
 `AssetGen/` holds the commandlet and what the generators share: the asset and material helpers
 and the dummy of the game's tint collection, which is made before any generator runs.
