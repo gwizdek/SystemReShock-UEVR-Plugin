@@ -18,6 +18,8 @@ constexpr const TCHAR* VRBodyRef = TEXT("VRBodyRef");
 constexpr const TCHAR* HandInteraction = TEXT("HandInteraction");
 constexpr const TCHAR* HeldExplosive = TEXT("HeldExplosive");
 constexpr const TCHAR* bHeldExplosiveArmed = TEXT("bHeldExplosiveArmed");
+constexpr const TCHAR* bHeldExplosiveDisarming = TEXT("bHeldExplosiveDisarming");
+constexpr const TCHAR* DisarmAnimationTimer = TEXT("DisarmAnimationTimer");
 constexpr const TCHAR* HeldExplosiveMesh = TEXT("HeldExplosiveMesh");
 constexpr const TCHAR* ExplosiveSlotSocketName = TEXT("ExplosiveSlotSocketName");
 constexpr const TCHAR* ExplosiveSlotReach = TEXT("ExplosiveSlotReach");
@@ -35,6 +37,7 @@ constexpr const TCHAR* ShowHeldExplosiveMesh = TEXT("ShowHeldExplosiveMesh");
 constexpr const TCHAR* ReleaseHeldExplosive = TEXT("ReleaseHeldExplosive");
 constexpr const TCHAR* SetHeldExplosiveArmed = TEXT("SetHeldExplosiveArmed");
 constexpr const TCHAR* FuseBeep = TEXT("FuseBeep");
+constexpr const TCHAR* EndDisarmAnimation = TEXT("EndDisarmAnimation");
 
 // Parameters
 constexpr const TCHAR* Result = TEXT("Result");
@@ -54,7 +57,7 @@ void BuildSlotFunctions(FMenuGenBlueprint& Blueprint, const FExplosivesRefs& Ref
 // ShowHeldExplosiveMesh, ReleaseHeldExplosive, SetHeldExplosiveArmed.
 void BuildHeldFunctions(FMenuGenBlueprint& Blueprint, const FExplosivesRefs& Refs);
 
-// BeginPlay, Tick and FuseBeep.
+// BeginPlay, Tick, FuseBeep and EndDisarmAnimation.
 void BuildEventGraph(FMenuGenBlueprint& Blueprint, const FExplosivesRefs& Refs);
 
 // The function graph with this name, or null (logged).

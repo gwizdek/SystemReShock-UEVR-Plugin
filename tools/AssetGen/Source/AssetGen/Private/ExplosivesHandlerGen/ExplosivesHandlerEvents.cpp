@@ -12,6 +12,7 @@
 #include "K2Node_IfThenElse.h"
 #include "K2Node_VariableSet.h"
 #include "Kismet/KismetMathLibrary.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "MenuGen/MenuGenBlueprint.h"
 
 namespace N = ExplosivesHandlerNames;
@@ -70,6 +71,19 @@ void BuildFuseBeep(FExplosivesGraph& G, UEdGraph* Graph)
     UK2Node_Event* FuseBeep = FindEvent(Graph, N::FuseBeep);
     G.Then(FuseBeep, ExplosivesHandlerBuild::SoundAtHeldMesh(G, G.Refs.BeepSound));
 }
+
+// The disarm animation's timer runs it when the animation ends; arming and the release run it to
+// end the animation early. It clears the timer, so a disarm animation ended early does not run
+// it a second time.
+void BuildEndDisarmAnimation(FExplosivesGraph& G, UEdGraph* Graph)
+{
+    UK2Node_Event* EndDisarm = FindEvent(Graph, N::EndDisarmAnimation);
+    UK2Node_CallFunction* Clear = G.Library(UKismetSystemLibrary::StaticClass(), TEXT("K2_ClearAndInvalidateTimerHandle"));
+    G.Link(G.Var(N::DisarmAnimationTimer), G.In(Clear, TEXT("Handle")));
+    UK2Node_VariableSet* Stop = G.Set(N::bHeldExplosiveDisarming, nullptr);
+    G.SetDefault(Stop, N::bHeldExplosiveDisarming, TEXT("false"));
+    G.Chain(EndDisarm, { Clear, Stop });
+}
 } // namespace
 
 void ExplosivesHandlerBuild::BuildEventGraph(FMenuGenBlueprint& Blueprint, const FExplosivesRefs& Refs)
@@ -79,4 +93,5 @@ void ExplosivesHandlerBuild::BuildEventGraph(FMenuGenBlueprint& Blueprint, const
     BuildBeginPlay(G, Graph);
     BuildTick(G, Graph);
     BuildFuseBeep(G, Graph);
+    BuildEndDisarmAnimation(G, Graph);
 }

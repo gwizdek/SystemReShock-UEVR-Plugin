@@ -2,6 +2,7 @@
 
 #include "AssetGen/AssetGenAsset.h"
 #include "AssetGenLog.h"
+#include "Animation/AnimSequence.h"
 #include "Sound/SoundBase.h"
 
 namespace
@@ -54,9 +55,10 @@ bool FExplosivesRefs::Load()
     GrenadeFoleySound = LoadAsset<USoundBase>(ExplosivesHandlerPaths::GrenadeFoleySound);
     MineFoleySound = LoadAsset<USoundBase>(ExplosivesHandlerPaths::MineFoleySound);
     BeepSound = LoadAsset<USoundBase>(ExplosivesHandlerPaths::BeepSound);
+    ArmAnimation = LoadAsset<UAnimSequence>(ExplosivesHandlerPaths::ArmAnimation);
 
     const bool bLoaded = VRBody && Hand && VRWeapon && Pawn && Explosive && MineManager && Category
-        && StrikerSound && GrenadeFoleySound && MineFoleySound && BeepSound;
+        && StrikerSound && GrenadeFoleySound && MineFoleySound && BeepSound && ArmAnimation;
     if (!bLoaded)
     {
         return false;

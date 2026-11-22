@@ -7,8 +7,8 @@
 > other. Delete this file when the work is done.
 >
 > **Step A is done:** the AssetGen generator `ExplosivesHandler` made
-> `/Game/Mods/VRBody/_BP_ExplosivesHandlerComponent` (chunk 10). Steps B to D are done in the
-> editor; Step E is next.
+> `/Game/Mods/VRBody/_BP_ExplosivesHandlerComponent` (chunk 10), including the disarm animation
+> members of Step F. Steps B to E are done in the editor; Step F is next.
 
 ## Why a separate component
 
@@ -64,6 +64,8 @@ BridgeSDK generator picks it up by itself.
 | `HandInteraction` | `_BP_HandInteractionComponent` object reference | none (the VR body sets it) |
 | `HeldExplosive` | `ITEM_HandheldExplosive_Base` object reference | none |
 | `bHeldExplosiveArmed` | Boolean | false |
+| `bHeldExplosiveDisarming` | Boolean | false (true while the disarm animation plays) |
+| `DisarmAnimationTimer` | Timer Handle | |
 | `HeldExplosiveMesh` | Skeletal Mesh Component object reference | none (the VR body sets it, left hand only) |
 | `ExplosiveSlotSocketName` | Name | `ExplosiveSlotSocket` |
 | `ExplosiveSlotReach` | Float | 10.0 |
@@ -128,21 +130,26 @@ its value.
   6. `HeldExplosiveMesh.SetVisibility` (`New Visibility` true).
 - `ReleaseHeldExplosive`: no inputs.
   1. Branch on `IsHoldingExplosive()`. False → end.
-  2. `SetHeldExplosiveArmed` (`bArmed` false) → `SET HeldExplosive` (nothing wired, so none) →
-     `HandInteraction.SetHeldItemCategory` (`None`) → `HeldExplosiveMesh.SetVisibility` (false) →
-     `VRBodyRef.UpdateExplosiveSlot`.
+  2. `SetHeldExplosiveArmed` (`bArmed` false) → `EndDisarmAnimation` → `SET HeldExplosive`
+     (nothing wired, so none) → `HandInteraction.SetHeldItemCategory` (`None`) →
+     `HeldExplosiveMesh.SetVisibility` (false) → `VRBodyRef.UpdateExplosiveSlot`.
 - `SetHeldExplosiveArmed`: input `bArmed` (Boolean).
   1. Branch on `bArmed == bHeldExplosiveArmed` OR (`bArmed` AND NOT `IsHoldingExplosive()`).
      True → end.
   2. `SET bHeldExplosiveArmed` (`bArmed`) → Branch on `bArmed`.
-  3. Armed, grenade (`GetHeldExplosiveCategory() == HandheldGrenade`): `Spawn Sound Attached`
-     (`Sound` = `Weapon_Grenade_Shared_Initiate_Striker_Cue`, `Attach to Component` =
-     `HeldExplosiveMesh`) → `Spawn Sound Attached` (`Player_Foley_Grenade_Initiate_Cue`, the same
-     component) → `Set Timer by Event` (`Event` = the custom event `FuseBeep`, `Time` 0.4,
-     `Looping` true) → `SET FuseBeepTimer` (the timer's return value).
-  4. Armed, mine: `Spawn Sound Attached` (`Player_Foley_Pipe_ReadySwing_Cue`, `HeldExplosiveMesh`).
+  3. Armed: `EndDisarmAnimation` → Branch on `GetHeldExplosiveCategory() == HandheldGrenade`.
+  4. Armed, grenade: `Spawn Sound Attached` (`Sound` = `Weapon_Grenade_Shared_Initiate_Striker_Cue`,
+     `Attach to Component` = `HeldExplosiveMesh`) → `Spawn Sound Attached`
+     (`Player_Foley_Grenade_Initiate_Cue`, the same component) → `Set Timer by Event` (`Event` =
+     the custom event `FuseBeep`, `Time` 0.4, `Looping` true) → `SET FuseBeepTimer` (the timer's
+     return value).
+  5. Armed, mine: `Spawn Sound Attached` (`Player_Foley_Pipe_ReadySwing_Cue`, `HeldExplosiveMesh`).
      No beep.
-  5. Not armed: `Clear and Invalidate Timer by Handle` (`Handle` = `FuseBeepTimer`).
+  6. Not armed: `Clear and Invalidate Timer by Handle` (`Handle` = `FuseBeepTimer`) → Branch on
+     `GetHeldExplosiveCategory() == HandheldGrenade`. Grenade: `SET bHeldExplosiveDisarming`
+     (true) → `Set Timer by Event` (`Event` = the custom event `EndDisarmAnimation`, `Time` = the
+     length of `CHA_Hand_GrenadeArm_Left`, `Looping` false) → `SET DisarmAnimationTimer`. The
+     generator reads the length from the animation. A mine has no hand animation.
 
 **Event graph**
 
@@ -154,6 +161,10 @@ its value.
   count check of the other plan's HIC tick. It also runs when the explosive is armed.
 - Custom event `FuseBeep` → `Spawn Sound Attached`
   (`Weapon_Grenade_Shared_CountDown_Cue`, `HeldExplosiveMesh`).
+- Custom event `EndDisarmAnimation` → `Clear and Invalidate Timer by Handle` (`Handle` =
+  `DisarmAnimationTimer`) → `SET bHeldExplosiveDisarming` (false). Its timer runs it when the
+  disarm animation ends. Arming and `ReleaseHeldExplosive` call it to end the animation early;
+  clearing the timer stops a second run.
 
 Keep "Start with Tick Enabled" on in the class defaults.
 
@@ -256,6 +267,30 @@ Also delete the anim BP variables `LeftExplosivesHandler` and `LeftHandHoldsGren
 `SET AnimBP.LeftExplosivesHandler` in `_BP_VRBody.InitializeAnimations`. Step D does not use them.
 
 Then compile HIC, `_BP_VRBody` and the anim BP.
+
+## Step F: the disarm animation of the left hand
+
+The game has no disarm animation. The right hand plays the game's arm animation again for a
+disarm (the plugin, `VRThrowable::disarm`). The left hand does the same: while
+`ExplosivesHandler.bHeldExplosiveDisarming` is true, it plays `CHA_Hand_GrenadeArm_Left` once
+more, then goes back to `GrenadeHold`. The handler part is generated (Step A). The hand pose part
+is done in the editor:
+
+- `_ENUM_VRHandPose`: the entry `GrenadeDisarm` (16), added at the end so the existing values
+  stay the same.
+- HIC tick, in the `HandheldGrenade` case of Step D: `InteractionPose` = `GrenadeArmed` when
+  `ExplosivesHandler.bHeldExplosiveArmed` is true, else `GrenadeDisarm` when
+  `ExplosivesHandler.bHeldExplosiveDisarming` is true, else `GrenadeHold`.
+- `_CH_Hacker_Rig_Skeleton_AnimBlueprint`, the Blend Poses (_ENUM_VRHandPose) in "Left Hand
+  Interaction Pose": `Grenade Disarm Pose` ← Sequence Player of `CHA_Hand_GrenadeArm_Left`, Loop
+  Animation off, blend time 0.1 like the other grenade poses. Reset Child on Activation is already
+  on, so the switch from `GrenadeArmed` plays it from the start.
+
+**Check after deploying:** with an armed grenade in the left hand, a trigger press disarms it at
+once: the beep stops, the fingers play the arm motion once more, and the grenade closes when the
+motion ends. A trigger press during the motion arms the grenade again.
+
+Then compile HIC and the anim BP, and regenerate the BridgeSDK.
 
 ## Steps 6 and 7
 

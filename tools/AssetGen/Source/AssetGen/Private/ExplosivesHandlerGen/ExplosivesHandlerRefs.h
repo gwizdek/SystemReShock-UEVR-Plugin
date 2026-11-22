@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+class UAnimSequence;
 class USoundBase;
 
 // Package paths of the component and of everything its graphs refer to.
@@ -19,6 +20,9 @@ constexpr const TCHAR* StrikerSound = TEXT("/Game/Sound/Weapon/Grenade/Weapon_Gr
 constexpr const TCHAR* GrenadeFoleySound = TEXT("/Game/Sound/Player/Foley/Grenade/Player_Foley_Grenade_Initiate_Cue");
 constexpr const TCHAR* MineFoleySound = TEXT("/Game/Sound/Player/Foley/Pipe/Player_Foley_Pipe_ReadySwing_Cue");
 constexpr const TCHAR* BeepSound = TEXT("/Game/Sound/Weapon/Grenade/Weapon_Grenade_Shared_CountDown_Cue");
+// The left hand's grenade arm animation (the ArmAnimation generator). Its length is how long the
+// disarm plays it.
+constexpr const TCHAR* ArmAnimation = TEXT("/Game/Mods/VRBody/HandAnimations/CHA_Hand_GrenadeArm_Left");
 } // namespace ExplosivesHandlerPaths
 
 // Values of _ENUM_ItemCategory that the graphs set and compare with.
@@ -43,6 +47,7 @@ struct FExplosivesRefs
     USoundBase* GrenadeFoleySound = nullptr;
     USoundBase* MineFoleySound = nullptr;
     USoundBase* BeepSound = nullptr;
+    UAnimSequence* ArmAnimation = nullptr;
 
     // Loads everything and checks the enum entries. Logs each missing asset.
     bool Load();

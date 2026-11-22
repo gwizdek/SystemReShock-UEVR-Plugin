@@ -1,5 +1,6 @@
 #include "ExplosivesHandlerBuild.h"
 
+#include "Animation/AnimSequence.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -116,31 +117,54 @@ void BuildReleaseHeldExplosive(FMenuGenBlueprint& BP, const FExplosivesRefs& Ref
     G.SetCategory(SetCategory, TEXT("ItemCategory"), Category::None);
     UK2Node_CallFunction* Update = G.On(G.Var(N::VRBodyRef), Refs.VRBody, TEXT("UpdateExplosiveSlot"));
     G.Then(G.Entry(), Holding);
-    G.Chain(Holding->GetThenPin(), { Disarm, Clear, SetCategory, SetVisibility(G, false), Update });
+    // The hand no longer holds the grenade, so its disarm animation ends with the release.
+    G.Chain(Holding->GetThenPin(), { Disarm, G.Own(N::EndDisarmAnimation), Clear, SetCategory, SetVisibility(G, false), Update });
 }
 
-// Grenade: the two arm sounds and a looping 0.4 s timer that runs FuseBeep. Mine: its arm sound.
+// Set Timer by Event: runs the custom event once after Time seconds, or every Time seconds.
+UK2Node_CallFunction* SetTimer(FExplosivesGraph& G, FName Event, const FString& Time, bool bLooping)
+{
+    UK2Node_CallFunction* Timer = G.Library(UKismetSystemLibrary::StaticClass(), TEXT("K2_SetTimerDelegate"));
+    UK2Node_CreateDelegate* Delegate = G.Nodes().Delegate(Event);
+    G.Link(Delegate->GetDelegateOutPin(), G.In(Timer, TEXT("Delegate")));
+    G.SetDefault(Timer, TEXT("Time"), Time);
+    G.SetDefault(Timer, TEXT("bLooping"), bLooping ? TEXT("true") : TEXT("false"));
+    return Timer;
+}
+
+// A disarm animation that still plays ends first. Grenade: the two arm sounds and a looping
+// 0.4 s timer that runs FuseBeep. Mine: its arm sound.
 void BuildArm(FExplosivesGraph& G, UEdGraphPin* From)
 {
     const FExplosivesRefs& Refs = G.Refs;
+    UK2Node_CallFunction* EndDisarm = G.Own(N::EndDisarmAnimation);
     UEdGraphPin* HeldCategory = G.Out(G.Own(N::GetHeldExplosiveCategory), N::Result);
     UK2Node_IfThenElse* IsGrenade = G.Branch(G.IsCategory(HeldCategory, Category::HandheldGrenade));
-    UK2Node_CallFunction* Timer = G.Library(UKismetSystemLibrary::StaticClass(), TEXT("K2_SetTimerDelegate"));
-    UK2Node_CreateDelegate* Beep = G.Nodes().Delegate(N::FuseBeep);
-    G.Link(Beep->GetDelegateOutPin(), G.In(Timer, TEXT("Delegate")));
-    G.SetDefault(Timer, TEXT("Time"), TEXT("0.4"));
-    G.SetDefault(Timer, TEXT("bLooping"), TEXT("true"));
+    UK2Node_CallFunction* Timer = SetTimer(G, N::FuseBeep, TEXT("0.4"), true);
     UK2Node_VariableSet* Store = G.Set(N::FuseBeepTimer, G.ReturnValue(Timer));
-    G.Exec(From, IsGrenade);
+    G.Chain(From, { EndDisarm, IsGrenade });
     G.Chain(IsGrenade->GetThenPin(), { SoundAtHeldMesh(G, Refs.StrikerSound), SoundAtHeldMesh(G, Refs.GrenadeFoleySound), Timer, Store });
     G.Exec(IsGrenade->GetElsePin(), SoundAtHeldMesh(G, Refs.MineFoleySound));
 }
 
+// The fuse beep stops. A grenade then plays its arm animation once more: the game has no disarm
+// animation, and the right hand plays the arm animation for a disarm too. While
+// bHeldExplosiveDisarming is set, the hand interaction picks the pose GrenadeDisarm, which plays
+// CHA_Hand_GrenadeArm_Left from the start. EndDisarmAnimation clears it when the animation ends.
+// A mine has no hand animation.
 void BuildDisarm(FExplosivesGraph& G, UEdGraphPin* From)
 {
     UK2Node_CallFunction* Clear = G.Library(UKismetSystemLibrary::StaticClass(), TEXT("K2_ClearAndInvalidateTimerHandle"));
     G.Link(G.Var(N::FuseBeepTimer), G.In(Clear, TEXT("Handle")));
-    G.Exec(From, Clear);
+    UEdGraphPin* HeldCategory = G.Out(G.Own(N::GetHeldExplosiveCategory), N::Result);
+    UK2Node_IfThenElse* IsGrenade = G.Branch(G.IsCategory(HeldCategory, Category::HandheldGrenade));
+    UK2Node_VariableSet* StartAnimation = G.Set(N::bHeldExplosiveDisarming, nullptr);
+    G.SetDefault(StartAnimation, N::bHeldExplosiveDisarming, TEXT("true"));
+    const FString Length = FString::SanitizeFloat(G.Refs.ArmAnimation->GetPlayLength());
+    UK2Node_CallFunction* Timer = SetTimer(G, N::EndDisarmAnimation, Length, false);
+    UK2Node_VariableSet* Store = G.Set(N::DisarmAnimationTimer, G.ReturnValue(Timer));
+    G.Chain(From, { Clear, IsGrenade });
+    G.Chain(IsGrenade->GetThenPin(), { StartAnimation, Timer, Store });
 }
 
 // Nothing happens when the value does not change, or when arming with nothing in the hand.

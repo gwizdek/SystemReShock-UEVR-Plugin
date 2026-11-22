@@ -38,6 +38,8 @@ void AddVariables(FMenuGenBlueprint& BP, const FExplosivesRefs& Refs)
     BP.AddVariable(N::HandInteraction, Object(Refs.Hand));
     BP.AddVariable(N::HeldExplosive, Object(Refs.Explosive));
     BP.AddVariable(N::bHeldExplosiveArmed, Bool(), false, TEXT("false"));
+    BP.AddVariable(N::bHeldExplosiveDisarming, Bool(), false, TEXT("false"));
+    BP.AddVariable(N::DisarmAnimationTimer, StructType(FTimerHandle::StaticStruct()));
     BP.AddVariable(N::HeldExplosiveMesh, Object(USkeletalMeshComponent::StaticClass()));
     BP.AddVariable(N::ExplosiveSlotSocketName, Name(), false, TEXT("ExplosiveSlotSocket"));
     BP.AddVariable(N::ExplosiveSlotReach, Float(), false, TEXT("10.0"));
@@ -61,7 +63,8 @@ void AddFunctions(FMenuGenBlueprint& BP, const FExplosivesRefs& Refs)
 }
 
 // The editor puts disabled BeginPlay and Tick nodes into a new component's event graph. They are
-// replaced by real ones, together with the FuseBeep event that SetHeldExplosiveArmed's timer runs.
+// replaced by real ones, together with the events that SetHeldExplosiveArmed's timers run:
+// FuseBeep and EndDisarmAnimation.
 void AddEvents(FMenuGenBlueprint& BP)
 {
     UEdGraph* EventGraph = BP.Blueprint()->UbergraphPages[0];
@@ -80,11 +83,14 @@ void AddEvents(FMenuGenBlueprint& BP)
             Node->bOverrideFunction = true;
         });
     }
-    G.Make<UK2Node_CustomEvent>([](UK2Node_CustomEvent* Node)
+    for (const TCHAR* Event : { N::FuseBeep, N::EndDisarmAnimation })
     {
-        Node->CustomFunctionName = N::FuseBeep;
-        Node->bIsEditable = true;
-    });
+        G.Make<UK2Node_CustomEvent>([Event](UK2Node_CustomEvent* Node)
+        {
+            Node->CustomFunctionName = Event;
+            Node->bIsEditable = true;
+        });
+    }
 }
 } // namespace
 
