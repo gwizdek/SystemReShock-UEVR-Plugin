@@ -262,9 +262,6 @@ and the same spin as above.
   page yet. The plugin reads the file at its first use and again on the UEVR custom event
   `system_reshock_vr.reload_settings` (see `vr-options-menu.md`); otherwise a change in the file
   takes effect after the game restarts.
-- `_BP_VRBody` still declares two flags, `bPhysicalGrenadeThrow` and `bPhysicalMineThrow`. Nothing
-  sets or reads them. They are left from an earlier design and are to be deleted from the
-  Blueprint, followed by a run of `Generate.ps1`.
 - With a throwable profile, `VRThrowable` mutes the right trigger and throws from the hand (see
   "VR throw: agreed behaviour"). Without one, the trigger runs the vanilla arm. A grenade is then
   thrown by the aimed throw (`grenade-path-visualizer.md`, "The aimed throw"), the proximity mine

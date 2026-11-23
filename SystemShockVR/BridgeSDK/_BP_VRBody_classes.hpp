@@ -46,6 +46,8 @@ class UCOMP_Hotbar_C;
 class UCOMP_MoveControlManager_C;
 class UITEM_HandheldExplosive_Base_C;
 class UITEM_WeaponBase_C;
+class UMaterialInstance;
+class UMaterialInterface;
 class UMotionControllerComponent;
 class UNiagaraComponent;
 class UPostProcessComponent;
@@ -201,10 +203,6 @@ public:
 	bool& AutoADS() { return BridgeProp_AutoADS().ref<bool>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_BoundHackerInventory() { static bridge::Prop Ref{ L"BoundHackerInventory" }; return Ref; }
 	class UCOMP_HackerInventory_C*& BoundHackerInventory() { return BridgeProp_BoundHackerInventory().ref<class UCOMP_HackerInventory_C*>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_bPhysicalGrenadeThrow() { static bridge::Prop Ref{ L"bPhysicalGrenadeThrow" }; return Ref; }
-	bool& bPhysicalGrenadeThrow() { return BridgeProp_bPhysicalGrenadeThrow().ref<bool>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_bPhysicalMineThrow() { static bridge::Prop Ref{ L"bPhysicalMineThrow" }; return Ref; }
-	bool& bPhysicalMineThrow() { return BridgeProp_bPhysicalMineThrow().ref<bool>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_SlotExplosive() { static bridge::Prop Ref{ L"SlotExplosive" }; return Ref; }
 	class UITEM_HandheldExplosive_Base_C*& SlotExplosive() { return BridgeProp_SlotExplosive().ref<class UITEM_HandheldExplosive_Base_C*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_SlotExplosiveIndex() { static bridge::Prop Ref{ L"SlotExplosiveIndex" }; return Ref; }
@@ -221,6 +219,18 @@ public:
 	struct FTransform& SlotMineOffset() { return BridgeProp_SlotMineOffset().ref<struct FTransform>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_SlotGrenadeOffset() { static bridge::Prop Ref{ L"SlotGrenadeOffset" }; return Ref; }
 	struct FTransform& SlotGrenadeOffset() { return BridgeProp_SlotGrenadeOffset().ref<struct FTransform>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_SlotPlaceholderMaterial() { static bridge::Prop Ref{ L"SlotPlaceholderMaterial" }; return Ref; }
+	class UMaterialInstance*& SlotPlaceholderMaterial() { return BridgeProp_SlotPlaceholderMaterial().ref<class UMaterialInstance*>(this, BridgeClass()); }
+
+	// Function ShowSlotMesh (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_ShowSlotMesh() { static bridge::Func Ref{ L"ShowSlotMesh", { L"Manager", L"Material" } }; return Ref; }
+	void ShowSlotMesh(class UITEM_HandheldExplosive_Base_C* Manager, class UMaterialInterface* Material)
+	{
+		bridge::Call BridgeCall(BridgeFunc_ShowSlotMesh(), bridge::as_uobject(this));
+		BridgeCall.set<class UITEM_HandheldExplosive_Base_C*>(0, Manager);
+		BridgeCall.set<class UMaterialInterface*>(1, Material);
+		BridgeCall.invoke();
+	}
 
 	// Function GetProjectileTrace (BlueprintCallable, BlueprintPure, BlueprintEvent)
 	static bridge::Func& BridgeFunc_GetProjectileTrace() { static bridge::Func Ref{ L"GetProjectileTrace", { L"Hand", L"Result" } }; return Ref; }
@@ -786,8 +796,6 @@ public:
 			&BridgeProp_HackerCurrentMontage(),
 			&BridgeProp_AutoADS(),
 			&BridgeProp_BoundHackerInventory(),
-			&BridgeProp_bPhysicalGrenadeThrow(),
-			&BridgeProp_bPhysicalMineThrow(),
 			&BridgeProp_SlotExplosive(),
 			&BridgeProp_SlotExplosiveIndex(),
 			&BridgeProp_bExplosiveSlotEnabled(),
@@ -796,8 +804,10 @@ public:
 			&BridgeProp_bProjectileTraceActiveRight(),
 			&BridgeProp_SlotMineOffset(),
 			&BridgeProp_SlotGrenadeOffset(),
+			&BridgeProp_SlotPlaceholderMaterial(),
 		});
 		Ok &= bridge::warm(Cls, {
+			&BridgeFunc_ShowSlotMesh(),
 			&BridgeFunc_GetProjectileTrace(),
 			&BridgeFunc_SetExplosiveSlotEnabled(),
 			&BridgeFunc_UpdateExplosiveSlot(),
