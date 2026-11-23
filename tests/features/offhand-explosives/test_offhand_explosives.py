@@ -16,18 +16,18 @@ grenade equipped in the right hand):
 - physical throw, right: the trigger with the grip held arms the equipped grenade (the game's arm
   animation); opening the grip during a swing throws it along the swing and the hand draws the
   next one;
-- aimed throw (the plugin's physical grenade throw switched off), left: holding the trigger, with
+- aimed throw (physical_grenade_throw = 0 in the mod's settings file), left: holding the trigger, with
   the grip open, arms the grenade and shows the left path only; the release throws it along the left controller at
   the grenade's throw speed, not along PlayerCamera, which follows the right hand; the path hides;
 - aimed throw, right: holding the trigger shows the right path once the game armed the grenade;
   the release throws it along the right controller;
 - the MFD: opening it lets go of the left explosive and hides the slot; closing it shows the
   slot again with the grenade's own material and keeps the empty hand's mesh hidden
-  (VRBody::show_vr_body must not show it).
+  (VRBody::show_vr_body must not show it);
+- the settings file comes back byte for byte after the aimed steps (plugin_settings.py).
 
-Needs: the game running with UEVR and the UEVR MCP plugin, tools/WmrSimHost running (`run 0`),
-and the deployed plugin built from SystemShockVR\\x64\\Release (plugin_flags.py). See
-.claude/rules/automatic-tests.md.
+Needs: the game running with UEVR and the UEVR MCP plugin (with POST /api/plugins/custom_event),
+and tools/WmrSimHost running (`run 0`). See .claude/rules/automatic-tests.md.
 
     python tests\\features\\offhand-explosives\\test_offhand_explosives.py
 """
@@ -42,7 +42,7 @@ from game_api import simhost, uevr
 from hand_moves import HandMoves
 from inventory import settled_equipped_weapon
 from mfd import Mfd
-from plugin_flags import plugin_bool
+from plugin_settings import ini_values
 from report import Report
 from uevr_settings import ATTACH_LERP, mod_value
 from vr_input import click_trigger
@@ -251,7 +251,7 @@ def run(report, game, moves):
             step(report, game, moves)
         except Exception as error:  # a failed step is a failed check; the next step still runs
             report.error(step.__name__, error)
-    with plugin_bool("g_physical_grenade_throw", False):
+    with ini_values({("explosives", "physical_grenade_throw"): "0"}, report):
         for step in (test_aimed_left, test_aimed_right):
             try:
                 step(report, game, moves)

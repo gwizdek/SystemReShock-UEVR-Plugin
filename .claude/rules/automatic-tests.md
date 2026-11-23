@@ -25,7 +25,6 @@ The modules in `tests\test-scripts\`:
 | `waits.py` | Waits that poll for a state. |
 | `hand_pointer.py` | Points the right hand at a screen pixel with the fewest poses. |
 | `hand_moves.py` | Moves a hand's motion controller to a world point in one pose after a 3-pose calibration per level; swings a hand for a physical throw. |
-| `plugin_flags.py` | Sets a plugin switch that has no ini key (for example the physical grenade throw) in the running plugin for the length of a test. |
 | `plugin_settings.py` | Sets keys of the mod's settings file (`system_reshock_vr_config.ini`) for the length of a test, makes the plugin read it, and puts the file back byte for byte (see "Mod settings" below). |
 | `mfd.py`, `mfd_actions.py` | MFD state, element positions, and clicks made of real input. |
 | `inventory.py` | The inventory grid in the MFD: items, free cells, where to point to pick up or drop an item, the equipped weapon. |

@@ -78,7 +78,7 @@ in the editor:
 The plugin decides when the trail shows and what it gets, in
 `SystemShockVR\vr_projectile_trace.cpp`:
 
-- It shows while the aimed throw has a hot grenade: "Physical grenade throw" is off, the
+- It shows while the aimed throw has a hot grenade: `physical_grenade_throw` is `0`, the
   equipped weapon is a `WEAPON_GrenadeManager` (or a child), and the trigger armed it
   (`ArmTimestamp` > 0). The throw and a second trigger press both set `ArmTimestamp` to -1, so
   the trail then stops. It also stops when play stops for a menu.
@@ -92,10 +92,10 @@ grenades in general is described in `grenades.md`.
 
 ## When the path is shown
 
-The path is used only when "Physical grenade throw" is off. A held grenade then has no throwable
+The path is used only when `physical_grenade_throw` in `[explosives]` of
+`system_reshock_vr_config.ini` is `0`; the default is `1`. A held grenade then has no throwable
 profile, and the aimed throw (below) throws it (`grenades.md`, "How the VR mod handles grenades
-now"). The switch is in the plugin window only and is not saved, so every start uses the physical
-throw. The player points the hand where the grenade should go. The path replaces the laser
+now"). The player points the hand where the grenade should go. The path replaces the laser
 pointer and the crosshair as the aiming aid.
 
 With the physical throw on, the launch velocity comes from the hand's swing at the moment the
@@ -157,7 +157,7 @@ guide for the mine.
 
 ## The aimed throw
 
-`SystemShockVR\vr_aimed_throw.cpp` throws the grenade while "Physical grenade throw" is off. The
+`SystemShockVR\vr_aimed_throw.cpp` throws the grenade while `physical_grenade_throw` is `0`. The
 game's input runs as in the flat-screen game: the trigger arms, the release starts the throw
 montage. The plugin does the throw itself:
 

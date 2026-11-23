@@ -255,12 +255,16 @@ and the same spin as above.
   The hand is fixed to the right hand. `ANIMBP_ProximityMine` returns `HandheldProximityMine`.
 - `_BP_HandInteractionComponent.HandleEventWeaponDrawn` stores these values on the hand.
   `IsHandheldExplosive` is not stored.
-- `_BP_VRBody` has two flags, `bPhysicalGrenadeThrow` and `bPhysicalMineThrow`. The plugin sets them
-  (`VRBody::apply_physical_throw_flags`): the grenade flag is true unless "Physical grenade throw" is
-  turned off under "Throw tuning" in the plugin window (not saved; a grenade then has no throwable
-  profile), and the mine flag follows `proximity_mine_physical_throw`. It sets them before the VR body's BeginPlay and again after each
-  save of the VR options. A held grenade or mine gets the laser pointer only while its flag is
-  false, so the laser shows for a throw that aims along the view.
+- `physical_grenade_throw` and `physical_mine_throw` in `[explosives]` of
+  `system_reshock_vr_config.ini` choose the throw (`VRSettings`). With `1` the kind has a
+  throwable profile and uses the physical throw; with `0` it has none and uses the aimed throw.
+  Grenades default to `1`, the proximity mine to `0`. Neither key has a row on the VR options
+  page yet. The plugin reads the file at its first use and again on the UEVR custom event
+  `system_reshock_vr.reload_settings` (see `vr-options-menu.md`); otherwise a change in the file
+  takes effect after the game restarts.
+- `_BP_VRBody` still declares two flags, `bPhysicalGrenadeThrow` and `bPhysicalMineThrow`. Nothing
+  sets or reads them. They are left from an earlier design and are to be deleted from the
+  Blueprint, followed by a run of `Generate.ps1`.
 - With a throwable profile, `VRThrowable` mutes the right trigger and throws from the hand (see
   "VR throw: agreed behaviour"). Without one, the trigger runs the vanilla arm. A grenade is then
   thrown by the aimed throw (`grenade-path-visualizer.md`, "The aimed throw"), the proximity mine
@@ -354,11 +358,11 @@ This is the behaviour agreed for the VR physical throw. It applies to the frag, 
 grenades and to proximity mines. Each kind has a throwable profile in `vr_throwable_profiles.cpp`:
 
 - **grenade:** matches `WEAPON_GrenadeManager` and its children, the frag, gas and EMP grenade
-  managers. It stops the fuse beep of the hand and calls `InitializeGrenade`.
-- **proximity mine:** matches `WEAPON_ProximityMineManager` while `proximity_mine_physical_throw`
-  in `[mines_grenades]` of `system_reshock_vr_config.ini` is `1`, the default. With `0` the mine has no profile and keeps the vanilla throw. The key has no row on
-  the VR options page. The plugin reads the file once, so a change takes effect after the game
-  restarts. The profile does what that manager's `LaunchExplosiveFromCamera` does: `InitializeProximityMine` (physics on, hit events, the tick
+  managers, while `physical_grenade_throw` in `[explosives]` is `1`, the default. It stops the
+  fuse beep of the hand and calls `InitializeGrenade`.
+- **proximity mine:** matches `WEAPON_ProximityMineManager` while `physical_mine_throw` in
+  `[explosives]` is `1`. The default is `0`: the mine then has no profile and the aimed throw
+  throws it. The profile does what that manager's `LaunchExplosiveFromCamera` does: `InitializeProximityMine` (physics on, hit events, the tick
   that arms the mine when it lands) and a spin of (0, 0, 1080) degrees per second. The mine has
   no fuse beep. Its contact damage is fixed: `ContactDamage` 10 on the projectile, applied when
   it hits an actor. It spawns level, with only the hand's yaw (`spawn_level`), because its hover

@@ -13,25 +13,23 @@
 
 #include "uevr/API.hpp"
 #include "plugin_utils.hpp"
+#include "vr_settings.hpp"
 
 using namespace SDK;
 using namespace uevr;
 
 namespace {
 
-bool g_physical_grenade_throw = true;
-bool g_physical_mine_throw = true;
-
 // The frag, gas and EMP grenade managers are data-only children of WEAPON_GrenadeManager, so
 // all three throw the same way. The proximity mine's manager is not one of them.
 bool is_grenade(const UITEM_HandheldExplosive_Base_C* item) {
-    return g_physical_grenade_throw && PluginUtils::is_a<UWEAPON_GrenadeManager_C>(item);
+    return VRSettings::physical_grenade_throw() && PluginUtils::is_a<UWEAPON_GrenadeManager_C>(item);
 }
 
 // With the physical mine throw off, the held mine has no profile here and the aimed throw
 // throws it.
 bool is_proximity_mine(const UITEM_HandheldExplosive_Base_C* item) {
-    return g_physical_mine_throw && PluginUtils::is_a<UWEAPON_ProximityMineManager_C>(item);
+    return VRSettings::physical_mine_throw() && PluginUtils::is_a<UWEAPON_ProximityMineManager_C>(item);
 }
 
 // WEAPON_GrenadeManager.ThrowExplosive clears the beep timer before the base throw.
@@ -173,19 +171,11 @@ const ThrowableProfile& ThrowableProfiles::proximity_mine() {
 }
 
 bool ThrowableProfiles::physical_grenade_throw() {
-    return g_physical_grenade_throw;
-}
-
-void ThrowableProfiles::set_physical_grenade_throw(bool on) {
-    g_physical_grenade_throw = on;
+    return VRSettings::physical_grenade_throw();
 }
 
 bool ThrowableProfiles::physical_mine_throw() {
-    return g_physical_mine_throw;
-}
-
-void ThrowableProfiles::set_physical_mine_throw(bool on) {
-    g_physical_mine_throw = on;
+    return VRSettings::physical_mine_throw();
 }
 
 FVector ThrowableProfiles::launch_velocity(const ThrowableProfile& profile, const FVector& hand_velocity,

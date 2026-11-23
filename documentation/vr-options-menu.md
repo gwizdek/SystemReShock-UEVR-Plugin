@@ -483,8 +483,9 @@ binding lists (`s_sliders`, `s_toggles`) hold one line per row:
   pitch_snap_duration = 0.7
   crosshair_scale = 100
 
-  [mines_grenades]
-  proximity_mine_physical_throw = 1
+  [explosives]
+  physical_grenade_throw = 1
+  physical_mine_throw = 0
   ```
 
   Older plugin versions kept `vr_look_sensitivity` in `[general]`. When `VRSettings` reads the
@@ -529,9 +530,10 @@ The sync runs from `VROptionsMenu`:
   (`menu_auto_recenter.cpp`) reads them each time the title menu or a pause menu opens. The view
   recenters when the head stays more than the angle (degrees) away from the view's forward
   direction for the delay (seconds). The turn takes the duration (seconds); 0 is instant.
-- `proximity_mine_physical_throw` in `[mines_grenades]` is also set in the file only, and added
-  with its default `1` the same way. With `0` the proximity mine keeps the vanilla throw. Grenades
-  use the physical throw unless "Physical grenade throw" is turned off in the plugin window. See
+- `physical_grenade_throw` (default `1`) and `physical_mine_throw` (default `0`) in
+  `[explosives]` are also set in the file only, and added with their defaults the same way. With
+  `1` the grenades or the proximity mine use the physical throw, with `0` the aimed throw.
+  `ThrowableProfiles` reads them through `VRSettings` each time it needs them. See
   `documentation/grenades.md`.
 - After a save, `consume_settings_change` returns true once, and `plugin.cpp` calls
   `apply_vr_options_menu_settings`. It sets `m_ui_option_auto_ads_enabled` from `auto_ads()` and

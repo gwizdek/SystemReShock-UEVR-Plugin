@@ -103,17 +103,14 @@ public:
     // uses its release and spawn steps.
     static const ThrowableProfile& proximity_mine();
 
-    // True while grenades use the physical throw (the default). Off, a held grenade has no
-    // profile and the aimed throw throws it (vr_aimed_throw.hpp). Set from the plugin window
-    // for testing; not saved.
+    // True while grenades use the physical throw: physical_grenade_throw in the mod's ini
+    // (VRSettings), on by default. Off, a held grenade has no profile and the aimed throw
+    // throws it (vr_aimed_throw.hpp).
     static bool physical_grenade_throw();
-    static void set_physical_grenade_throw(bool on);
 
-    // True while the proximity mine uses the physical throw. Off, a held mine has no profile and
-    // the aimed throw throws it. The plugin sets it from proximity_mine_physical_throw at start;
-    // the plugin window changes it for testing, and that is not saved.
+    // True while the proximity mine uses the physical throw: physical_mine_throw in the mod's
+    // ini, off by default. Off, a held mine has no profile and the aimed throw throws it.
     static bool physical_mine_throw();
-    static void set_physical_mine_throw(bool on);
 
     // The velocity a projectile of this profile gets at the release: the hand's velocity
     // relative to the pawn at the launch speed for its speed (speed_mode), turned by

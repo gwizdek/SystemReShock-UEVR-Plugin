@@ -16,9 +16,6 @@ public:
     // Applies the VR options from the mod's ini to the body: after a spawn, and again when
     // the player presses Apply on the VR options page. For now that is the player height.
     static void apply_custom_vr_game_options(SDK::A_BP_VRBody_C* vr_body);
-    // Tells the VR body which throwables the plugin throws physically. The hand interaction
-    // turns the laser pointer on for a held grenade or mine only while its flag is false.
-    static void apply_physical_throw_flags(SDK::A_BP_VRBody_C* vr_body);
     //static SDK::A_BP_VRBody_C* initialize_vr_body(SDK::APAWN_Hacker_Implant_C* pawn);
     // Removes the physics bodies of the pawn mesh's forearms, hands and fingers, so they no
     // longer cut the laser beam. Called from initialize_vr_body.

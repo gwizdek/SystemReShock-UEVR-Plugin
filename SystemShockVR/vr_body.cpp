@@ -28,7 +28,6 @@
 #include "vr_minimap.hpp"
 #include "vr_plugin_shared.hpp"
 #include "vr_settings.hpp"
-#include "vr_throwable_profiles.hpp"
 #include "plugin_utils.hpp"
 #include "sdk_bootstrap.hpp"
 
@@ -76,7 +75,6 @@ void VRBody::set_player_response_to_collision_channel(ECollisionChannel channel,
 // adjusted to it.
 void VRBody::apply_custom_vr_game_options(A_BP_VRBody_C* vr_body) {
     try {
-        apply_physical_throw_flags(vr_body);
         auto* movement = vr_body != nullptr ? vr_body->VRMovementComponent() : nullptr;
         if (movement == nullptr) {
             API::get()->log_warn("[vr_body][apply_custom_vr_game_options] No VR body or movement component, nothing applied");
@@ -90,19 +88,6 @@ void VRBody::apply_custom_vr_game_options(A_BP_VRBody_C* vr_body) {
     catch (...) {
         API::get()->log_error("[vr_body][apply_custom_vr_game_options] Exception");
     }
-}
-
-// Each follows its switch in ThrowableProfiles, which the plugin window changes.
-void VRBody::apply_physical_throw_flags(A_BP_VRBody_C* vr_body) {
-    if (vr_body == nullptr) {
-        return;
-    }
-    const bool grenade = ThrowableProfiles::physical_grenade_throw();
-    const bool mine = ThrowableProfiles::physical_mine_throw();
-    vr_body->bPhysicalGrenadeThrow() = grenade;
-    vr_body->bPhysicalMineThrow() = mine;
-    API::get()->log_warn("[vr_body][apply_physical_throw_flags] bPhysicalGrenadeThrow=%d bPhysicalMineThrow=%d",
-        grenade ? 1 : 0, mine ? 1 : 0);
 }
 
 A_BP_VRBody_C* VRBody::initialize_vr_body(APAWN_Hacker_Simple_C* pawn) {
@@ -132,8 +117,6 @@ A_BP_VRBody_C* VRBody::initialize_vr_body(APAWN_Hacker_Simple_C* pawn) {
             return nullptr;
         }
 
-        // Before BeginPlay, so a throwable already in the hand at a load sees the flags.
-        apply_physical_throw_flags(vr_body);
         UGameplayStatics::FinishSpawningActor(vr_body, pawn_transform);
         API::get()->log_warn("[vr_body][initialize_vr_body] Finishied spawning VRBody BP Actor");
 

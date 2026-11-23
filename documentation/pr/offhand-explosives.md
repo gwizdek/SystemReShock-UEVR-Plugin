@@ -119,9 +119,9 @@ assets of the current pak, read with the bytecode exporter.
 | 14 | `_BP_HandInteractionComponent` `SetHeldItemCategory` | Sets `HeldItemCategory` and broadcasts `OnHeldItemCategoryChanged`. `_BP_InteractablesHighlighter.OnHeldItemCategoryChanged` turns the hand's highlight trace off for every category except `None`. | The hand interaction sets the category only through `SetHeldItemCategory`, so the left highlighter turns off while the hand holds an explosive. Nothing else to add. |
 | 15 | `_BP_VRBody` `ChangeEquippedWeapon`, `HolsterWeapon` | `ChangeEquippedWeapon` attaches `PlayerCamera` to the parent and socket from `GetLaserAttachmentParams`: the barrel socket of a ranged weapon (the laser socket for the magnum), `MotionControllerRight` for every other category, grenades and mines included. `HolsterWeapon` attaches it to `MotionControllerRight`. | Nothing changes here. The throws stop reading `PlayerCamera` (finding 8). |
 | 16 | `COMP_Hotbar` | Only `PAWN_Hacker_Implant` has it, so the pseudospace pawn has no hotbar. `HotbarSlots` holds the grenade and mine managers, not the stacks. It broadcasts `OnAddedToHotbar` and `OnRemovedFromHotbar`. | The VR body reads the slot explosive from it and updates the slot on both events. |
-| 17 | `_BP_VRBody` `bPhysicalGrenadeThrow`, `bPhysicalMineThrow` | The plugin sets them (`VRBody::apply_physical_throw_flags`), but no Blueprint in the current pak reads them. `grenades.md` says they decide the laser pointer of a held grenade; `GetLaserAttachmentParams` does not read them. | Not used by this PR. The `grenades.md` text is corrected (plugin work 9). |
-| 18 | [vr_throwable_profiles.cpp](../../SystemShockVR/vr_throwable_profiles.cpp) `g_physical_grenade_throw`, `g_physical_mine_throw` | The physical grenade throw is an ImGui switch only. It is not saved. The physical mine throw starts from `proximity_mine_physical_throw` and its ImGui checkbox changes it in memory. | Both become saved options. The ImGui checkboxes stay for testing. |
-| 19 | [vr_settings.cpp](../../SystemShockVR/vr_settings.cpp) | `proximity_mine_physical_throw` is in `[mines_grenades]` and has no menu row. The plugin reads it once at start. `kMovedKeys` can only move keys out of `[general]`. | The key gets a row in the new group and moves to `[explosives]`. `kMovedKeys` gets a source section. |
+| 17 | `_BP_VRBody` `bPhysicalGrenadeThrow`, `bPhysicalMineThrow` | Nothing sets or reads them. | Delete both from `_BP_VRBody`, then run `Generate.ps1`. |
+| 18 | [vr_throwable_profiles.cpp](../../SystemShockVR/vr_throwable_profiles.cpp) `g_physical_grenade_throw`, `g_physical_mine_throw` | Removed. `ThrowableProfiles::physical_grenade_throw` and `physical_mine_throw` read `VRSettings` each time. The plugin window has no checkboxes for them. | Done. |
+| 19 | [vr_settings.cpp](../../SystemShockVR/vr_settings.cpp) | `physical_grenade_throw` (default 1) and `physical_mine_throw` (default 0) are in `[explosives]`, file only (`kFileOnlyKeys`). No release had the old `[mines_grenades]` keys, so nothing moves them. | Both keys get a row in the new group. |
 | 20 | [vr_controllers.cpp](../../SystemShockVR/vr_controllers.cpp) | The release velocity, smoothing, speed hold and tracking state already work for both hands. | Used as they are. |
 | 21 | [vr_throwable_body_clearance.cpp](../../SystemShockVR/vr_throwable_body_clearance.cpp) | Works per projectile. A mine needs it: `ProximityMineProjectile.EVENT_OnProximityMineHit` ignores only the pawn and attaches the mine to anything else it hits, also the VR body mesh. | Used as it is, for every offhand throw. |
 | 22 | [grenades.md](../grenades.md) "Taking a grenade into a hand" | Describes a belly holster that only works with no weapon equipped. It is not implemented. | Replaced by the slot described here. |
@@ -546,16 +546,13 @@ in `[explosives]` of `system_reshock_vr_config.ini`.
 | Widget | Kind | Label | Setting name | Default |
 |---|---|---|---|---|
 | `WIDGET_ListCategoryHeader_Explosives` | header | Explosives | | |
-| `OPTION_VR_PhysicalGrenadeThrow` | toggle | Physical Grenade Throw | `grenade_physical_throw` | on |
-| `OPTION_VR_PhysicalMineThrow` | toggle | Physical Mine Throw | `proximity_mine_physical_throw` | on |
+| `OPTION_VR_PhysicalGrenadeThrow` | toggle | Physical Grenade Throw | `physical_grenade_throw` | on |
+| `OPTION_VR_PhysicalMineThrow` | toggle | Physical Mine Throw | `physical_mine_throw` | off |
 
 - **Physical Grenade Throw:** off uses the aimed throw for grenades in both hands, with its path.
-  This replaces the ImGui switch as the stored value. The "Physical grenade throw" checkbox in the
-  plugin window stays for testing; it changes the value in memory and does not save it.
-- **Physical Mine Throw:** the existing key, moved from `[mines_grenades]` to `[explosives]`.
-  Off uses the aimed throw for mines in both hands, with its path. Apply sets the value in
-  memory, so no restart is needed. The "Physical mine throw" checkbox in the plugin window stays
-  for testing, as for grenades.
+- **Physical Mine Throw:** off uses the aimed throw for mines in both hands, with its path.
+- Apply sets the value in memory, so no restart is needed. The plugin window has no switch for
+  either.
 - The offhand explosive is always on. The path has no setting of its own: it shows exactly when
   the aimed throw is used.
 
