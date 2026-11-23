@@ -16,7 +16,8 @@ public:
     static void hide_software_cursor();
     static void hide_tab_bumper_legends();
     static void show_mfd();
-    static void hide_mfd(SDK::ACON_Hacker_C* ctrl, SDK::UWIDGET_PlayerHUD_C* neural_hud);
+    static void close_mfd(SDK::UWIDGET_PlayerHUD_C* neural_hud);
+    static void restore_play_ui(SDK::ACON_Hacker_C* ctrl);
     static void set_crosshair_cursor_scale(SDK::UWIDGET_PlayerHUD_C* neural_hud, float* scale);
     static bool calculate_uevr_ui_params(const UEVR_VRData* vr, SDK::UWorld* world, char* ui_distance, char* ui_size);
 

@@ -31,7 +31,9 @@ Close the Unreal editor, then run from the repository root:
 .\tools\AssetGen\GenerateAssets.ps1 -Only CyberHud -Overwrite  # one, create again
 ```
 
-An asset whose package exists is kept, unless `-Overwrite` is given. `-RebuildGen` builds the
+An asset whose package exists is kept, unless `-Overwrite` is given. The tint collection dummy
+(`AssetGen/AssetGenTint.cpp`) is the one exception: every run compares it with the game's
+collection and creates it again only when it differs (`documentation/menu-icons.md`). `-RebuildGen` builds the
 editor target first; it builds every plugin of the project, so `UEVRBridgeGen` too. The logs go
 to `Intermediate\Generate\`.
 
@@ -48,6 +50,10 @@ under `Resources/` for its PNGs and the scripts that make them:
 | `CyberHud` | `CyberHudGen/` | `Resources/CyberHud/` | The cyberspace HUD materials and textures | `documentation/hud-materials-in-vr.md` |
 | `WorldUi` | `WorldUiGen/` | none | The post-process material that draws up to 12 widget components after DLSS | `documentation/world-ui-panels.md` |
 | `WristVitals` | `WristVitalsGen/` | `Resources/WristVitals/` | The health and energy ring flipbooks for the wrist device and their material, which also plays the reader's own flipbook in the inner ring | `Resources/WristVitals/README.md` |
+| `ProjectileTrace` | `ProjectileTraceGen/` | none | `M_ProjectileTrace`, the grenade path's ribbon material in the laser's style, coloured by the particle colour, and a chunk-0 stand-in for the game's `VT_VolumetricNoise` that it samples | `documentation/grenade-path-visualizer.md` |
+| `ArmAnimation` | `ArmAnimationGen/` | `Resources/ArmAnimation/` | `CHA_Hand_GrenadeArm_Left`, the game's grenade arm animation mirrored onto the VR rig's left hand; `CHA_Hand_ProxMineHold_Right` and `_Left`, the game's grip on the proximity mine for both hands; it logs the left mirror of the explosives' right offsets | `Resources/ArmAnimation/README.md` |
+| `ExplosivesHandler` | `ExplosivesHandlerGen/` | none | `_BP_ExplosivesHandlerComponent`, the Blueprint component that takes an explosive from the VR body's slot, holds and arms it in the offhand and lets go of it; its variables, functions and graphs, laid out for reading | `documentation/pr/offhand-explosives-bp-plan-handler.md` |
+| `SlotPlaceholder` | `SlotPlaceholderGen/` | none | `MI_ExplosiveSlotPlaceholder`, the dim blue glow that the explosive slot shows while the left hand holds an explosive: an instance of the game's `M_Pickup_Restoratives_Depth`, with a chunk-0 stand-in for that material | `documentation/pr/offhand-explosives-bp-plan-handler.md` |
 
 `AssetGen/` holds the commandlet and what the generators share: the asset and material helpers
 and the dummy of the game's tint collection, which is made before any generator runs.
@@ -57,7 +63,7 @@ line in `Generators` in `AssetGen/ModAssetGenCommandlet.cpp`, and its name in th
 of `GenerateAssets.ps1`. The module is a unity build, so every file-local name must be unique
 across the whole module.
 
-## PNGs made from the game's textures
+## Files made from the game's own data
 
 PNGs that hold pixels of the game's own textures are not in git, because the game's art is not
 ours to share. `.gitignore` lists them. Make them again before running `GenerateAssets.ps1` on a
@@ -75,3 +81,7 @@ repository root, which must exist first:
 `Resources/MenuGen/T_OptionsIcons_VR.png`, the two hand-edited cells
 `Resources/ButtonAtlas/T_VRButtonLayout_Hand*.png` and the ring flipbooks in `Resources/WristVitals/`
 hold no game pixels and stay in git.
+
+The recordings `Resources/ArmAnimation/grenade_arm.json` and `mine_hold.json` are the game's own data too
+and are not in git. `Resources/ArmAnimation/capture_arm_animation.py` records them from the running
+game (see `Resources/ArmAnimation/README.md`).

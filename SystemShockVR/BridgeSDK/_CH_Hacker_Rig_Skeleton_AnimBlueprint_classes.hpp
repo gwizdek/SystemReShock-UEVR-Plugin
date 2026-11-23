@@ -53,46 +53,52 @@ public:
 	struct FAnimNode_ConvertComponentToLocalSpace& AnimGraphNode_ComponentToLocalSpace() { return BridgeProp_AnimGraphNode_ComponentToLocalSpace().ref<struct FAnimNode_ConvertComponentToLocalSpace>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_RotationMultiplier() { static bridge::Prop Ref{ L"AnimGraphNode_RotationMultiplier" }; return Ref; }
 	struct FAnimNode_RotationMultiplier& AnimGraphNode_RotationMultiplier() { return BridgeProp_AnimGraphNode_RotationMultiplier().ref<struct FAnimNode_RotationMultiplier>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_27() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_27" }; return Ref; }
-	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_27() { return BridgeProp_AnimGraphNode_SequencePlayer_27().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_26() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_26" }; return Ref; }
-	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_26() { return BridgeProp_AnimGraphNode_SequencePlayer_26().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_25() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_25" }; return Ref; }
-	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_25() { return BridgeProp_AnimGraphNode_SequencePlayer_25().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_24() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_24" }; return Ref; }
-	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_24() { return BridgeProp_AnimGraphNode_SequencePlayer_24().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_31() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_31" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_31() { return BridgeProp_AnimGraphNode_SequencePlayer_31().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_30() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_30" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_30() { return BridgeProp_AnimGraphNode_SequencePlayer_30().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_29() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_29" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_29() { return BridgeProp_AnimGraphNode_SequencePlayer_29().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_28() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_28" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_28() { return BridgeProp_AnimGraphNode_SequencePlayer_28().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_SaveCachedPose_4() { static bridge::Prop Ref{ L"AnimGraphNode_SaveCachedPose_4" }; return Ref; }
 	struct FAnimNode_SaveCachedPose& AnimGraphNode_SaveCachedPose_4() { return BridgeProp_AnimGraphNode_SaveCachedPose_4().ref<struct FAnimNode_SaveCachedPose>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_23() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_23" }; return Ref; }
-	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_23() { return BridgeProp_AnimGraphNode_SequencePlayer_23().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_27() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_27" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_27() { return BridgeProp_AnimGraphNode_SequencePlayer_27().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_SaveCachedPose_3() { static bridge::Prop Ref{ L"AnimGraphNode_SaveCachedPose_3" }; return Ref; }
 	struct FAnimNode_SaveCachedPose& AnimGraphNode_SaveCachedPose_3() { return BridgeProp_AnimGraphNode_SaveCachedPose_3().ref<struct FAnimNode_SaveCachedPose>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose_9() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose_9" }; return Ref; }
 	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose_9() { return BridgeProp_AnimGraphNode_UseCachedPose_9().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_26() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_26" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_26() { return BridgeProp_AnimGraphNode_SequencePlayer_26().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_CopyPoseFromMesh_2() { static bridge::Prop Ref{ L"AnimGraphNode_CopyPoseFromMesh_2" }; return Ref; }
 	struct FAnimNode_CopyPoseFromMesh& AnimGraphNode_CopyPoseFromMesh_2() { return BridgeProp_AnimGraphNode_CopyPoseFromMesh_2().ref<struct FAnimNode_CopyPoseFromMesh>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_BlendListByBool() { static bridge::Prop Ref{ L"AnimGraphNode_BlendListByBool" }; return Ref; }
 	struct FAnimNode_BlendListByBool& AnimGraphNode_BlendListByBool() { return BridgeProp_AnimGraphNode_BlendListByBool().ref<struct FAnimNode_BlendListByBool>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_CopyPoseFromMesh_1() { static bridge::Prop Ref{ L"AnimGraphNode_CopyPoseFromMesh_1" }; return Ref; }
-	struct FAnimNode_CopyPoseFromMesh& AnimGraphNode_CopyPoseFromMesh_1() { return BridgeProp_AnimGraphNode_CopyPoseFromMesh_1().ref<struct FAnimNode_CopyPoseFromMesh>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_22() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_22" }; return Ref; }
-	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_22() { return BridgeProp_AnimGraphNode_SequencePlayer_22().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_25() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_25" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_25() { return BridgeProp_AnimGraphNode_SequencePlayer_25().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequenceEvaluator() { static bridge::Prop Ref{ L"AnimGraphNode_SequenceEvaluator" }; return Ref; }
+	struct FAnimNode_SequenceEvaluator& AnimGraphNode_SequenceEvaluator() { return BridgeProp_AnimGraphNode_SequenceEvaluator().ref<struct FAnimNode_SequenceEvaluator>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_SaveCachedPose_2() { static bridge::Prop Ref{ L"AnimGraphNode_SaveCachedPose_2" }; return Ref; }
 	struct FAnimNode_SaveCachedPose& AnimGraphNode_SaveCachedPose_2() { return BridgeProp_AnimGraphNode_SaveCachedPose_2().ref<struct FAnimNode_SaveCachedPose>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_24() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_24" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_24() { return BridgeProp_AnimGraphNode_SequencePlayer_24().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_23() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_23" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_23() { return BridgeProp_AnimGraphNode_SequencePlayer_23().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_22() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_22" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_22() { return BridgeProp_AnimGraphNode_SequencePlayer_22().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SaveCachedPose_1() { static bridge::Prop Ref{ L"AnimGraphNode_SaveCachedPose_1" }; return Ref; }
+	struct FAnimNode_SaveCachedPose& AnimGraphNode_SaveCachedPose_1() { return BridgeProp_AnimGraphNode_SaveCachedPose_1().ref<struct FAnimNode_SaveCachedPose>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_21() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_21" }; return Ref; }
 	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_21() { return BridgeProp_AnimGraphNode_SequencePlayer_21().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose_8() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose_8" }; return Ref; }
 	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose_8() { return BridgeProp_AnimGraphNode_UseCachedPose_8().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_20() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_20" }; return Ref; }
-	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_20() { return BridgeProp_AnimGraphNode_SequencePlayer_20().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SaveCachedPose_1() { static bridge::Prop Ref{ L"AnimGraphNode_SaveCachedPose_1" }; return Ref; }
-	struct FAnimNode_SaveCachedPose& AnimGraphNode_SaveCachedPose_1() { return BridgeProp_AnimGraphNode_SaveCachedPose_1().ref<struct FAnimNode_SaveCachedPose>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_19() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_19" }; return Ref; }
-	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_19() { return BridgeProp_AnimGraphNode_SequencePlayer_19().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose_7() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose_7" }; return Ref; }
-	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose_7() { return BridgeProp_AnimGraphNode_UseCachedPose_7().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_LayeredBoneBlend_3() { static bridge::Prop Ref{ L"AnimGraphNode_LayeredBoneBlend_3" }; return Ref; }
 	struct FAnimNode_LayeredBoneBlend& AnimGraphNode_LayeredBoneBlend_3() { return BridgeProp_AnimGraphNode_LayeredBoneBlend_3().ref<struct FAnimNode_LayeredBoneBlend>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_20() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_20" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_20() { return BridgeProp_AnimGraphNode_SequencePlayer_20().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_19() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_19" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_19() { return BridgeProp_AnimGraphNode_SequencePlayer_19().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_18() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_18" }; return Ref; }
 	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_18() { return BridgeProp_AnimGraphNode_SequencePlayer_18().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_17() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_17" }; return Ref; }
@@ -101,56 +107,50 @@ public:
 	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_16() { return BridgeProp_AnimGraphNode_SequencePlayer_16().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_15() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_15" }; return Ref; }
 	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_15() { return BridgeProp_AnimGraphNode_SequencePlayer_15().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose_7() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose_7" }; return Ref; }
+	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose_7() { return BridgeProp_AnimGraphNode_UseCachedPose_7().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose_6() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose_6" }; return Ref; }
+	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose_6() { return BridgeProp_AnimGraphNode_UseCachedPose_6().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_14() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_14" }; return Ref; }
 	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_14() { return BridgeProp_AnimGraphNode_SequencePlayer_14().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_13() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_13" }; return Ref; }
 	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_13() { return BridgeProp_AnimGraphNode_SequencePlayer_13().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose_6() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose_6" }; return Ref; }
-	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose_6() { return BridgeProp_AnimGraphNode_UseCachedPose_6().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose_5() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose_5" }; return Ref; }
-	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose_5() { return BridgeProp_AnimGraphNode_UseCachedPose_5().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_12() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_12" }; return Ref; }
 	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_12() { return BridgeProp_AnimGraphNode_SequencePlayer_12().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_11() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_11" }; return Ref; }
 	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_11() { return BridgeProp_AnimGraphNode_SequencePlayer_11().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_10() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_10" }; return Ref; }
-	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_10() { return BridgeProp_AnimGraphNode_SequencePlayer_10().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_9() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_9" }; return Ref; }
-	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_9() { return BridgeProp_AnimGraphNode_SequencePlayer_9().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_BlendListByEnum_3() { static bridge::Prop Ref{ L"AnimGraphNode_BlendListByEnum_3" }; return Ref; }
 	struct FAnimNode_BlendListByEnum& AnimGraphNode_BlendListByEnum_3() { return BridgeProp_AnimGraphNode_BlendListByEnum_3().ref<struct FAnimNode_BlendListByEnum>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_8() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_8" }; return Ref; }
-	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_8() { return BridgeProp_AnimGraphNode_SequencePlayer_8().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_10() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_10" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_10() { return BridgeProp_AnimGraphNode_SequencePlayer_10().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_BlendListByEnum_2() { static bridge::Prop Ref{ L"AnimGraphNode_BlendListByEnum_2" }; return Ref; }
 	struct FAnimNode_BlendListByEnum& AnimGraphNode_BlendListByEnum_2() { return BridgeProp_AnimGraphNode_BlendListByEnum_2().ref<struct FAnimNode_BlendListByEnum>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_7() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_7" }; return Ref; }
-	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_7() { return BridgeProp_AnimGraphNode_SequencePlayer_7().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_9() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_9" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_9() { return BridgeProp_AnimGraphNode_SequencePlayer_9().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_BlendListByEnum_1() { static bridge::Prop Ref{ L"AnimGraphNode_BlendListByEnum_1" }; return Ref; }
 	struct FAnimNode_BlendListByEnum& AnimGraphNode_BlendListByEnum_1() { return BridgeProp_AnimGraphNode_BlendListByEnum_1().ref<struct FAnimNode_BlendListByEnum>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose_4() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose_4" }; return Ref; }
-	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose_4() { return BridgeProp_AnimGraphNode_UseCachedPose_4().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose_5() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose_5" }; return Ref; }
+	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose_5() { return BridgeProp_AnimGraphNode_UseCachedPose_5().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_BlendListByEnum() { static bridge::Prop Ref{ L"AnimGraphNode_BlendListByEnum" }; return Ref; }
 	struct FAnimNode_BlendListByEnum& AnimGraphNode_BlendListByEnum() { return BridgeProp_AnimGraphNode_BlendListByEnum().ref<struct FAnimNode_BlendListByEnum>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_8() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_8" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_8() { return BridgeProp_AnimGraphNode_SequencePlayer_8().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_7() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_7" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_7() { return BridgeProp_AnimGraphNode_SequencePlayer_7().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose_4() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose_4" }; return Ref; }
+	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose_4() { return BridgeProp_AnimGraphNode_UseCachedPose_4().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_6() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_6" }; return Ref; }
 	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_6() { return BridgeProp_AnimGraphNode_SequencePlayer_6().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_5() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_5" }; return Ref; }
-	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_5() { return BridgeProp_AnimGraphNode_SequencePlayer_5().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose_3() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose_3" }; return Ref; }
-	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose_3() { return BridgeProp_AnimGraphNode_UseCachedPose_3().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_4() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_4" }; return Ref; }
-	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_4() { return BridgeProp_AnimGraphNode_SequencePlayer_4().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_LayeredBoneBlend_2() { static bridge::Prop Ref{ L"AnimGraphNode_LayeredBoneBlend_2" }; return Ref; }
 	struct FAnimNode_LayeredBoneBlend& AnimGraphNode_LayeredBoneBlend_2() { return BridgeProp_AnimGraphNode_LayeredBoneBlend_2().ref<struct FAnimNode_LayeredBoneBlend>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_LayeredBoneBlend_1() { static bridge::Prop Ref{ L"AnimGraphNode_LayeredBoneBlend_1" }; return Ref; }
 	struct FAnimNode_LayeredBoneBlend& AnimGraphNode_LayeredBoneBlend_1() { return BridgeProp_AnimGraphNode_LayeredBoneBlend_1().ref<struct FAnimNode_LayeredBoneBlend>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_SaveCachedPose() { static bridge::Prop Ref{ L"AnimGraphNode_SaveCachedPose" }; return Ref; }
 	struct FAnimNode_SaveCachedPose& AnimGraphNode_SaveCachedPose() { return BridgeProp_AnimGraphNode_SaveCachedPose().ref<struct FAnimNode_SaveCachedPose>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose_2() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose_2" }; return Ref; }
-	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose_2() { return BridgeProp_AnimGraphNode_UseCachedPose_2().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_3() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_3" }; return Ref; }
-	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_3() { return BridgeProp_AnimGraphNode_SequencePlayer_3().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_2() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_2" }; return Ref; }
-	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_2() { return BridgeProp_AnimGraphNode_SequencePlayer_2().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose_3() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose_3" }; return Ref; }
+	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose_3() { return BridgeProp_AnimGraphNode_UseCachedPose_3().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_CopyPoseFromMesh_1() { static bridge::Prop Ref{ L"AnimGraphNode_CopyPoseFromMesh_1" }; return Ref; }
+	struct FAnimNode_CopyPoseFromMesh& AnimGraphNode_CopyPoseFromMesh_1() { return BridgeProp_AnimGraphNode_CopyPoseFromMesh_1().ref<struct FAnimNode_CopyPoseFromMesh>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_ModifyBone_2() { static bridge::Prop Ref{ L"AnimGraphNode_ModifyBone_2" }; return Ref; }
 	struct FAnimNode_ModifyBone& AnimGraphNode_ModifyBone_2() { return BridgeProp_AnimGraphNode_ModifyBone_2().ref<struct FAnimNode_ModifyBone>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_TwoBoneIK_1() { static bridge::Prop Ref{ L"AnimGraphNode_TwoBoneIK_1" }; return Ref; }
@@ -163,16 +163,26 @@ public:
 	struct FAnimNode_ModifyBone& AnimGraphNode_ModifyBone() { return BridgeProp_AnimGraphNode_ModifyBone().ref<struct FAnimNode_ModifyBone>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_LocalToComponentSpace() { static bridge::Prop Ref{ L"AnimGraphNode_LocalToComponentSpace" }; return Ref; }
 	struct FAnimNode_ConvertLocalToComponentSpace& AnimGraphNode_LocalToComponentSpace() { return BridgeProp_AnimGraphNode_LocalToComponentSpace().ref<struct FAnimNode_ConvertLocalToComponentSpace>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose_1() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose_1" }; return Ref; }
-	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose_1() { return BridgeProp_AnimGraphNode_UseCachedPose_1().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose_2() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose_2" }; return Ref; }
+	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose_2() { return BridgeProp_AnimGraphNode_UseCachedPose_2().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_LayeredBoneBlend() { static bridge::Prop Ref{ L"AnimGraphNode_LayeredBoneBlend" }; return Ref; }
 	struct FAnimNode_LayeredBoneBlend& AnimGraphNode_LayeredBoneBlend() { return BridgeProp_AnimGraphNode_LayeredBoneBlend().ref<struct FAnimNode_LayeredBoneBlend>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose" }; return Ref; }
-	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose() { return BridgeProp_AnimGraphNode_UseCachedPose().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose_1() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose_1" }; return Ref; }
+	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose_1() { return BridgeProp_AnimGraphNode_UseCachedPose_1().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_CopyPoseFromMesh() { static bridge::Prop Ref{ L"AnimGraphNode_CopyPoseFromMesh" }; return Ref; }
 	struct FAnimNode_CopyPoseFromMesh& AnimGraphNode_CopyPoseFromMesh() { return BridgeProp_AnimGraphNode_CopyPoseFromMesh().ref<struct FAnimNode_CopyPoseFromMesh>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_5() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_5" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_5() { return BridgeProp_AnimGraphNode_SequencePlayer_5().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_4() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_4" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_4() { return BridgeProp_AnimGraphNode_SequencePlayer_4().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_3() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_3" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_3() { return BridgeProp_AnimGraphNode_SequencePlayer_3().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_2() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_2" }; return Ref; }
+	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_2() { return BridgeProp_AnimGraphNode_SequencePlayer_2().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer_1() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer_1" }; return Ref; }
 	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer_1() { return BridgeProp_AnimGraphNode_SequencePlayer_1().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AnimGraphNode_UseCachedPose() { static bridge::Prop Ref{ L"AnimGraphNode_UseCachedPose" }; return Ref; }
+	struct FAnimNode_UseCachedPose& AnimGraphNode_UseCachedPose() { return BridgeProp_AnimGraphNode_UseCachedPose().ref<struct FAnimNode_UseCachedPose>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_AnimGraphNode_SequencePlayer() { static bridge::Prop Ref{ L"AnimGraphNode_SequencePlayer" }; return Ref; }
 	struct FAnimNode_SequencePlayer& AnimGraphNode_SequencePlayer() { return BridgeProp_AnimGraphNode_SequencePlayer().ref<struct FAnimNode_SequencePlayer>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_LeftMotionController() { static bridge::Prop Ref{ L"LeftMotionController" }; return Ref; }
@@ -280,66 +290,71 @@ public:
 			&BridgeProp_AnimGraphNode_RotationMultiplier_1(),
 			&BridgeProp_AnimGraphNode_ComponentToLocalSpace(),
 			&BridgeProp_AnimGraphNode_RotationMultiplier(),
-			&BridgeProp_AnimGraphNode_SequencePlayer_27(),
-			&BridgeProp_AnimGraphNode_SequencePlayer_26(),
-			&BridgeProp_AnimGraphNode_SequencePlayer_25(),
-			&BridgeProp_AnimGraphNode_SequencePlayer_24(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_31(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_30(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_29(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_28(),
 			&BridgeProp_AnimGraphNode_SaveCachedPose_4(),
-			&BridgeProp_AnimGraphNode_SequencePlayer_23(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_27(),
 			&BridgeProp_AnimGraphNode_SaveCachedPose_3(),
 			&BridgeProp_AnimGraphNode_UseCachedPose_9(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_26(),
 			&BridgeProp_AnimGraphNode_CopyPoseFromMesh_2(),
 			&BridgeProp_AnimGraphNode_BlendListByBool(),
-			&BridgeProp_AnimGraphNode_CopyPoseFromMesh_1(),
-			&BridgeProp_AnimGraphNode_SequencePlayer_22(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_25(),
+			&BridgeProp_AnimGraphNode_SequenceEvaluator(),
 			&BridgeProp_AnimGraphNode_SaveCachedPose_2(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_24(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_23(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_22(),
+			&BridgeProp_AnimGraphNode_SaveCachedPose_1(),
 			&BridgeProp_AnimGraphNode_SequencePlayer_21(),
 			&BridgeProp_AnimGraphNode_UseCachedPose_8(),
-			&BridgeProp_AnimGraphNode_SequencePlayer_20(),
-			&BridgeProp_AnimGraphNode_SaveCachedPose_1(),
-			&BridgeProp_AnimGraphNode_SequencePlayer_19(),
-			&BridgeProp_AnimGraphNode_UseCachedPose_7(),
 			&BridgeProp_AnimGraphNode_LayeredBoneBlend_3(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_20(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_19(),
 			&BridgeProp_AnimGraphNode_SequencePlayer_18(),
 			&BridgeProp_AnimGraphNode_SequencePlayer_17(),
 			&BridgeProp_AnimGraphNode_SequencePlayer_16(),
 			&BridgeProp_AnimGraphNode_SequencePlayer_15(),
+			&BridgeProp_AnimGraphNode_UseCachedPose_7(),
+			&BridgeProp_AnimGraphNode_UseCachedPose_6(),
 			&BridgeProp_AnimGraphNode_SequencePlayer_14(),
 			&BridgeProp_AnimGraphNode_SequencePlayer_13(),
-			&BridgeProp_AnimGraphNode_UseCachedPose_6(),
-			&BridgeProp_AnimGraphNode_UseCachedPose_5(),
 			&BridgeProp_AnimGraphNode_SequencePlayer_12(),
 			&BridgeProp_AnimGraphNode_SequencePlayer_11(),
-			&BridgeProp_AnimGraphNode_SequencePlayer_10(),
-			&BridgeProp_AnimGraphNode_SequencePlayer_9(),
 			&BridgeProp_AnimGraphNode_BlendListByEnum_3(),
-			&BridgeProp_AnimGraphNode_SequencePlayer_8(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_10(),
 			&BridgeProp_AnimGraphNode_BlendListByEnum_2(),
-			&BridgeProp_AnimGraphNode_SequencePlayer_7(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_9(),
 			&BridgeProp_AnimGraphNode_BlendListByEnum_1(),
-			&BridgeProp_AnimGraphNode_UseCachedPose_4(),
+			&BridgeProp_AnimGraphNode_UseCachedPose_5(),
 			&BridgeProp_AnimGraphNode_BlendListByEnum(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_8(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_7(),
+			&BridgeProp_AnimGraphNode_UseCachedPose_4(),
 			&BridgeProp_AnimGraphNode_SequencePlayer_6(),
-			&BridgeProp_AnimGraphNode_SequencePlayer_5(),
-			&BridgeProp_AnimGraphNode_UseCachedPose_3(),
-			&BridgeProp_AnimGraphNode_SequencePlayer_4(),
 			&BridgeProp_AnimGraphNode_LayeredBoneBlend_2(),
 			&BridgeProp_AnimGraphNode_LayeredBoneBlend_1(),
 			&BridgeProp_AnimGraphNode_SaveCachedPose(),
-			&BridgeProp_AnimGraphNode_UseCachedPose_2(),
-			&BridgeProp_AnimGraphNode_SequencePlayer_3(),
-			&BridgeProp_AnimGraphNode_SequencePlayer_2(),
+			&BridgeProp_AnimGraphNode_UseCachedPose_3(),
+			&BridgeProp_AnimGraphNode_CopyPoseFromMesh_1(),
 			&BridgeProp_AnimGraphNode_ModifyBone_2(),
 			&BridgeProp_AnimGraphNode_TwoBoneIK_1(),
 			&BridgeProp_AnimGraphNode_TwoBoneIK(),
 			&BridgeProp_AnimGraphNode_ModifyBone_1(),
 			&BridgeProp_AnimGraphNode_ModifyBone(),
 			&BridgeProp_AnimGraphNode_LocalToComponentSpace(),
-			&BridgeProp_AnimGraphNode_UseCachedPose_1(),
+			&BridgeProp_AnimGraphNode_UseCachedPose_2(),
 			&BridgeProp_AnimGraphNode_LayeredBoneBlend(),
-			&BridgeProp_AnimGraphNode_UseCachedPose(),
+			&BridgeProp_AnimGraphNode_UseCachedPose_1(),
 			&BridgeProp_AnimGraphNode_CopyPoseFromMesh(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_5(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_4(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_3(),
+			&BridgeProp_AnimGraphNode_SequencePlayer_2(),
 			&BridgeProp_AnimGraphNode_SequencePlayer_1(),
+			&BridgeProp_AnimGraphNode_UseCachedPose(),
 			&BridgeProp_AnimGraphNode_SequencePlayer(),
 			&BridgeProp_LeftMotionController(),
 			&BridgeProp_RightMotionController(),

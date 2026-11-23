@@ -92,10 +92,16 @@ explode in the hand. It is thrown automatically.** When the owner is dead, `Deac
 
 `WEAPON_GrenadeManager` adds the beep: `TryStartFuseTimer` sets `LastFuseBeepTimestamp` and starts
 `FuseBeepTimerHandle`. Each tick plays `FuseBeepSoundCue` on the weapon mesh. The beep interval goes
-from `MaxFuseBeepDuration` (0.4 s) down to `MinFuseBeepDuration` (0.1 s) as the fuse runs down.
+from `MaxFuseBeepDuration` (0.4 s) down to `MinFuseBeepDuration` (0.1 s) as the fuse runs down:
+each beep sets the next one after `Lerp(Max, Min, elapsed / DetonationTimer)`, where `elapsed` is
+the time since `ArmTimestamp`. The `Lerp` is not clamped, so the interval reaches 0 at about
+`1.33 × DetonationTimer` and the beep stops.
 
-`TryDisarmExplosive` clears the fuse timer and the armed item when the weapon becomes unusable
-(`OnBecomeUnactivatable`).
+`TryDisarmExplosive` disarms. The game calls it when the weapon becomes unusable
+(`OnBecomeUnactivatable`). The grenade manager's version clears `FuseBeepTimerHandle`, then calls
+the base version. The base clears the fuse timer and, only while the ready idle is set and
+`ArmTimestamp > 0`, sets `ArmTimestamp = -1`, clears the armed item and returns `Success`. It does
+not clear the ready idle. The grenade stays in the inventory: it only leaves it in `ThrowExplosive`.
 
 ### `ThrowExplosive(Speed)`
 
@@ -244,14 +250,21 @@ and the same spin as above.
 ## How the VR mod handles grenades now
 
 - The mod's `ANIMBP_FragGrenade` implements `_BI_VRWeapon`. Its `GetDefaultParams` returns socket
-  `RightHandGunSocket`, offset (-2, -1, -2.8), `OutHand = Right`, `OutUseHackerPawnWeaponAnims = true`,
-  `OutIsHandheldConsumable = false`, `OutIsHandheldExplosive = true`, item category 3. The hand is fixed
-  to the right hand.
+  `RightHandGunSocket`, offset (-1.7, -1, -2.8) with rotation X 1.1, Y -10, `OutHand = Right`, `OutUseHackerPawnWeaponAnims = true`,
+  `OutIsHandheldConsumable = false`, `OutIsHandheldExplosive = true`, item category `HandheldGrenade`.
+  The hand is fixed to the right hand. `ANIMBP_ProximityMine` returns `HandheldProximityMine`.
 - `_BP_HandInteractionComponent.HandleEventWeaponDrawn` stores these values on the hand.
   `IsHandheldExplosive` is not stored.
-- `plugin.cpp` mutes the right trigger only when `IsHoldingHandheldConsumable` is true. That is false
-  for grenades, so the trigger runs the vanilla arm and throw. The throw goes along `PlayerCamera`, the
-  headset view.
+- `physical_grenade_throw` and `physical_mine_throw` in `[explosives]` of
+  `system_reshock_vr_config.ini` choose the throw (`VRSettings`). With `1` the kind has a
+  throwable profile and uses the physical throw; with `0` it has none and uses the aimed throw.
+  Grenades default to `1`, the proximity mine to `0`. The VR options page sets them with the
+  rows Physical Grenade Throw and Physical Mine Throw in the Explosives group; Apply takes effect
+  at once (see `vr-options-menu.md`).
+- With a throwable profile, `VRThrowable` mutes the right trigger and throws from the hand (see
+  "VR throw: agreed behaviour"). Without one, the trigger runs the vanilla arm. A grenade is then
+  thrown by the aimed throw (`grenade-path-visualizer.md`, "The aimed throw"), the proximity mine
+  by the vanilla throw. Both go along `PlayerCamera`.
 - World objects tagged `VRGrabbable` get a VR Template `GrabComponent` from `_BP_GrabEnablingComponent`.
   On release, `GrabComponent.TryRelease` only turns physics back on. The hand's velocity is not passed
   on, so a released object drops.
@@ -271,7 +284,7 @@ The parts that must change:
 |---|---|
 | Release time = notify inside the throw montage | Release time = the frame the player opens the hand |
 | Spawn at `PropRoot` of the arms mesh | Spawn at the grenade in the hand, with a head-to-hand trace against walls |
-| Velocity = camera direction × 800 or 1200 | Velocity = the hand's throw vector (smoothed, scaled), no spin |
+| Velocity = camera direction × 800 or 1200 | Velocity = the hand's velocity at the release (scaled), no spin |
 | Contact damage from 800 / 1200 | Contact damage from the real release speed (`GetContactDamageFromSpeed`) |
 | Grenade always in the right hand | Grenade in either hand |
 
@@ -325,8 +338,9 @@ camera, and the camera is no reference for the head or for the left hand. The th
 position, rotation and velocity from the VR body's motion controller components
 (`MotionControllerLeft`, `MotionControllerRight`), which the held item is attached to.
 
-`PropRoot` on the arms mesh, where a vanilla throw spawns, is 10 to 25 cm below and behind the camera,
-not at the hand.
+`PropRoot` on the arms mesh, where a vanilla throw spawns, is not at the hand. The arms mesh hangs on
+the capsule and plays the flat-screen animation (`grenade-path-visualizer.md`, "Why the game's throw
+cannot be used").
 
 ### Either hand
 
@@ -336,101 +350,151 @@ change. Two armed grenades at once would need more than the game's handheld logi
 
 ## VR throw: agreed behaviour
 
-This is the behaviour agreed for the VR physical throw. It applies to the frag grenade only. EMP and
-gas grenades and proximity mines keep the vanilla throw.
+This is the behaviour agreed for the VR physical throw. It applies to the frag, gas and EMP
+grenades and to proximity mines. Each kind has a throwable profile in `vr_throwable_profiles.cpp`:
+
+- **grenade:** matches `WEAPON_GrenadeManager` and its children, the frag, gas and EMP grenade
+  managers, while `physical_grenade_throw` in `[explosives]` is `1`, the default. It stops the
+  fuse beep of the hand and calls `InitializeGrenade`.
+- **proximity mine:** matches `WEAPON_ProximityMineManager` while `physical_mine_throw` in
+  `[explosives]` is `1`. The default is `0`: the mine then has no profile and the aimed throw
+  throws it. The profile does what that manager's `LaunchExplosiveFromCamera` does: `InitializeProximityMine` (physics on, hit events, the tick
+  that arms the mine when it lands) and a spin of (0, 0, 1080) degrees per second. The mine has
+  no fuse beep. Its contact damage is fixed: `ContactDamage` 10 on the projectile, applied when
+  it hits an actor. It spawns level, with only the hand's yaw (`spawn_level`), because its hover
+  needs that (see "The proximity mine in flight" below).
+
+The text below says "grenade" for both.
 
 **Taking a grenade into a hand**
 
-- From the item selector: always into the right hand, as now.
-- From the belly holster, in front of the body at the belly: reach there with an empty hand and press
-  the grip. This works for either hand, and only while no weapon is equipped. When the other hand
-  holds a gun, the holster does nothing.
-- Release the grip at the holster with an unarmed grenade to put it back.
+- From the item selector: always into the right hand.
+- From the slot on the right hip, which shows the explosive in the lowest hotbar slot that holds
+  one. An empty right hand takes it the game's way: the grip there equips it, as the item selector
+  does. The left hand takes it with the grip into the offhand
+  (`_BP_ExplosivesHandlerComponent`); nothing leaves the inventory.
+- The grenade stays in the hand when the grip opens, in either hand.
+- To put an unarmed grenade back, release the grip over the shoulder, in the backpack zone. The
+  right hand holsters it (the holster gesture). The left hand puts it back into the slot
+  (`TryReturnToBackpack` of the handler, called by the hand interaction's `TryRelease`).
+- After a throw the left hand is empty; it takes the next grenade from the slot. The right hand
+  draws the next one by itself while any are left.
+- Opening the MFD or a menu empties the left hand. The grenade stays in the inventory.
 
 **Arming and throwing**
 
 - The trigger of the hand that holds the grenade arms it, while the grip is held. The vanilla arm
-  animation plays and the fuse starts, as in the game. Without the grip held, the trigger does nothing.
-- Releasing the grip with an armed grenade throws it. The grenade leaves the hand with the hand's
-  throw vector's direction at a launch speed that grows with the hand speed, so a faster arm
-  movement throws further. See "How the throw
-  vector is measured" below.
-- Releasing the grip with an unarmed grenade does nothing; the grenade stays in the hand.
-- The vanilla throw and toss animations and their messages do not run for the frag grenade.
-- Contact damage comes from the release speed, with the game's `GetContactDamageFromSpeed`.
-- The explosion damage is the game's: the values from `DT_FragGrenade` with the vanilla falloff over
-  the blast radius. The throw speed does not change it.
+  animation plays. Without the grip held, the trigger does nothing.
+- An armed grenade in the hand is hot but has no countdown. The fuse beep keeps its slowest rhythm
+  (0.4 s) for as long as it is held. A mine has no beep.
+- A second trigger press disarms it. The game has no disarm animation, so the vanilla arm
+  animation plays again, and the grenade is disarmed (`TryDisarmExplosive`) when it ends. The arms
+  then go back to their idle, and the grenade stays in the inventory. While the arm animation
+  runs, a trigger press does nothing, and a grip release does not throw. The grenade in the
+  offhand is disarmed at once, and the left hand plays its arm motion once more while the grenade
+  is already disarmed (`_BP_ExplosivesHandlerComponent.bHeldExplosiveDisarming`).
+- Releasing the grip with an armed grenade throws it. The grenade leaves the hand in the direction
+  the hand moved at the release, at a launch speed that grows with the hand speed, so a faster arm
+  movement throws further. See "How the release velocity is measured" below. The thrown grenade gets
+  its full fuse (`DetonationTimer`, 3 s) from the throw, with the vanilla beep that speeds up. A
+  thrown mine arms itself when it lands, as in the vanilla game.
+- Releasing the grip while the grenade is still arming throws it as soon as it is armed, with the
+  hand's velocity at the release.
+- When the VR runtime reports the hand as not tracked at the release, the hand's pose is only an
+  estimate that drifts. The grenade is then not thrown: it is disarmed, as with a second trigger
+  press, and stays in the hand. The player arms and throws again. A release while still arming
+  disarms as soon as the game has armed. Tracking is checked only at the release: losing it while
+  holding does nothing, so it can come back before the throw. Without the runtime's state
+  (unknown), the throw works as usual.
+- Releasing the grip with an unarmed grenade does nothing; the grenade stays in the hand. In the
+  backpack zone the release puts it back (see above).
+- The vanilla throw and toss animations and their messages do not run for these grenades.
+- A grenade's contact damage comes from the release speed, with the game's
+  `GetContactDamageFromSpeed`.
+- The explosion damage and effects are the game's: for the frag grenade the values from
+  `DT_FragGrenade` with the vanilla falloff over the blast radius. The throw speed does not change
+  them.
 
-**Holding too long**
+**How the hot grenade works** (`vr_throwable.cpp`)
 
-- When the fuse runs out in the hand, the grenade explodes in the hand. The explosion damages the
-  world as usual, but the player loses exactly 1/4 of the maximum health from it.
-- The game's difficulty rule stays: on combat difficulty 0 the fuse does not run while the grenade is
-  held, so it never explodes in the hand. After the throw it gets at least 0.4 s.
+When the game has armed the grenade, the plugin clears `FuseTimerHandle`, so the game never throws
+it by itself. Every tick while it is held, the plugin sets `ArmTimestamp` to the current play time.
+The beep then always measures 0 s since arming and keeps its slowest interval. At the throw,
+`InitializeGrenade` gets that `ArmTimestamp`, so the projectile's fuse starts from the throw:
+`max(ArmTimestamp + DetonationTimer - now, GetMinimumFuseTime())` is the full `DetonationTimer`.
 
-**How the throw vector is measured** (`vr_hand_motion.cpp`)
+**How the release velocity is measured** (`vr_controllers.cpp`)
 
-The throw vector is built from the time the trigger starts arming until the grip opens. Each engine
-tick adds one sample: the world location of the hand's motion controller component on the VR body.
+Each engine tick, `VRControllers` reads the world location of each hand's motion controller
+component on the VR body and of the pawn. The hand's velocity is its move since the tick before,
+divided by the tick time. The hand's velocity relative to the pawn is that velocity minus the
+pawn's move in the same tick, so walking, lifts and pushes are not in it. Snap and smooth turns
+of the view still are: they turn the VR body around the pawn. A head turn is not, because the
+measure takes out only the pawn's move, not its rotation, which follows the head.
 
-1. A sample the VR runtime reports as **not tracked** is invalid (see "Controller tracking state"
-   below). Every other sample is checked against a prediction: the last valid location plus the last
-   valid velocity times the tick time. The sample is invalid when it is a **jump** (too far from the
-   prediction). Without the runtime's state it is also invalid when it is a **slowdown** (the speed
-   drops too fast) or a **turn back** (the direction turns too far while the hand moves fast). With
-   the runtime's state these two checks are off: they rejected the real end of a wind-up, where the
-   hand turns round fast.
-2. A valid sample moves the throw vector towards its velocity with `VInterpTo`. This is how
-   `_BP_MeleeWeaponHandler.UpdateMotionVector` builds `GripVelocityVector`. The difference is that
-   the throw divides by the tick time, so the vector is in units per second and does not depend on
-   the frame rate.
-3. An invalid sample is replaced by the prediction, and the vector moves towards the last valid
-   velocity.
-4. After 3 invalid samples in a row, tracking counts as lost. The vector built so far is kept when it
-   has at least 3 valid samples. A new vector starts with the next tracked sample, so a hand that
-   loses tracking while it waits, and is tracked again for the swing, is measured normally. Samples
-   before the first tracked one are skipped.
+When the grip opens, the plugin takes the hand's velocity relative to the pawn, and the pawn's
+velocity from its movement component (`GetVelocity`).
 
-Each valid sample also gives the controller's spin: its angular velocity from the change of its
-orientation since the last valid sample. The spin is smoothed with the same `VInterpTo` speed as the
-vector (`vr_hand_spin.cpp`).
+Optionally the velocities are smoothed: they are then the average of the last 2 to 4 ticks'
+velocities (`VRControllers::smoothed_velocity`). Ticks in which the runtime reported the controller as not
+tracked, or its state is unknown, are left out. When no tick is left, the raw velocity of the
+current tick is used. By default only the direction is smoothed: the result has the speed of the
+current tick (`speed_from_last_tick`). In a throw the hand speeds up until the release, so an
+average of the speeds is lower than the release speed, and more so for throws that speed up late,
+such as an overhead or backhand throw. Smoothing is on by default, over 3 ticks; "Throw tuning" in
+the plugin window turns it and the speed option off or on and sets the number of ticks.
 
-The vector is an average over the last samples, about `1 / interp speed` seconds (40 ms at 20 and
-90 frames per second). On the arc of a swing it therefore points where the hand was going that long
-ago: too high and too far back in an overhand throw. At the release the vector is turned forward
-about the spin axis by spin × that age × **spin lead** (0.5), at most 15 degrees. For an arm that
-turns stiffly about the shoulder a spin lead of 1 is exact. A wrist flick turns the controller faster
-than the hand's path, so the default is lower. The turn changes only the direction, not the speed.
+The throw uses the hand's relative velocity with a held speed (`SpeedHold`,
+`VRControllers::update_held_velocity`). A grip released late, when the hand already slows down,
+would otherwise throw weakly; a real object keeps the speed of the swing. While the newest tick's
+speed rises, the held speed follows it, and each new top is a peak. After a peak the held speed
+is `current + (peak - current) * w(t)`, with t the seconds since the peak and
+`w(t) = 1 / (1 + (t / hold)^steepness / 9)`. With the defaults (hold 0.2 s, steepness 8), w is
+1.0 at 0.1 s, 0.9 at 0.2 s, 0.37 at 0.25 s and 0.03 at 0.4 s: the speed drops little for 0.2 s,
+then follows the hand. Only tracked ticks set a peak. The direction stays the smoothed one.
+"Throw tuning" turns it off or on and sets both values.
 
-At the release the new vector is used when it was built from at least 4 valid samples. Otherwise
-the kept vector from before the last loss is used, if there is one and it is at least 100 units per
-second. A slower kept vector measured the hand waiting before the swing, while the swing itself was
-not tracked, so it gets the lost tracking toss. A new vector slower than 15 units per second drops
-the grenade: the hand was held still.
+The launch speed comes from the hand speed `v` relative to the pawn, in one of two modes, set by
+the throwable's profile (`speed_mode`):
 
-The launch speed comes from the hand speed `v` with three values of the throwable's profile:
+- **Linear:** `speed_scale * v`. The proximity mine uses this mode with `speed_scale` 5.0, but
+  its `min_speed` and `max_speed` are equal, so its speed is always 1500 (see below).
+- **Quadratic:** `quadratic_a * v² + quadratic_b * v`. `quadratic_a` makes fast throws gain more
+  than slow ones. The grenade profile uses this mode, with `quadratic_a` 0.0033 and `quadratic_b`
+  2.0: slower than the linear mode for slow throws (233 at a hand speed of 100), 1200 at a hand
+  speed of about 372.
 
-- up to `gain_start_speed` (150 for the frag grenade) it is `speed_scale * v` (3.0);
-- above it, `speed_scale * (v + speed_gain * (v - gain_start_speed)² / gain_start_speed)`, with
-  `speed_gain` 2.0.
+The grenade flies in the direction of the hand's relative velocity at that speed, with
+`launch_pitch_offset` degrees added to its pitch (the speed stays). At the release the hand still
+moves up along the arc of the swing, so the launch is higher than where the player aims. Mines
+thrown in the game left on average 25° above the head's pitch (12° to 32°); the vanilla mine flies
+along the view. The mine's offset is -15°; the grenades' is 0, because they fall in a normal
+arc. Then
+`pawn_velocity_share` of the pawn's velocity is added, unscaled: 0.7 for both profiles, so
+walking at about 275 units per second adds about 190. The result never goes above the profile's
+`max_speed`, the vanilla `ThrowSpeed` of each: 1200 for the grenades, 1500 for the mine. A
+result slower than the profile's `min_speed` is raised to it in the same direction: 0 for the
+grenades, 1500 for the mine. The mine therefore always flies at its vanilla speed, with the full
+hover, and the hand gives only the direction.
 
-The curve has no kink at the start speed. Slow throws keep the linear scale; a frag grenade reaches
-its `ThrowSpeed` of 1200 at a hand speed of about 255 instead of 400. The launch speed never goes
-above `ThrowSpeed`.
+**The proximity mine in flight** (`ProximityMineProjectile.UpdateHoverMotion`)
 
-When the runtime's tracking state was not known for every sample, two more checks must pass:
+The vanilla mine flies flatter than a grenade. Every tick while it simulates physics, the mine
+turns its gravity off and pulls itself down with its own force instead:
 
-- the controller travelled at least 60 units over the valid samples;
-- the vector is at least 100 units per second.
+- `HoverAmount = Ease(0, 1, SpeedFactor * |up.Z|, EaseIn, exponent 10)`, that is
+  `(SpeedFactor * |up.Z|)^10`. `SpeedFactor` is the horizontal speed / 1500, at most 1 (1 on the
+  first tick). `up.Z` is how level the mine mesh is.
+- The down force is `lerp(980, 200, HoverAmount)` (`AddForce`, not an acceleration, so the
+  mesh's mass scales it).
+- A force of `25 * HoverAmount` at one edge makes it wobble.
 
-These checks are needed because lost tracking on WMR does not look like a jump. The controller
-moves slowly and smoothly towards the body, so every sample passes the checks in step 1.
+Because of the exponent, the lift only counts near 1500 with the mine level: at a horizontal
+speed of 1350 `HoverAmount` is 0.35, at 1200 only 0.11. A tilt of 25° cuts it to about a third.
+When the mine hits something (`EVENT_OnProximityMineHit`), its gravity comes back, the spin and
+physics stop, it attaches to what it hit and starts to arm.
 
-When a condition fails, the grenade gets the lost tracking toss: the vanilla toss speed from the
-throwing side's hip towards the point 500 units along the view, raised by 25 degrees. The thrown
-grenade gets no spin.
-
-**Controller tracking state** (`controller_tracking.cpp`, `openxr_locate_hook.cpp`)
+**Controller tracking state** (`vr_controllers_tracking.cpp`, `openxr_runtime.cpp`)
 
 OpenXR marks each located pose with `XR_SPACE_LOCATION_POSITION_TRACKED_BIT`. A runtime that has lost
 a controller still reports a position but clears that bit. UEVR reads the bit for each grip space
@@ -448,15 +512,12 @@ plugin hooks `xrLocateSpace` of the runtime itself, which works the same on ever
    grip pose for that hand.
 
 The plugin window shows the result under "Controller tracking", and the log has a
-`[controller_tracking]` line for it. When any step fails, or under OpenVR, the state is unknown and
-the throw uses the travel and speed checks. The log has a `[controller_tracking][set_state]` line
-each time a hand's state changes.
+`[vr_controllers]` line for it. When any step fails, or under OpenVR, the state is unknown. The
+log has a `[vr_controllers][set_tracking]` line each time a hand's state changes. The throw does
+not use the state yet; the `[vr_throwable][use_grip_release]` line logs it with the release speed.
 
-All of these values, the `VInterpTo` speed (20), each throwable's three launch speed values and a
-switch to ignore
-the runtime's tracking state are in the
-"Throw tuning" section of the plugin window. They are for testing and are not saved; the defaults
-are in `HandMotionSettings` and in the profiles.
+Each throwable's speed mode and its values are in the "Throw tuning" section of the plugin window,
+with the tracking state. They are for testing and are not saved; the defaults are in the profiles.
 
 ## Open questions
 

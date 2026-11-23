@@ -2,12 +2,22 @@
 
 #include <span>
 
+#include "SDK/Engine_classes.hpp"
+
 namespace SDK {
 class UITEM_WeaponBase_C;
 class UITEM_HandheldExplosive_Base_C;
 class UITEM_ExplosiveBase_C;
 class AExplosiveProjectile_Base_C;
 }
+
+// How the launch speed follows the hand speed v. Both are capped by ThrowableProfile::max_speed.
+enum class ThrowSpeedMode {
+    // speed_scale * v
+    Linear,
+    // quadratic_a * v^2 + quadratic_b * v: a makes fast throws gain more than slow ones.
+    Quadratic,
+};
 
 // A projectile the throw has just spawned, for the profile's on_spawned step.
 struct SpawnedThrowable {
@@ -16,8 +26,12 @@ struct SpawnedThrowable {
     // The inventory item the throw took out of the bag, for example ITEM_FragGrenade.
     SDK::UITEM_ExplosiveBase_C* removed_item{ nullptr };
     SDK::AExplosiveProjectile_Base_C* projectile{ nullptr };
-    // The launch speed in world units per second. Zero for an explosion in the hand.
+    // The launch speed in world units per second.
     float speed{ 0.f };
+    // Play times the thrown grenade's fuse continues from: when the item was armed and when its
+    // fuse beep last played (InitializeGrenade).
+    float armed_time{ 0.f };
+    float last_beep_time{ 0.f };
 };
 
 // What differs between throwables. VRThrowable runs the same steps for all of them: arm with
@@ -27,7 +41,8 @@ struct SpawnedThrowable {
 // See documentation/grenades.md.
 //
 // To add a throwable, write its profile in vr_throwable_profiles.cpp and add it to kProfiles.
-// Throwables without a profile keep the vanilla throw.
+// Grenades and proximity mines whose physical throw is off have no profile here; the aimed
+// throw throws them with the same profile (vr_aimed_throw.hpp).
 struct ThrowableProfile {
     // For the log.
     const char* name;
@@ -35,19 +50,28 @@ struct ThrowableProfile {
     // True when the held handheld explosive is this throwable, for example its grenade manager.
     bool (*matches)(const SDK::UITEM_HandheldExplosive_Base_C* item);
 
-    // The launch speed from the hand speed v, never above the item's ThrowSpeed:
-    //   speed_scale * v                                                 up to gain_start_speed,
-    //   speed_scale * (v + speed_gain * (v - gain_start_speed)^2 / gain_start_speed)  above it.
-    // Slow throws are linear; faster ones reach ThrowSpeed sooner. The curve has no kink at
-    // gain_start_speed. The plugin window changes all three while testing (vr_throwable_tuning).
+    // The launch speed from the hand speed, in units per second (see ThrowSpeedMode). The plugin
+    // window changes these while testing (vr_throwable_tuning).
+    ThrowSpeedMode speed_mode;
     float speed_scale;
-    float speed_gain;
-    // Hand speed in units per second.
-    float gain_start_speed;
+    // The quadratic mode's a (seconds per unit) and b (no unit).
+    float quadratic_a;
+    float quadratic_b;
+    // The part of the pawn's own velocity added to the throw, unscaled by speed_mode.
+    float pawn_velocity_share;
+    // The largest launch speed, with the pawn's part included.
+    float max_speed;
+    // The smallest launch speed, with the pawn's part included. A slower throw keeps its
+    // direction at this speed. A release without any motion stays at 0.
+    float min_speed{ 0.f };
+    // Degrees added to the pitch of the hand's launch direction; negative throws lower. At the
+    // release the hand still moves up along the arc of the swing, so a throw leaves higher than
+    // the player aims. Grenades fall enough for this not to matter; the hovering mine does not.
+    float launch_pitch_offset{ 0.f };
 
-    // Part of the player's maximum health lost when the fuse runs out in the hand. The blast
-    // itself does not hurt the player then.
-    float in_hand_health_loss;
+    // True to spawn the projectile level, with only the hand's yaw, instead of with the hand's
+    // rotation. The proximity mine needs it: its hover in flight works only while it is level.
+    bool spawn_level{ false };
 
     // Before the item leaves the hand. The frag grenade stops the fuse beep of the hand here.
     void (*on_released)(SDK::UITEM_HandheldExplosive_Base_C* item);
@@ -55,6 +79,11 @@ struct ThrowableProfile {
     // After the spawn, before the launch velocity. The frag grenade starts its fuse and sets
     // its contact damage here.
     void (*on_spawned)(const SpawnedThrowable& spawned);
+
+    // The gravity the predicted path of the aimed throw uses for this launch velocity, in units
+    // per second squared (negative is down). nullptr, or a result of 0, means the world's
+    // gravity. The proximity mine flies with its own down force instead of gravity.
+    float (*path_gravity_z)(const SDK::FVector& velocity){ nullptr };
 };
 
 class ThrowableProfiles final
@@ -65,4 +94,33 @@ public:
 
     // Every profile, for tuning.
     static std::span<ThrowableProfile* const> all();
+
+    // The grenade profile, also while the physical grenade throw is off. The aimed throw
+    // (vr_aimed_throw.hpp) uses its release and spawn steps.
+    static const ThrowableProfile& grenade();
+
+    // The proximity mine profile, also while the physical mine throw is off. The aimed throw
+    // uses its release and spawn steps.
+    static const ThrowableProfile& proximity_mine();
+
+    // True while grenades use the physical throw: physical_grenade_throw in the mod's ini
+    // (VRSettings), on by default. Off, a held grenade has no profile and the aimed throw
+    // throws it (vr_aimed_throw.hpp).
+    static bool physical_grenade_throw();
+
+    // True while the proximity mine uses the physical throw: physical_mine_throw in the mod's
+    // ini, off by default. Off, a held mine has no profile and the aimed throw throws it.
+    static bool physical_mine_throw();
+
+    // The velocity a projectile of this profile gets at the release: the hand's velocity
+    // relative to the pawn at the launch speed for its speed (speed_mode), turned by
+    // launch_pitch_offset, plus pawn_velocity_share of the pawn's velocity, between min_speed
+    // and max_speed.
+    static SDK::FVector launch_velocity(const ThrowableProfile& profile, const SDK::FVector& hand_velocity,
+                                        const SDK::FVector& pawn_velocity);
+
+private:
+    static SDK::FVector hand_launch_velocity(const ThrowableProfile& profile, const SDK::FVector& hand_velocity);
+    static float launch_speed(const ThrowableProfile& profile, float hand_speed);
+    static SDK::FVector with_pitch_offset(const SDK::FVector& velocity, float offset_degrees);
 };

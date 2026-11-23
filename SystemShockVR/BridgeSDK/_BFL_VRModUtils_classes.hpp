@@ -32,6 +32,20 @@ public:
 	static class UClass* StaticClass() { return reinterpret_cast<class UClass*>(BridgeClass()); }
 	static U_BFL_VRModUtils_C* GetDefaultObj() { return reinterpret_cast<U_BFL_VRModUtils_C*>(BridgeClass()->get_class_default_object()); }
 
+	// Function FormatString (BlueprintCallable, BlueprintPure, BlueprintEvent, Static)
+	static bridge::Func& BridgeFunc_FormatString() { static bridge::Func Ref{ L"FormatString", { L"InString", L"AddBrackets", L"AddSpaces", L"__WorldContext", L"Return Value" } }; return Ref; }
+	static void FormatString(const class FString& InString, bool AddBrackets, bool AddSpaces, class UObject* __WorldContext, class FString* Return_Value)
+	{
+		bridge::Call BridgeCall(BridgeFunc_FormatString(), BridgeClass()->get_class_default_object());
+		BridgeCall.set<class FString>(0, InString);
+		BridgeCall.set_bool(1, AddBrackets);
+		BridgeCall.set_bool(2, AddSpaces);
+		BridgeCall.set<class UObject*>(3, __WorldContext);
+		if (Return_Value != nullptr) { BridgeCall.set<class FString>(4, *Return_Value); }
+		BridgeCall.invoke();
+		if (Return_Value != nullptr) { *Return_Value = BridgeCall.get<class FString>(4); }
+	}
+
 	// Function CreateBPLogger (BlueprintCallable, BlueprintEvent, Static)
 	static bridge::Func& BridgeFunc_CreateBPLogger() { static bridge::Func Ref{ L"CreateBPLogger", { L"__WorldContext", L"Return" } }; return Ref; }
 	static void CreateBPLogger(class UObject* __WorldContext, class U_BP_DebugLog_C** Return_)
@@ -87,6 +101,7 @@ public:
 		if (Cls == nullptr) { bridge::warm_skipped(BridgeClassPath); return false; }
 		bool Ok = true;
 		Ok &= bridge::warm(Cls, {
+			&BridgeFunc_FormatString(),
 			&BridgeFunc_CreateBPLogger(),
 			&BridgeFunc_AddBPLogMessage(),
 			&BridgeFunc_ShowNotification(),

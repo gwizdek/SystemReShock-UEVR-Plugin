@@ -42,7 +42,7 @@ Steps 2 and 4 are clicks in the Mixed Reality Portal. Ask the user to do them.
    and sticks. Buttons still get through, so a press test alone does not show the problem.
 5. **Start the game** the normal way (the `/run-and-inject` skill or
    `scripts\run-and-inject.ps1`). The UEVR log must show
-   `[controller_tracking][ensure_hook] hooked xrLocateSpace of MixedRealityRuntime.dll` and both
+   `[vr_controllers][ensure_hook] hooked xrLocateSpace of MixedRealityRuntime.dll` and both
    hands `tracked`.
 6. **Get into the game:** `scripts\game\main-menu.ps1`, then
    `scripts\game\load-save.ps1 -Name QuickSave -Wait` (or another save; `-List` shows them).

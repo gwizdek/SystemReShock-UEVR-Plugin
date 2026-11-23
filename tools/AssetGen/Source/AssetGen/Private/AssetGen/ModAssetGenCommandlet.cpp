@@ -3,12 +3,16 @@
 #include "AssetGenContext.h"
 #include "AssetGenLog.h"
 #include "AssetGenTint.h"
+#include "ArmAnimationGen/ArmAnimationGen.h"
 #include "AssetRegistryModule.h"
 #include "ButtonAtlasGen/ButtonAtlasGen.h"
 #include "CyberHudGen/CyberHudGen.h"
+#include "ExplosivesHandlerGen/ExplosivesHandlerGen.h"
 #include "HudIconGen/HudIconGen.h"
 #include "MenuGen/MenuGen.h"
 #include "Modules/ModuleManager.h"
+#include "ProjectileTraceGen/ProjectileTraceGen.h"
+#include "SlotPlaceholderGen/SlotPlaceholderGen.h"
 #include "WorldUiGen/WorldUiGen.h"
 #include "WristVitalsGen/WristVitalsGen.h"
 
@@ -30,6 +34,10 @@ TArray<FAssetGenerator> Generators(const FString& ModRoot)
         { TEXT("CyberHud"), &CyberHudGen::Generate },
         { TEXT("WorldUi"), &WorldUiGen::Generate },
         { TEXT("WristVitals"), &WristVitalsGen::Generate },
+        { TEXT("ProjectileTrace"), &ProjectileTraceGen::Generate },
+        { TEXT("ArmAnimation"), &ArmAnimationGen::Generate },
+        { TEXT("ExplosivesHandler"), &ExplosivesHandlerGen::Generate },
+        { TEXT("SlotPlaceholder"), &SlotPlaceholderGen::Generate },
     };
 }
 
@@ -89,7 +97,7 @@ int32 UModAssetGenCommandlet::Main(const FString& Params)
     if (!CheckOnly(All, Only)) return 1;
 
     FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get().SearchAllAssets(true);
-    Context.TintCollection = AssetGenTint::MakeCollection(Context.bOverwrite);
+    Context.TintCollection = AssetGenTint::MakeCollection();
     if (Context.TintCollection == nullptr)
     {
         UE_LOG(LogAssetGen, Error, TEXT("Tint collection generation failed."));

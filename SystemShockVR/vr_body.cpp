@@ -18,6 +18,7 @@
 #include "BridgeSDK/_BP_LaserDot_classes.hpp"
 #include "BridgeSDK/_BP_MFDMaskComponent_classes.hpp"
 #include "BridgeSDK/_BP_HackerHardware_classes.hpp"
+#include "BridgeSDK/_BP_HandInteractionComponent_classes.hpp"
 #include "BridgeSDK/_BP_DebugWidgetComponent_classes.hpp"
 #include "BridgeSDK/_WIDGET_VRHUD_classes.hpp"
 
@@ -40,6 +41,10 @@ namespace {
 // faces the player. Set by hand in the running game.
 constexpr FVector kMediaReaderLocation{ -0.32f, -1.39f, -0.51f };
 constexpr FRotator kMediaReaderRotation{ 5.47f, 2.63f, -24.64f };
+
+// Bones of the pawn's mesh whose physics bodies remove_pawn_forearm_bodies removes, together
+// with every body below them: the roll bone, the hand and the fingers.
+constexpr const wchar_t* kPawnForearmBones[] = { L"LeftForeArm", L"RightForeArm" };
 }
 
 // disables / enables collisions on close to body meshes to prevent unwanted collisions with the widget interation component trace
@@ -156,11 +161,13 @@ A_BP_VRBody_C* VRBody::initialize_vr_body(APAWN_Hacker_Simple_C* pawn) {
 
         static_cast<APAWN_Hacker_Simple_C*>(pawn)->HeadRangedCollision->SphereRadius = 7.f;
 
-        // an attempt to disable collisions on arms that don't allow laser pointer to go through (unsuccessful)
+        // The VR body replaces the game's first-person arms. ArmsMesh is hidden and has no
+        // collision; the pawn's Mesh, which blocks the laser beam, is handled below.
         static_cast<APAWN_Hacker_Simple_C*>(pawn)->ArmsMesh->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Ignore);
         static_cast<APAWN_Hacker_Simple_C*>(pawn)->ArmsMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         static_cast<APAWN_Hacker_Simple_C*>(pawn)->ArmsMesh->SetCollisionObjectType(ECollisionChannel::ECC_EngineTraceChannel6);
         static_cast<APAWN_Hacker_Simple_C*>(pawn)->ArmsMesh->SetVisibility(false, false);
+        remove_pawn_forearm_bodies(pawn);
 
         //
         // Hacker Implant Pawn
@@ -238,6 +245,35 @@ A_BP_VRBody_C* VRBody::initialize_vr_body(APAWN_Hacker_Simple_C* pawn) {
     return nullptr;
 }
 
+// The pawn's Mesh (CharacterMesh0, CH_Hacker_Rig) is never drawn, but the game keeps animating
+// its first-person arms in front of the head, and their physics bodies block ECC_Visibility.
+// The laser beam's Niagara system (NS_SimpleLaser) finds its end with its own Visibility trace,
+// which ignores no actors, so the beam stopped at the invisible hand whenever the real hand was
+// close to it. Only the forearms and below lose their bodies: enemy bullets
+// (BulletProjectile_Base) trace Visibility, and the player's capsule ignores it, so the rest of
+// the mesh is what bullets hit. The bodies come back when the mesh's physics state is created
+// again, so this runs on every VR body setup.
+void VRBody::remove_pawn_forearm_bodies(APAWN_Hacker_Simple_C* pawn) {
+    USkeletalMeshComponent* mesh = pawn != nullptr ? pawn->Mesh : nullptr;
+    if (!UKismetSystemLibrary::IsValid(mesh)) {
+        API::get()->log_error("[vr_body][remove_pawn_forearm_bodies] No pawn mesh");
+        return;
+    }
+    int removed = 0;
+    for (const wchar_t* bone : kPawnForearmBones) {
+        const FName name = UKismetStringLibrary::Conv_StringToName(bone);
+        if (mesh->GetBoneIndex(name) == -1) {
+            API::get()->log_error("[vr_body][remove_pawn_forearm_bodies] Bone %ls not in %s", bone,
+                mesh->SkeletalMesh != nullptr ? mesh->SkeletalMesh->GetName().c_str() : "no mesh");
+            continue;
+        }
+        mesh->TermBodiesBelow(name);
+        removed++;
+    }
+    API::get()->log_warn("[vr_body][remove_pawn_forearm_bodies] Removed the bodies below %d forearm bone(s) of %s",
+        removed, pawn->GetName().c_str());
+}
+
 void VRBody::initialize_laser_dot() {
     API::get()->log_warn("[vrbody][initialize_laser_dot] Begin");
     if (!UKismetSystemLibrary::IsValid(g_vr_body)) {
@@ -307,11 +343,19 @@ void VRBody::align_control_yaw_to_look_pivot(SDK::APAWN_Hacker_Simple_C* pawn) {
     API::get()->log_warn("[vr_body][align_control_yaw_to_look_pivot] Control yaw %.1f -> %.1f", control_yaw, rotation.Yaw);
 }
 
+// The actor's hidden flag is independent of each component's Visible flag, which the Blueprints
+// use for their own meshes (the explosive slot, the offhand explosive). A recursive SetVisibility
+// on VRBodyMesh would show those too. Actors attached to the body (access card, hardware panel)
+// keep their own hidden flag, so they are shown and hidden here as well. The hardware panel
+// holds neural HUD widgets, which only the Hacker Implant pawn has (hide_neural_hud_widgets).
 void VRBody::show_vr_body() {
     try {
-        g_vr_body->VRBodyMesh()->SetVisibility(true, true);
+        g_vr_body->SetActorHiddenInGame(false);
         if (g_vr_body->AccessCard() != nullptr) {
             g_vr_body->AccessCard()->SetActorHiddenInGame(false);
+        }
+        if (g_vr_body->HackerHardware() != nullptr && PluginUtils::is_a<APAWN_Hacker_Implant_C>(g_vr_body->HackerPawn())) {
+            g_vr_body->HackerHardware()->SetActorHiddenInGame(false);
         }
         g_vr_body->HackerPawn()->WeaponMesh->SetVisibility(true, true);
     }
@@ -323,8 +367,8 @@ void VRBody::show_vr_body() {
 
 // The VR body's wrist widget components and its hardware panel show the neural HUD's widgets,
 // which only the Hacker Implant pawn has. Without it, each component would show a standalone widget made from its
-// default WidgetClass: a minimap and a media display with nothing behind them. Hidden in game,
-// so show_vr_body, which sets the visibility of VRBodyMesh and its children, keeps them hidden.
+// default WidgetClass: a minimap and a media display with nothing behind them. They are also
+// hidden in game, so the off/on visibility toggles that refresh some of them cannot show them.
 void VRBody::hide_neural_hud_widgets(A_BP_VRBody_C* vr_body) {
     try {
         UWidgetComponent* components[] = {
@@ -352,11 +396,29 @@ void VRBody::hide_neural_hud_widgets(A_BP_VRBody_C* vr_body) {
     }
 }
 
+void VRBody::open_released_hands(bool left_grip_held, bool right_grip_held) {
+    try {
+        if (!left_grip_held) {
+            g_vr_body->HandInteractionLeft()->SelectedPose() = E_ENUM_VRHandPose::NewEnumerator0;
+        }
+        if (!right_grip_held && !g_vr_body->HandInteractionRight()->IsHoldingWeapon()) {
+            g_vr_body->HandInteractionRight()->SelectedPose() = E_ENUM_VRHandPose::NewEnumerator0;
+        }
+    }
+    catch (...) {
+        API::get()->log_error("[vr_body][open_released_hands] Exception");
+    }
+}
+
+
 void VRBody::hide_vr_body() {
     try {
-        g_vr_body->VRBodyMesh()->SetVisibility(false, true);
+        g_vr_body->SetActorHiddenInGame(true);
         if (g_vr_body->AccessCard() != nullptr) {
             g_vr_body->AccessCard()->SetActorHiddenInGame(true);
+        }
+        if (g_vr_body->HackerHardware() != nullptr) {
+            g_vr_body->HackerHardware()->SetActorHiddenInGame(true);
         }
         g_vr_body->HackerPawn()->WeaponMesh->SetVisibility(false, true);
     }

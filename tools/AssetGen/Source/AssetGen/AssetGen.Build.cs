@@ -26,6 +26,8 @@ public class AssetGen : ModuleRules
             "SlateCore",
             // The textures are read from PNGs.
             "ImageWrapper",
+            // ArmAnimationGen: the recorded arm animation is JSON.
+            "Json",
         });
     }
 }

@@ -11,6 +11,7 @@
 #include "../SDK/Engine_classes.hpp"
 #include "../SDK/Engine_structs.hpp"
 #include "_ENUM_DebugWidgetEntryType_structs.hpp"
+#include "_ENUM_ItemCategory_structs.hpp"
 #include "_ENUM_VRHand_structs.hpp"
 
 namespace SDK
@@ -22,8 +23,10 @@ class A_BP_LaserDot_C;
 class A_BP_MeleeWeaponHandler_C;
 class AActor;
 class APAWN_Hacker_Simple_C;
+class IINTERF_HotbarSlottable_C;
 class U_BP_AnimationManager_C;
 class U_BP_DebugWidgetComponent_C;
+class U_BP_ExplosivesHandlerComponent_C;
 class U_BP_GrabEnablingComponent_C;
 class U_BP_HandInteractionComponent_C;
 class U_BP_InteractablesHighlighter_C;
@@ -39,9 +42,14 @@ class UArrowComponent;
 class UBoxComponent;
 class UCapsuleComponent;
 class UCOMP_HackerInventory_C;
+class UCOMP_Hotbar_C;
 class UCOMP_MoveControlManager_C;
+class UITEM_HandheldExplosive_Base_C;
 class UITEM_WeaponBase_C;
+class UMaterialInstance;
+class UMaterialInterface;
 class UMotionControllerComponent;
+class UNiagaraComponent;
 class UPostProcessComponent;
 class UPrimitiveComponent;
 class USceneComponent;
@@ -65,6 +73,18 @@ public:
 	static class UClass* StaticClass() { return reinterpret_cast<class UClass*>(BridgeClass()); }
 	static A_BP_VRBody_C* GetDefaultObj() { return reinterpret_cast<A_BP_VRBody_C*>(BridgeClass()->get_class_default_object()); }
 
+	static bridge::Prop& BridgeProp_ExplosiveProjectileTraceRight() { static bridge::Prop Ref{ L"ExplosiveProjectileTraceRight" }; return Ref; }
+	class UNiagaraComponent*& ExplosiveProjectileTraceRight() { return BridgeProp_ExplosiveProjectileTraceRight().ref<class UNiagaraComponent*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_ExplosiveProjectileTraceLeft() { static bridge::Prop Ref{ L"ExplosiveProjectileTraceLeft" }; return Ref; }
+	class UNiagaraComponent*& ExplosiveProjectileTraceLeft() { return BridgeProp_ExplosiveProjectileTraceLeft().ref<class UNiagaraComponent*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_ExplosivesHandlerLeft() { static bridge::Prop Ref{ L"ExplosivesHandlerLeft" }; return Ref; }
+	class U_BP_ExplosivesHandlerComponent_C*& ExplosivesHandlerLeft() { return BridgeProp_ExplosivesHandlerLeft().ref<class U_BP_ExplosivesHandlerComponent_C*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_ExplosivesHandlerRight() { static bridge::Prop Ref{ L"ExplosivesHandlerRight" }; return Ref; }
+	class U_BP_ExplosivesHandlerComponent_C*& ExplosivesHandlerRight() { return BridgeProp_ExplosivesHandlerRight().ref<class U_BP_ExplosivesHandlerComponent_C*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_HeldExplosiveMeshLeft() { static bridge::Prop Ref{ L"HeldExplosiveMeshLeft" }; return Ref; }
+	class USkeletalMeshComponent*& HeldExplosiveMeshLeft() { return BridgeProp_HeldExplosiveMeshLeft().ref<class USkeletalMeshComponent*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_ExplosiveSlotMesh() { static bridge::Prop Ref{ L"ExplosiveSlotMesh" }; return Ref; }
+	class USkeletalMeshComponent*& ExplosiveSlotMesh() { return BridgeProp_ExplosiveSlotMesh().ref<class USkeletalMeshComponent*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_Subtitles() { static bridge::Prop Ref{ L"Subtitles" }; return Ref; }
 	class UWidgetComponent*& Subtitles() { return BridgeProp_Subtitles().ref<class UWidgetComponent*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_UnreadMediaIcon() { static bridge::Prop Ref{ L"UnreadMediaIcon" }; return Ref; }
@@ -183,6 +203,137 @@ public:
 	bool& AutoADS() { return BridgeProp_AutoADS().ref<bool>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_BoundHackerInventory() { static bridge::Prop Ref{ L"BoundHackerInventory" }; return Ref; }
 	class UCOMP_HackerInventory_C*& BoundHackerInventory() { return BridgeProp_BoundHackerInventory().ref<class UCOMP_HackerInventory_C*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_SlotExplosive() { static bridge::Prop Ref{ L"SlotExplosive" }; return Ref; }
+	class UITEM_HandheldExplosive_Base_C*& SlotExplosive() { return BridgeProp_SlotExplosive().ref<class UITEM_HandheldExplosive_Base_C*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_SlotExplosiveIndex() { static bridge::Prop Ref{ L"SlotExplosiveIndex" }; return Ref; }
+	int32& SlotExplosiveIndex() { return BridgeProp_SlotExplosiveIndex().ref<int32>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_bExplosiveSlotEnabled() { static bridge::Prop Ref{ L"bExplosiveSlotEnabled" }; return Ref; }
+	bool& bExplosiveSlotEnabled() { return BridgeProp_bExplosiveSlotEnabled().ref<bool>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_BoundHotbar() { static bridge::Prop Ref{ L"BoundHotbar" }; return Ref; }
+	class UCOMP_Hotbar_C*& BoundHotbar() { return BridgeProp_BoundHotbar().ref<class UCOMP_Hotbar_C*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_bProjectileTraceActiveLeft() { static bridge::Prop Ref{ L"bProjectileTraceActiveLeft" }; return Ref; }
+	bool& bProjectileTraceActiveLeft() { return BridgeProp_bProjectileTraceActiveLeft().ref<bool>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_bProjectileTraceActiveRight() { static bridge::Prop Ref{ L"bProjectileTraceActiveRight" }; return Ref; }
+	bool& bProjectileTraceActiveRight() { return BridgeProp_bProjectileTraceActiveRight().ref<bool>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_SlotMineOffset() { static bridge::Prop Ref{ L"SlotMineOffset" }; return Ref; }
+	struct FTransform& SlotMineOffset() { return BridgeProp_SlotMineOffset().ref<struct FTransform>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_SlotGrenadeOffset() { static bridge::Prop Ref{ L"SlotGrenadeOffset" }; return Ref; }
+	struct FTransform& SlotGrenadeOffset() { return BridgeProp_SlotGrenadeOffset().ref<struct FTransform>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_SlotPlaceholderMaterial() { static bridge::Prop Ref{ L"SlotPlaceholderMaterial" }; return Ref; }
+	class UMaterialInstance*& SlotPlaceholderMaterial() { return BridgeProp_SlotPlaceholderMaterial().ref<class UMaterialInstance*>(this, BridgeClass()); }
+
+	// Function ShowSlotMesh (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_ShowSlotMesh() { static bridge::Func Ref{ L"ShowSlotMesh", { L"Manager", L"Material" } }; return Ref; }
+	void ShowSlotMesh(class UITEM_HandheldExplosive_Base_C* Manager, class UMaterialInterface* Material)
+	{
+		bridge::Call BridgeCall(BridgeFunc_ShowSlotMesh(), bridge::as_uobject(this));
+		BridgeCall.set<class UITEM_HandheldExplosive_Base_C*>(0, Manager);
+		BridgeCall.set<class UMaterialInterface*>(1, Material);
+		BridgeCall.invoke();
+	}
+
+	// Function GetProjectileTrace (BlueprintCallable, BlueprintPure, BlueprintEvent)
+	static bridge::Func& BridgeFunc_GetProjectileTrace() { static bridge::Func Ref{ L"GetProjectileTrace", { L"Hand", L"Result" } }; return Ref; }
+	void GetProjectileTrace(E_ENUM_VRHand Hand, class UNiagaraComponent** Result)
+	{
+		bridge::Call BridgeCall(BridgeFunc_GetProjectileTrace(), bridge::as_uobject(this));
+		BridgeCall.set<E_ENUM_VRHand>(0, Hand);
+		if (Result != nullptr) { BridgeCall.set<class UNiagaraComponent*>(1, *Result); }
+		BridgeCall.invoke();
+		if (Result != nullptr) { *Result = BridgeCall.get<class UNiagaraComponent*>(1); }
+	}
+
+	// Function SetExplosiveSlotEnabled (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_SetExplosiveSlotEnabled() { static bridge::Func Ref{ L"SetExplosiveSlotEnabled", { L"bEnabled" } }; return Ref; }
+	void SetExplosiveSlotEnabled(bool bEnabled)
+	{
+		bridge::Call BridgeCall(BridgeFunc_SetExplosiveSlotEnabled(), bridge::as_uobject(this));
+		BridgeCall.set_bool(0, bEnabled);
+		BridgeCall.invoke();
+	}
+
+	// Function UpdateExplosiveSlot (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_UpdateExplosiveSlot() { static bridge::Func Ref{ L"UpdateExplosiveSlot", {  } }; return Ref; }
+	void UpdateExplosiveSlot()
+	{
+		bridge::Call BridgeCall(BridgeFunc_UpdateExplosiveSlot(), bridge::as_uobject(this));
+		BridgeCall.invoke();
+	}
+
+	// Function IsExplosiveSlotShown (BlueprintCallable, BlueprintPure, BlueprintEvent)
+	static bridge::Func& BridgeFunc_IsExplosiveSlotShown() { static bridge::Func Ref{ L"IsExplosiveSlotShown", { L"Result" } }; return Ref; }
+	void IsExplosiveSlotShown(bool* Result)
+	{
+		bridge::Call BridgeCall(BridgeFunc_IsExplosiveSlotShown(), bridge::as_uobject(this));
+		if (Result != nullptr) { BridgeCall.set_bool(0, *Result); }
+		BridgeCall.invoke();
+		if (Result != nullptr) { *Result = BridgeCall.get_bool(0); }
+	}
+
+	// Function FindSlotExplosive (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_FindSlotExplosive() { static bridge::Func Ref{ L"FindSlotExplosive", { L"Manager", L"Index" } }; return Ref; }
+	void FindSlotExplosive(class UITEM_HandheldExplosive_Base_C** Manager, int32* Index)
+	{
+		bridge::Call BridgeCall(BridgeFunc_FindSlotExplosive(), bridge::as_uobject(this));
+		if (Manager != nullptr) { BridgeCall.set<class UITEM_HandheldExplosive_Base_C*>(0, *Manager); }
+		if (Index != nullptr) { BridgeCall.set<int32>(1, *Index); }
+		BridgeCall.invoke();
+		if (Manager != nullptr) { *Manager = BridgeCall.get<class UITEM_HandheldExplosive_Base_C*>(0); }
+		if (Index != nullptr) { *Index = BridgeCall.get<int32>(1); }
+	}
+
+	// Function ProjectileTrace (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_ProjectileTrace() { static bridge::Func Ref{ L"ProjectileTrace", { L"Hand", L"StartPosition", L"ForwardVector", L"GravityZ" } }; return Ref; }
+	void ProjectileTrace(E_ENUM_VRHand Hand, const struct FVector& StartPosition, const struct FVector& ForwardVector, float GravityZ)
+	{
+		bridge::Call BridgeCall(BridgeFunc_ProjectileTrace(), bridge::as_uobject(this));
+		BridgeCall.set<E_ENUM_VRHand>(0, Hand);
+		BridgeCall.set<struct FVector>(1, StartPosition);
+		BridgeCall.set<struct FVector>(2, ForwardVector);
+		BridgeCall.set<float>(3, GravityZ);
+		BridgeCall.invoke();
+	}
+
+	// Function StopProjectileTrace (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_StopProjectileTrace() { static bridge::Func Ref{ L"StopProjectileTrace", { L"Hand" } }; return Ref; }
+	void StopProjectileTrace(E_ENUM_VRHand Hand)
+	{
+		bridge::Call BridgeCall(BridgeFunc_StopProjectileTrace(), bridge::as_uobject(this));
+		BridgeCall.set<E_ENUM_VRHand>(0, Hand);
+		BridgeCall.invoke();
+	}
+
+	// Function StartProjectileTrace (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_StartProjectileTrace() { static bridge::Func Ref{ L"StartProjectileTrace", { L"Hand" } }; return Ref; }
+	void StartProjectileTrace(E_ENUM_VRHand Hand)
+	{
+		bridge::Call BridgeCall(BridgeFunc_StartProjectileTrace(), bridge::as_uobject(this));
+		BridgeCall.set<E_ENUM_VRHand>(0, Hand);
+		BridgeCall.invoke();
+	}
+
+	// Function GetLaserAttachmentParams (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_GetLaserAttachmentParams() { static bridge::Func Ref{ L"GetLaserAttachmentParams", { L"Weapon", L"Mesh", L"ItemCategory", L"AttachParent", L"Socket", L"Dot", L"Beam", L"Timeout", L"RangedInteractions" } }; return Ref; }
+	void GetLaserAttachmentParams(class UITEM_WeaponBase_C* Weapon, class USkeletalMeshComponent* Mesh, E_ENUM_ItemCategory ItemCategory, class USceneComponent** AttachParent, class FName* Socket, bool* Dot, bool* Beam, float* Timeout, bool* RangedInteractions)
+	{
+		bridge::Call BridgeCall(BridgeFunc_GetLaserAttachmentParams(), bridge::as_uobject(this));
+		BridgeCall.set<class UITEM_WeaponBase_C*>(0, Weapon);
+		BridgeCall.set<class USkeletalMeshComponent*>(1, Mesh);
+		BridgeCall.set<E_ENUM_ItemCategory>(2, ItemCategory);
+		if (AttachParent != nullptr) { BridgeCall.set<class USceneComponent*>(3, *AttachParent); }
+		if (Socket != nullptr) { BridgeCall.set<class FName>(4, *Socket); }
+		if (Dot != nullptr) { BridgeCall.set_bool(5, *Dot); }
+		if (Beam != nullptr) { BridgeCall.set_bool(6, *Beam); }
+		if (Timeout != nullptr) { BridgeCall.set<float>(7, *Timeout); }
+		if (RangedInteractions != nullptr) { BridgeCall.set_bool(8, *RangedInteractions); }
+		BridgeCall.invoke();
+		if (AttachParent != nullptr) { *AttachParent = BridgeCall.get<class USceneComponent*>(3); }
+		if (Socket != nullptr) { *Socket = BridgeCall.get<class FName>(4); }
+		if (Dot != nullptr) { *Dot = BridgeCall.get_bool(5); }
+		if (Beam != nullptr) { *Beam = BridgeCall.get_bool(6); }
+		if (Timeout != nullptr) { *Timeout = BridgeCall.get<float>(7); }
+		if (RangedInteractions != nullptr) { *RangedInteractions = BridgeCall.get_bool(8); }
+	}
 
 	// Function CreateWeaponInteractionSourceComponents (BlueprintCallable, BlueprintEvent)
 	static bridge::Func& BridgeFunc_CreateWeaponInteractionSourceComponents() { static bridge::Func Ref{ L"CreateWeaponInteractionSourceComponents", { L"InteractionSources" } }; return Ref; }
@@ -426,10 +577,11 @@ public:
 	}
 
 	// Function HolsterWeapon (BlueprintCallable, BlueprintEvent)
-	static bridge::Func& BridgeFunc_HolsterWeapon() { static bridge::Func Ref{ L"HolsterWeapon", {  } }; return Ref; }
-	void HolsterWeapon()
+	static bridge::Func& BridgeFunc_HolsterWeapon() { static bridge::Func Ref{ L"HolsterWeapon", { L"Weapon" } }; return Ref; }
+	void HolsterWeapon(class UITEM_WeaponBase_C* Weapon)
 	{
 		bridge::Call BridgeCall(BridgeFunc_HolsterWeapon(), bridge::as_uobject(this));
+		BridgeCall.set<class UITEM_WeaponBase_C*>(0, Weapon);
 		BridgeCall.invoke();
 	}
 
@@ -446,6 +598,15 @@ public:
 	void PlayLoadWeaponAnim()
 	{
 		bridge::Call BridgeCall(BridgeFunc_PlayLoadWeaponAnim(), bridge::as_uobject(this));
+		BridgeCall.invoke();
+	}
+
+	// Function CustomEvent_WeaponChanged (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_CustomEvent_WeaponChanged() { static bridge::Func Ref{ L"CustomEvent_WeaponChanged", { L"EquippedWeapon" } }; return Ref; }
+	void CustomEvent_WeaponChanged(class UITEM_WeaponBase_C* EquippedWeapon)
+	{
+		bridge::Call BridgeCall(BridgeFunc_CustomEvent_WeaponChanged(), bridge::as_uobject(this));
+		BridgeCall.set<class UITEM_WeaponBase_C*>(0, EquippedWeapon);
 		BridgeCall.invoke();
 	}
 
@@ -473,15 +634,6 @@ public:
 	{
 		bridge::Call BridgeCall(BridgeFunc_ReceiveTick(), bridge::as_uobject(this));
 		BridgeCall.set<float>(0, DeltaSeconds);
-		BridgeCall.invoke();
-	}
-
-	// Function CustomEvent_WeaponChanged (BlueprintCallable, BlueprintEvent)
-	static bridge::Func& BridgeFunc_CustomEvent_WeaponChanged() { static bridge::Func Ref{ L"CustomEvent_WeaponChanged", { L"EquippedWeapon" } }; return Ref; }
-	void CustomEvent_WeaponChanged(class UITEM_WeaponBase_C* EquippedWeapon)
-	{
-		bridge::Call BridgeCall(BridgeFunc_CustomEvent_WeaponChanged(), bridge::as_uobject(this));
-		BridgeCall.set<class UITEM_WeaponBase_C*>(0, EquippedWeapon);
 		BridgeCall.invoke();
 	}
 
@@ -559,6 +711,17 @@ public:
 		BridgeCall.invoke();
 	}
 
+	// Function CustomEvent_HotbarChanged (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_CustomEvent_HotbarChanged() { static bridge::Func Ref{ L"CustomEvent_HotbarChanged", { L"HotbarComponent", L"SlottableObject", L"SlotIndex" } }; return Ref; }
+	void CustomEvent_HotbarChanged(class UCOMP_Hotbar_C* HotbarComponent, TScriptInterface<class IINTERF_HotbarSlottable_C> SlottableObject, int32 SlotIndex)
+	{
+		bridge::Call BridgeCall(BridgeFunc_CustomEvent_HotbarChanged(), bridge::as_uobject(this));
+		BridgeCall.set<class UCOMP_Hotbar_C*>(0, HotbarComponent);
+		BridgeCall.set<TScriptInterface<class IINTERF_HotbarSlottable_C>>(1, SlottableObject);
+		BridgeCall.set<int32>(2, SlotIndex);
+		BridgeCall.invoke();
+	}
+
 	// Resolves the class and every property and function above, so no first use pays
 	// the lookup mid-game. Returns false when the class is not loaded yet or a name did
 	// not resolve; whatever is missing resolves on first use as usual.
@@ -568,6 +731,12 @@ public:
 		if (Cls == nullptr) { bridge::warm_skipped(BridgeClassPath); return false; }
 		bool Ok = true;
 		Ok &= bridge::warm(Cls, {
+			&BridgeProp_ExplosiveProjectileTraceRight(),
+			&BridgeProp_ExplosiveProjectileTraceLeft(),
+			&BridgeProp_ExplosivesHandlerLeft(),
+			&BridgeProp_ExplosivesHandlerRight(),
+			&BridgeProp_HeldExplosiveMeshLeft(),
+			&BridgeProp_ExplosiveSlotMesh(),
 			&BridgeProp_Subtitles(),
 			&BridgeProp_UnreadMediaIcon(),
 			&BridgeProp_ActiveHazard(),
@@ -627,8 +796,27 @@ public:
 			&BridgeProp_HackerCurrentMontage(),
 			&BridgeProp_AutoADS(),
 			&BridgeProp_BoundHackerInventory(),
+			&BridgeProp_SlotExplosive(),
+			&BridgeProp_SlotExplosiveIndex(),
+			&BridgeProp_bExplosiveSlotEnabled(),
+			&BridgeProp_BoundHotbar(),
+			&BridgeProp_bProjectileTraceActiveLeft(),
+			&BridgeProp_bProjectileTraceActiveRight(),
+			&BridgeProp_SlotMineOffset(),
+			&BridgeProp_SlotGrenadeOffset(),
+			&BridgeProp_SlotPlaceholderMaterial(),
 		});
 		Ok &= bridge::warm(Cls, {
+			&BridgeFunc_ShowSlotMesh(),
+			&BridgeFunc_GetProjectileTrace(),
+			&BridgeFunc_SetExplosiveSlotEnabled(),
+			&BridgeFunc_UpdateExplosiveSlot(),
+			&BridgeFunc_IsExplosiveSlotShown(),
+			&BridgeFunc_FindSlotExplosive(),
+			&BridgeFunc_ProjectileTrace(),
+			&BridgeFunc_StopProjectileTrace(),
+			&BridgeFunc_StartProjectileTrace(),
+			&BridgeFunc_GetLaserAttachmentParams(),
 			&BridgeFunc_CreateWeaponInteractionSourceComponents(),
 			&BridgeFunc_IsTwoHandingWeapon(),
 			&BridgeFunc_IsEmptyHanded(),
@@ -658,16 +846,17 @@ public:
 			&BridgeFunc_HolsterWeapon(),
 			&BridgeFunc_PlayUnloadWeaponAnim(),
 			&BridgeFunc_PlayLoadWeaponAnim(),
+			&BridgeFunc_CustomEvent_WeaponChanged(),
 			&BridgeFunc_CustomEvent_WeaponDrawn(),
 			&BridgeFunc_CustomEvent_WeaponHolstered(),
 			&BridgeFunc_ReceiveTick(),
-			&BridgeFunc_CustomEvent_WeaponChanged(),
 			&BridgeFunc_BndEvt___BP_VRBody_ADSCollision_K2Node_ComponentBoundEvent_0_ComponentBeginOverlapSignature__DelegateSignature(),
 			&BridgeFunc_BndEvt___BP_VRBody_ADSZone_K2Node_ComponentBoundEvent_1_ComponentEndOverlapSignature__DelegateSignature(),
 			&BridgeFunc_BndEvt___BP_VRBody_RightHandItemCollision_K2Node_ComponentBoundEvent_4_ComponentBeginOverlapSignature__DelegateSignature(),
 			&BridgeFunc_BndEvt___BP_VRBody_RightIndexFingerCollision_K2Node_ComponentBoundEvent_2_ComponentBeginOverlapSignature__DelegateSignature(),
 			&BridgeFunc_ReceiveBeginPlay(),
 			&BridgeFunc_ReceiveEndPlay(),
+			&BridgeFunc_CustomEvent_HotbarChanged(),
 		});
 		return Ok;
 	}

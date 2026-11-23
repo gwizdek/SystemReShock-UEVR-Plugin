@@ -16,18 +16,20 @@ enum class E_ENUM_ItemCategory : uint8
 	None = 0,
 	RangedWeapon = 1,
 	MeleeWeapon = 2,
-	HandheldExplosive = 3,
-	HandheldConsumable = 4,
-	PickupItem = 5,
-	E_ENUM_ItemCategory_MAX = 6,
+	HandheldGrenade = 3,
+	HandheldProximityMine = 4,
+	HandheldConsumable = 5,
+	PickupItem = 6,
+	E_ENUM_ItemCategory_MAX = 7,
 
 	// Internal enumerator names, as Dumper-7 spells them.
 	NewEnumerator4 = 0,
 	NewEnumerator0 = 1,
 	NewEnumerator1 = 2,
 	NewEnumerator2 = 3,
-	NewEnumerator3 = 4,
-	NewEnumerator5 = 5,
+	NewEnumerator6 = 4,
+	NewEnumerator3 = 5,
+	NewEnumerator5 = 6,
 };
 
 }

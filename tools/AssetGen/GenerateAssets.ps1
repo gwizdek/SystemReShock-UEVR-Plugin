@@ -11,6 +11,11 @@ project, then runs the ModAssetGen commandlet. It runs these generators, in this
   ButtonAtlas  the VR controller button atlas (documentation\menu-icons.md)
   CyberHud     the cyberspace HUD (documentation\hud-materials-in-vr.md)
   WorldUi      the world UI layer post-process material (documentation\world-ui-panels.md)
+  WristVitals  the wrist device's health and energy rings (Resources\WristVitals\README.md)
+  ProjectileTrace  the grenade path's ribbon material (documentation\grenade-path-visualizer.md)
+  ArmAnimation the hands' grenade arm and mine hold animations (Resources\ArmAnimation\README.md)
+  ExplosivesHandler  _BP_ExplosivesHandlerComponent (documentation\pr\offhand-explosives-bp-plan-handler.md)
+  SlotPlaceholder  the explosive slot's placeholder material (documentation\pr\offhand-explosives-bp-plan-handler.md)
 
 Assets that already exist are kept unless -Overwrite is given. Close the Unreal editor
 before running this. Logs go to Intermediate\Generate\ next to this script.
@@ -38,7 +43,7 @@ Path to the config file. Defaults to assetgen.config.json next to this script.
 [CmdletBinding()]
 param(
     [switch]$RebuildGen,
-    [ValidateSet("Menu", "HudIcon", "ButtonAtlas", "CyberHud", "WorldUi", "WristVitals")]
+    [ValidateSet("Menu", "HudIcon", "ButtonAtlas", "CyberHud", "WorldUi", "WristVitals", "ProjectileTrace", "ArmAnimation", "ExplosivesHandler", "SlotPlaceholder")]
     [string[]]$Only,
     [switch]$Overwrite,
     [string]$ModRoot = "/Game/Mods/UI/Options",

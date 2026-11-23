@@ -21,9 +21,10 @@ Done:
 - The toggle row `_OPTION_VR_Toggle`, the slider row `_OPTION_VR_Slider`, the choice row
   `_OPTION_VR_MultiSelector` and their dummies.
 
-- The page content: three groups with the game's group header, "General" (Player Height, Auto
-  Aim Down Sights), "Movement" (VR Look Sensitivity, Snap Turn, Angle, Deadzone) and "Cyberspace"
-  (Pitch Snap Turn, Pitch Deadzone, Pitch Snap Duration, Crosshair Scale). See the list below.
+- The page content: four groups with the game's group header, "General" (Player Height, Auto
+  Aim Down Sights, Vital Bars Style), "Movement" (VR Look Sensitivity, Snap Turn, Angle,
+  Deadzone), "Cyberspace" (Pitch Snap Turn, Pitch Deadzone, Pitch Snap Duration, Crosshair
+  Scale) and "Explosives" (Physical Grenade Throw, Physical Mine Throw). See the list below.
 
 - The settings sync in the plugin (`SystemShockVR\vr_options_sync.cpp`, `vr_setting_store.cpp`,
   `vr_settings.cpp`): the rows get their values from their stores after the install and each
@@ -282,10 +283,14 @@ The content is one table in the generator (`ListEntries` in `MenuGenModWidgets.c
 | `OPTION_VR_CyberPitchDeadzone` | slider | Pitch Deadzone | `pitch_deadzone` | 0.00 to 1.00, 0.01 | 0.75 | ini `[cyberspace]` |
 | `OPTION_VR_CyberPitchSnapDuration` | slider | Pitch Snap Duration | `pitch_snap_duration` | 0.00 to 1.00 s, 0.01 | 0.70 | ini `[cyberspace]` |
 | `OPTION_VR_CyberCrosshairScale` | slider | Crosshair Scale | `crosshair_scale` | 50 to 150 %, 10 | 100 | ini `[cyberspace]` |
+| `WIDGET_ListCategoryHeader_Explosives` | header | Explosives | | | | |
+| `OPTION_VR_PhysicalGrenadeThrow` | toggle | Physical Grenade Throw | `physical_grenade_throw` | | on | ini `[explosives]` |
+| `OPTION_VR_PhysicalMineThrow` | toggle | Physical Mine Throw | `physical_mine_throw` | | off | ini `[explosives]` |
 
 The "Stored in" column is decided in the plugin, not in the Blueprint (see "Settings sync").
 The pitch rows are used by `CyberspacePitchSnap` and Crosshair Scale by `VRAvatar`, see
-`cyberspace-controls.md`.
+`cyberspace-controls.md`. The Explosives rows choose between the physical and the aimed throw
+for grenades and for the proximity mine (`ThrowableProfiles`), see `grenades.md`.
 
 **`_OPTION_VR_Toggle`**, child of `WIDGET_Settings_BinaryToggle`, and **`_OPTION_VR_Slider`**,
 child of `WIDGET_Settings_Slider`. No tree, no own widgets. A row is its own store: instance
@@ -458,9 +463,12 @@ also shows on a page that is already in the screen.
 binding lists (`s_sliders`, `s_toggles`) hold one line per row:
 
 - `IniSectionStore` is one section of `system_reshock_vr_config.ini` in the UEVR profile folder,
-  read and written through `VRSettings` (`vr_settings.cpp`). That class reads the file once on
-  first use and writes it back with the other sections and keys kept. A bool is written as `1`
-  or `0`. The file looks like this:
+  read and written through `VRSettings` (`vr_settings.cpp`). That class reads the file on
+  first use and writes it back with the other sections and keys kept. It reads the file again
+  only when another tool sends the UEVR custom event `system_reshock_vr.reload_settings`, for
+  example a test through the UEVR MCP plugin (`POST /api/plugins/custom_event`):
+  `UEVRPlugin::on_custom_event` calls `VRSettings::reload` and then applies the values as after
+  Apply. A bool is written as `1` or `0`. The file looks like this:
 
   ```ini
   [general]
@@ -479,6 +487,10 @@ binding lists (`s_sliders`, `s_toggles`) hold one line per row:
   pitch_deadzone = 0.75
   pitch_snap_duration = 0.7
   crosshair_scale = 100
+
+  [explosives]
+  physical_grenade_throw = 1
+  physical_mine_throw = 0
   ```
 
   Older plugin versions kept `vr_look_sensitivity` in `[general]`. When `VRSettings` reads the
@@ -510,8 +522,9 @@ The sync runs from `VROptionsMenu`:
 - The plugin reads the ini values it acts on through `VRSettings`: `look_sensitivity()` for the
   right thumbstick turn speed (clamped to 1..10), `player_height()`, `auto_ads()`, and
   `pitch_snap_turn()`, `pitch_deadzone()`, `pitch_snap_duration()` and `crosshair_scale()`
-  for cyberspace, and `vital_bars_style()` (0 Worm, 1 Radial) for the wrist rings
-  (`VRWristVitals`). These values are read when they are used, so Apply needs no extra step
+  for cyberspace, `vital_bars_style()` (0 Worm, 1 Radial) for the wrist rings
+  (`VRWristVitals`), and `physical_grenade_throw()` and `physical_mine_throw()` for the throw
+  (`ThrowableProfiles`). These values are read when they are used, so Apply needs no extra step
   for them.
 - A choice row's index goes through the store as a number. A page whose list has no such row,
   because the game started with an older pak and keeps the page classes until it restarts,

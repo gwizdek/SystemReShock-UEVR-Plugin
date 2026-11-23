@@ -74,20 +74,31 @@ bool add_file_only_keys(mINI::INIStructure& ini)
     return added_any;
 }
 
+// Reads the file into s.ini. A file that cannot be read leaves s.ini as it was. Old keys are
+// moved and missing file-only keys added, and the file is written at once when that changed it.
+bool read_file(Store& s)
+{
+    mINI::INIFile file(s.path);
+    mINI::INIStructure ini;
+    if (!file.read(ini)) {
+        return false;
+    }
+    const bool moved = move_old_keys(ini);
+    const bool added = add_file_only_keys(ini);
+    if ((moved || added) && !file.write(ini, true)) {
+        API::get()->log_error("[vr_settings][read_file] cannot write %s after moving or adding keys", s.path.c_str());
+    }
+    s.ini = std::move(ini);
+    return true;
+}
+
 Store& store()
 {
     static Store value = [] {
         Store s;
         s.path = API::get()->get_persistent_dir(kFileName).string();
-        mINI::INIFile file(s.path);
-        if (!file.read(s.ini)) {
+        if (!read_file(s)) {
             API::get()->log_warn("[vr_settings][store] %s not found or unreadable, defaults apply until the first save", s.path.c_str());
-            return s;
-        }
-        const bool moved = move_old_keys(s.ini);
-        const bool added = add_file_only_keys(s.ini);
-        if ((moved || added) && !file.write(s.ini, true)) {
-            API::get()->log_error("[vr_settings][store] cannot write %s after moving or adding keys", s.path.c_str());
         }
         return s;
     }();
@@ -153,6 +164,17 @@ bool VRSettings::save()
     return true;
 }
 
+bool VRSettings::reload()
+{
+    Store& s = store();
+    if (!read_file(s)) {
+        API::get()->log_error("[vr_settings][reload] cannot read %s; keeping the values in memory", s.path.c_str());
+        return false;
+    }
+    API::get()->log_warn("[vr_settings][reload] Reloaded %s", s.path.c_str());
+    return true;
+}
+
 int VRSettings::look_sensitivity()
 {
     return std::clamp(get_int(kMovement, "vr_look_sensitivity", 5), 1, 10);
@@ -181,6 +203,16 @@ float VRSettings::menu_recenter_delay()
 float VRSettings::menu_recenter_duration()
 {
     return std::clamp(get_float(kGeneral, "menu_recenter_duration", 0.1f), 0.f, 5.f);
+}
+
+bool VRSettings::physical_grenade_throw()
+{
+    return get_bool(kExplosives, "physical_grenade_throw", true);
+}
+
+bool VRSettings::physical_mine_throw()
+{
+    return get_bool(kExplosives, "physical_mine_throw", false);
 }
 
 bool VRSettings::pitch_snap_turn()

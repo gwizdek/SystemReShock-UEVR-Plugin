@@ -60,6 +60,7 @@
 #include "plugin.hpp"
 #include "build_version.hpp"
 #include "plugin_utils.hpp"
+#include "dev_assets.hpp"
 #include "sdk_bootstrap.hpp"
 #include "vr_body.hpp"
 #include "vr_item_selector.hpp"
@@ -87,12 +88,15 @@
 #include "vr_button_atlas_index_patch.hpp"
 #include "tutorial_head_view.hpp"
 #include "vr_game_options.hpp"
-#include "vr_hand_motion.hpp"
-#include "controller_tracking.hpp"
+#include "vr_controllers.hpp"
 #include "vr_throwable.hpp"
+#include "vr_projectile_trace.hpp"
+#include "vr_aimed_throw.hpp"
+#include "vr_offhand_explosive.hpp"
 #include "vr_throwable_tuning.hpp"
 #include "vr_minimap.hpp"
 #include "vr_wrist_vitals.hpp"
+#include "vr_weapon_draw.hpp"
 #include "world_ui.hpp"
 
 #include <windows.h>
@@ -123,6 +127,9 @@ void load_mod_utility_classes() {
 // Menus step through their items on a small stick tilt, so the left stick, which moves through
 // them, only counts past this part of its range there.
 constexpr float kMenuStickDeadzone = 0.75f * 0x7FFF;
+
+// The UEVR custom event that makes the plugin read its ini again (on_custom_event).
+constexpr std::string_view kReloadSettingsEvent = "system_reshock_vr.reload_settings";
 
 // Used on the title screen and in every pause menu, cyberspace's included.
 void apply_menu_stick_deadzone(XINPUT_STATE* state) {
@@ -359,13 +366,17 @@ void UEVRPlugin::on_pre_engine_tick(API::UGameEngine* engine, float delta) {
 
         handle_deferred_camera_reset(delta);
         VRMinimap::update(delta);
-        ControllerTracking::update();
-        VRHandMotion::sample(g_vr_body, delta);
+        VRControllers::update(g_vr_body, m_pawn.get(), delta);
         if (m_game_state.get() == GAME_STATE_CITADEL_STATION) {
             VRThrowable::handle_tick(throw_context());
+            VRAimedThrow::handle_tick(throw_context());
+            VRProjectileTrace::handle_tick(throw_context());
             if (PluginUtils::is_a<APAWN_Hacker_Implant_C>(m_pawn.get())) {
                 VRWristVitals::update(static_cast<APAWN_Hacker_Implant_C*>(m_pawn.get()));
             }
+        }
+        else {
+            VRProjectileTrace::stop(throw_context());
         }
         handle_cyberspace_look_pivot(vr);
         VRAvatar::update_aim(vr, delta);
@@ -866,19 +877,19 @@ void UEVRPlugin::handle_vr_menu_xinput(XINPUT_STATE* state, const UEVR_VRData* v
 
 void UEVRPlugin::handle_appartment_xinput(XINPUT_STATE* state, const UEVR_VRData* vr) {
     try {
-        // Right Trigger
-        if (m_gamepad_right_trigger.is_pressed()) {
-            if (g_vr_body->IsEmptyHanded()) {
-                g_vr_body->HandInteractionRight()->AttachLaserPointer(true, 10.f);
-            }
-        }
+        // // Right Trigger
+        // if (m_gamepad_right_trigger.is_pressed()) {
+        //     if (g_vr_body->IsEmptyHanded()) {
+        //         g_vr_body->HandInteractionRight()->AttachLaserPointer(true, 10.f);
+        //     }
+        // }
 
-        // Left Trigger
-        if (m_gamepad_left_trigger.is_pressed()) {
-            if (g_vr_body->IsEmptyHanded()) {
-                g_vr_body->HandInteractionLeft()->AttachLaserPointer(true, 10.f);
-            }
-        }
+        // // Left Trigger
+        // if (m_gamepad_left_trigger.is_pressed()) {
+        //     if (g_vr_body->IsEmptyHanded()) {
+        //         g_vr_body->HandInteractionLeft()->AttachLaserPointer(true, 10.f);
+        //     }
+        // }
 
         // Right Shoulder
         if (m_gamepad_right_shoulder.is_pressed()) {
@@ -978,7 +989,8 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
         if (m_is_pulling_gun_out && m_is_right_hand_reaching_backpack.disabled()) {
             if (
                 !g_vr_body->HandInteractionRight()->IsHoldingWeapon() &&
-                g_vr_body->HandInteractionRight()->HeldGrabComponent() == nullptr
+                g_vr_body->HandInteractionRight()->HeldGrabComponent() == nullptr &&
+                VRWeaponDraw::can_draw(g_vr_body->HackerPawn()->COMP_HackerInventory)
                 ) {
                 SDK::FKey h_key_name{
                     .KeyName = SDK::UKismetStringLibrary::Conv_StringToName(L"H")
@@ -1022,6 +1034,23 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
         if (right_throw.mute_trigger) {
             m_gamepad_right_trigger.mute_state(state);
         }
+        else {
+            // Aimed throw: the game arms the equipped item; the release throws it from the hand.
+            VRAimedThrow::handle_trigger(throw_context(), VRHand::Right,
+                m_gamepad_right_trigger.is_pressed(), m_gamepad_right_trigger.is_released());
+        }
+
+        // The left hand arms and throws the explosive it took from the body slot the same way.
+        const ThrowInputResult left_throw = VRThrowable::handle_input(throw_context(), VRHand::Left, {
+            .grip_down = m_gamepad_left_shoulder.is_pressed() || m_gamepad_left_shoulder.is_held(),
+            .grip_released = m_gamepad_left_shoulder.is_released(),
+            .trigger_pressed = m_gamepad_left_trigger.is_pressed(),
+        });
+        if (!left_throw.mute_trigger) {
+            // Aimed throw: the press arms the held explosive, the release throws it.
+            VRAimedThrow::handle_trigger(throw_context(), VRHand::Left,
+                m_gamepad_left_trigger.is_pressed(), m_gamepad_left_trigger.is_released());
+        }
 
         // Right Trigger
         if (m_gamepad_right_trigger.is_pressed()) {
@@ -1036,9 +1065,10 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
             //    API::get()->log_error("[plugin][handle_citadel_station_xinput] Test physics");
             //}
 
-            // attach laser pointer to an empty hand (only if both hands are empty)
+            // an empty hand (both hands empty) shows the laser dot and turns on ranged interactions
             if (g_vr_body->IsEmptyHanded()) {
-                g_vr_body->HandInteractionRight()->AttachLaserPointer(true, 10.f);
+                g_vr_body->LaserDot()->SetLaserVisibility(true, true, 10.f);
+                g_vr_body->EnableRangedInteractions(true);
             }
             
             // TODO
@@ -1071,17 +1101,12 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
             }
         }
 
-        // Left Trigger: holding it shows the expanded minimap. The game's ADS binding must not see
-        // it; auto ADS calls the aim input events itself.
-        VRMinimap::set_expanded(m_gamepad_left_trigger.is_pressed() || m_gamepad_left_trigger.is_held());
+        // Left Trigger: holding it shows the expanded minimap, except while the left hand holds an
+        // explosive, which the trigger arms. The game's ADS binding must not see it; auto ADS
+        // calls the aim input events itself.
+        const bool left_holds_explosive = VROffhandExplosive::held(throw_context(), VRHand::Left) != nullptr;
+        VRMinimap::set_expanded(!left_holds_explosive && (m_gamepad_left_trigger.is_pressed() || m_gamepad_left_trigger.is_held()));
         m_gamepad_left_trigger.mute_state(state);
-
-        if (m_gamepad_left_trigger.is_pressed()) {
-            // attach laser pointer to an empty hand (only if both hands are empty)
-            //if (g_vr_body->IsEmptyHanded()) {
-            //    g_vr_body->HandInteractionLeft()->AttachLaserPointer(true, 10.f);
-            //}
-        }
 
         // Right Shoulder
         if (m_gamepad_right_shoulder.is_pressed()) {
@@ -1142,9 +1167,11 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
             // set hand pose: pointing
             g_vr_body->HandInteractionLeft()->SelectedPose() = E_ENUM_VRHandPose::NewEnumerator3;
 
-            // toggle energy shield gesture
+            // toggle energy shield gesture, unless TryGrab has just taken an explosive from the
+            // body slot, which can be close to the right wrist
             if (
                 g_vr_body->HandInteractionLeft()->HeldGrabComponent() == nullptr &&
+                VROffhandExplosive::held(throw_context(), VRHand::Left) == nullptr &&
                 g_vr_body->HandInteractionLeft()->IsReachingSocket(UKismetStringLibrary::Conv_StringToName(L"RightInnerWristSocket"), 5.0f)
                 ) {
 
@@ -1154,7 +1181,9 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
         if (m_gamepad_left_shoulder.is_released()) {
             // set undefined hand pose
             g_vr_body->HandInteractionLeft()->SelectedPose() = E_ENUM_VRHandPose::NewEnumerator0;
-
+        }
+        // A release that threw the held explosive does nothing else.
+        if (m_gamepad_left_shoulder.is_released() && !left_throw.grip_release_used) {
             // toggle holster gesture for held condsumable (Battery Pack)
             if (
                 g_vr_body->HandInteractionLeft()->IsReachingBackpack() &&
@@ -1297,9 +1326,12 @@ void UEVRPlugin::update_trailing_rotation(float delta) {
 void UEVRPlugin::handle_game_state_change() {
     try {
         if (m_game_state.has_changed()) {
+            // consume() overwrites prev_value, so the state this change comes from is kept here
+            const auto previous_state = m_game_state.prev_value;
             // consumed first, so the options are applied once per change, even when one throws
             m_game_state.consume();
             API::get()->log_warn("[plugin][handle_game_state_change] New Game State: %s", GameStateName[m_game_state.get()]);
+            VROffhandExplosive::set_in_play(throw_context(), m_game_state.get() == GAME_STATE_CITADEL_STATION);
             const UEVR_VRData* vr = API::get()->param()->vr;
             const UEVR_SDKData* sdk = API::get()->sdk();
 
@@ -1373,6 +1405,7 @@ void UEVRPlugin::handle_game_state_change() {
                         m_pawn.get()->bUseControllerRotationRoll = false;
                         m_pawn.get()->bUseControllerRotationYaw = true;
                         VRBody::show_vr_body();
+                        VRBody::open_released_hands(m_gamepad_left_shoulder.get(), m_gamepad_right_shoulder.get());
 
                         API::UObjectHook::set_disabled(false);
                         vr->set_aim_method(m_default_aim_method);
@@ -1390,8 +1423,11 @@ void UEVRPlugin::handle_game_state_change() {
                         if (UKismetSystemLibrary::IsValid(m_neural_hud)) {
                             m_neural_hud->PANEL_Hotbar->SetVisibility(ESlateVisibility::Hidden);
                         }
-                        VRMFD::hide_mfd(static_cast<ACON_Hacker_C*>(m_pawn.get()->Controller), m_neural_hud);
 
+                        if (previous_state == GAME_STATE_MFD) {
+                            VRMFD::close_mfd(m_neural_hud);
+                        }
+                        VRMFD::restore_play_ui(static_cast<ACON_Hacker_C*>(m_pawn.get()->Controller));
                     }
                     break;
 
@@ -1443,7 +1479,8 @@ void UEVRPlugin::handle_game_state_change() {
                     sdk->functions->execute_command(L"r.postprocessing.disablematerials 0");
                     m_intro_laptop = nullptr;
                     if (is_valid_vr_body_hacker_simple_pawn()) {
-                        g_vr_body->VRBodyMesh()->SetVisibility(true, false);
+                        // An earlier state may have hidden the whole body (VRBody::hide_vr_body).
+                        g_vr_body->SetActorHiddenInGame(false);
                         m_pawn.get()->bUseControllerRotationPitch = false;
                         m_pawn.get()->bUseControllerRotationRoll = false;
                         m_pawn.get()->bUseControllerRotationYaw = true;
@@ -1465,7 +1502,8 @@ void UEVRPlugin::handle_game_state_change() {
 
                 case GAME_STATE_PSEUDOSPACE:
                     if (is_valid_vr_body_hacker_simple_pawn()) {
-                        g_vr_body->VRBodyMesh()->SetVisibility(true, false);
+                        // An earlier state may have hidden the whole body (VRBody::hide_vr_body).
+                        g_vr_body->SetActorHiddenInGame(false);
                         m_pawn.get()->bUseControllerRotationPitch = false;
                         m_pawn.get()->bUseControllerRotationRoll = false;
                         m_pawn.get()->bUseControllerRotationYaw = true;
@@ -1571,7 +1609,9 @@ void UEVRPlugin::handle_level_change() {
 
             VRGameOptions::apply();
             VRThrowable::reset();
-            VRHandMotion::reset();
+            VRProjectileTrace::reset();
+            VRAimedThrow::reset();
+            VRControllers::reset();
             VRMinimap::reset();
             VRWristVitals::reset();
             WorldUi::reset();
@@ -1593,6 +1633,7 @@ void UEVRPlugin::handle_level_change() {
                 load_mod_utility_classes();
                 m_bp_logger = create_bp_logger();
             }
+            DevAssets::load();
 
             // reset pointers invalidating vr_body
             API::get()->log_warn("[plugin][handle_level_change] Actors / Pointers cleanup");
@@ -1636,6 +1677,11 @@ void UEVRPlugin::handle_level_change() {
                     VRBody::initialize_laser_dot();
                     VRBody::overwrite_hacker_crouch_animations();
                     VRBody::initialize_minimap(m_neural_hud);
+                    // The new VR body's minimap and media display start invisible;
+                    // handle_media_display only applies changes of the HUD's state.
+                    bool media_display_visible = false;
+                    m_neural_hud->IsMediaDisplayVisible(&media_display_visible);
+                    VRBody::set_media_display_visibility(media_display_visible);
                     VRBody::initialize_hacker_hardware(m_neural_hud);
                     VRBody::initialize_active_hazard(m_neural_hud);
                     VRBody::initialize_unread_media_icon(m_neural_hud);
@@ -1748,7 +1794,26 @@ void UEVRPlugin::handle_ads() {
     }
 }
 
-// Applies the values the VR options page saved. Called after the player pressed Apply there.
+// Commands that other tools send with UEVR's dispatch_custom_event, for example a test through
+// the UEVR MCP plugin (POST /api/plugins/custom_event). The MCP plugin dispatches on the game
+// thread. kReloadSettingsEvent reads the mod's ini again and applies it like Apply on the VR
+// options page.
+void UEVRPlugin::on_custom_event(const char* event_name, const char* event_data) {
+    try {
+        if (event_name == nullptr || std::string_view{ event_name } != kReloadSettingsEvent) {
+            return;
+        }
+        if (VRSettings::reload()) {
+            apply_vr_options_menu_settings();
+        }
+    }
+    catch (...) {
+        API::get()->log_error("[plugin][on_custom_event] Exception");
+    }
+}
+
+// Applies the values the VR options page saved. Called after the player pressed Apply there,
+// and after the settings file was read again.
 void UEVRPlugin::apply_vr_options_menu_settings() {
     m_ui_option_auto_ads_enabled = VRSettings::auto_ads();
     VRBody::apply_custom_vr_game_options(g_vr_body);

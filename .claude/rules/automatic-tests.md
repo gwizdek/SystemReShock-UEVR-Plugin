@@ -24,6 +24,8 @@ The modules in `tests\test-scripts\`:
 | `vr_input.py` | Controller input: hand rotation, trigger, grip, thumbstick. |
 | `waits.py` | Waits that poll for a state. |
 | `hand_pointer.py` | Points the right hand at a screen pixel with the fewest poses. |
+| `hand_moves.py` | Moves a hand's motion controller to a world point in one pose after a 3-pose calibration per level; swings a hand for a physical throw. |
+| `plugin_settings.py` | Sets keys of the mod's settings file (`system_reshock_vr_config.ini`) for the length of a test, makes the plugin read it, and puts the file back byte for byte (see "Mod settings" below). |
 | `mfd.py`, `mfd_actions.py` | MFD state, element positions, and clicks made of real input. |
 | `inventory.py` | The inventory grid in the MFD: items, free cells, where to point to pick up or drop an item, the equipped weapon. |
 | `test_saves.py` | Creates and deletes the per-feature test saves (see "Test saves" below). |
@@ -66,6 +68,29 @@ Each feature loads its own save, named **`test-save_{feature}`**, for example
 - Check the starting state the test needs after the load, and wait for it to settle: right after
   a load the game reports no equipped weapon and equips the saved one a moment later.
 
+## Mod settings
+
+A test changes the mod's own settings, for example the physical grenade throw, only with
+`plugin_settings.ini_values`:
+
+```python
+with ini_values({("explosives", "physical_grenade_throw"): "0"}, report):
+    ...
+```
+
+- It writes the keys into `system_reshock_vr_config.ini` and sends the UEVR custom event
+  `system_reshock_vr.reload_settings` through the UEVR MCP plugin
+  (`POST /api/plugins/custom_event`). The plugin reads the file again only on that event; it
+  does not watch the file.
+- It saves the file's bytes first and writes them back at the end, also after an error. A copy
+  of the original stays next to the file as `system_reshock_vr_config.ini.test-backup` while the
+  block runs. The next `ini_values` block puts back a copy that a killed run left;
+  `python tests\test-scripts\plugin_settings.py restore` does it without a test.
+- The restore is a check in the report: the file must equal the saved bytes.
+- Blocks do not nest. Put every key the test needs into one block.
+- Do not press Apply on the VR options page inside a block. The plugin then writes its copy of
+  the settings, test values included.
+
 ## Display
 
 Every test runs in the default display, `game_session.DEFAULT_DISPLAY`: **windowed 1920x1080**.
@@ -96,6 +121,9 @@ number of poses, and print both at the end of each run.
   `GetProjectedWindowBounds`, `GetProjectedCellLocationFromGridCoordinates`), turn them into the
   pose that reaches them, and set that pose once. `hand_pointer.py` calibrates once per level
   with 3 poses and then reaches a target in one pose.
+- **Send simulator commands through the pipe.** `simhost.send` writes to the host's named pipe
+  directly, about 0.1 ms per command; starting `WmrSimHost.exe send` for each one costs about
+  33 ms.
 - **Model how input maps to the game, and calibrate it once.** Measure first (a small grid of
   poses), find the model that fits, and solve for the pose in closed form. A linear guess
   over long moves costs correction poses.

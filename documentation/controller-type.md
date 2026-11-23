@@ -75,8 +75,9 @@ UEVR feeds the VR controllers to the game as an XInput gamepad, so the game swit
 mode at the first button press and back to keyboard and mouse mode when the real mouse is used.
 The plugin keeps the game in gamepad mode: `handle_citadel_station_xinput` during play and
 `handle_mfd_interactions` while the MFD is open call `SetIsUsingGamepad(true)` every input tick,
-so legends and tutorial texts show controller icons. `hide_mfd` also switches to gamepad mode
-when the MFD closes. The game draws the MFD cursor at the virtual mouse in both modes. Gamepad
+so legends and tutorial texts show controller icons. `VRMFD::restore_play_ui` also switches to
+gamepad mode on every return to play, for example when the MFD or the pause menu closes. The
+game draws the MFD cursor at the virtual mouse in both modes. Gamepad
 mode in the MFD matters because in keyboard and mouse mode the camera panel copies the Windows
 cursor into the virtual mouse whenever Slate sends a mouse move, and the game centres that
 cursor when the MFD opens.
@@ -104,7 +105,7 @@ virtual mouse for gamepads:
   the enter events from inside `SetVirtualMouseScreenLocation`.
 - Buttons: the trigger is `VirtualMouseButtonDown/Up(LeftMouseButton)`, the grip the right
   button. The grip that closes the MFD at the left wrist is not also a right click.
-  `hide_mfd` calls `ResetMouseStates`, so a button held while the MFD closes is released.
+  `close_mfd` calls `ResetMouseStates`, so a button held while the MFD closes is released.
 - Wheel: the right stick up and down. On the map tab it calls `HandleZoom`, the game's own
   wheel input, which zooms only while the pointer is over the map. On the media tab it
   scrolls the media list, or the open log, directly; the game gets the wheel for these

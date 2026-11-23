@@ -17,6 +17,7 @@
 #include "BridgeSDK/_BP_MFDMaskComponent_classes.hpp"
 #include "BridgeSDK/_BP_VRBody_classes.hpp"
 #include "BridgeSDK/_BP_HandInteractionComponent_classes.hpp"
+#include "BridgeSDK/_BP_InteractablesHighlighter_classes.hpp"
 #include "BridgeSDK/_BP_LaserDot_classes.hpp"
 #include "BridgeSDK/_BP_HackerHardware_classes.hpp"
 
@@ -24,6 +25,7 @@
 #include "vr_mfd_pointer.hpp"
 #include "vr_mfd_inventory.hpp"
 #include "vr_plugin_shared.hpp"
+#include "vr_weapon_draw.hpp"
 #include "plugin_utils.hpp"
 
 extern SDK::A_BP_VRBody_C* g_vr_body;
@@ -125,6 +127,15 @@ void VRMFD::show_mfd() {
             API::get()->log_error("[plugin][show_mfd] Invalid vr_body");
             return;
         }
+
+        // The mask is a component of the VR body actor. When the MFD opens straight from a state
+        // that hid the whole body (VRBody::hide_vr_body), the actor must be shown for the mask.
+        g_vr_body->SetActorHiddenInGame(false);
+        g_vr_body->MFDMaskComponent()->SetCollisionResponseToChannel(
+            WIDGET_INTERACTION_TRACE_CHANNEL, SDK::ECollisionResponse::ECR_Block
+        );
+        g_vr_body->MFDMaskComponent()->Show(1.0f, VRMFD::m_mfd_depth);
+        
         if (!g_vr_body->IsWeaponHolstered()) {
             // use holster weapon button: holster weapon
             SDK::FKey h_key_name{
@@ -136,15 +147,12 @@ void VRMFD::show_mfd() {
         else {
             VRMFD::m_had_equipped_weapon = false;
         }
-
-        g_vr_body->HandInteractionRight()->AttachLaserPointer(true, 0.f);
+        
         g_vr_body->LaserDot()->SetLaserVisibility(false, true, 0.f);
         g_vr_body->EnableRangedInteractions(false);
+        g_vr_body->InteractablesHighlighterRight()->Disable();
+        g_vr_body->InteractablesHighlighterLeft()->Disable();
 
-        g_vr_body->MFDMaskComponent()->SetCollisionResponseToChannel(
-            WIDGET_INTERACTION_TRACE_CHANNEL, SDK::ECollisionResponse::ECR_Block
-        );
-        g_vr_body->MFDMaskComponent()->Show(1.0f, VRMFD::m_mfd_depth);
         hide_software_cursor();
         hide_tab_bumper_legends();
     }
@@ -153,22 +161,31 @@ void VRMFD::show_mfd() {
     }
 }
 
-void VRMFD::hide_mfd(SDK::ACON_Hacker_C* ctrl, UWIDGET_PlayerHUD_C* neural_hud) {
+// Undoes show_mfd. Called only when the state goes from MFD to Citadel Station. Other entries
+// into Citadel Station must not run it: after a loaded save or the pause menu it would turn off
+// the laser of the weapon in the hand. The pause menu does not close the MFD (the menu button
+// closes the MFD first, and the pause on a gamepad disconnect leaves it open), so closing the
+// MFD always comes through here.
+void VRMFD::close_mfd(UWIDGET_PlayerHUD_C* neural_hud) {
     try {
         if (g_vr_body == nullptr) {
-            API::get()->log_error("[plugin][hide_mfd] Invalid vr_body");
+            API::get()->log_error("[vr_mfd][close_mfd] Invalid vr_body");
             return;
         }
+
+        g_vr_body->InteractablesHighlighterRight()->Enable();
+        g_vr_body->InteractablesHighlighterLeft()->Enable();
+        // A weapon drawn again below turns its own laser back on (_BP_VRBody ChangeEquippedWeapon).
+        g_vr_body->LaserDot()->SetLaserVisibility(false, false, 0.f);
+        g_vr_body->EnableRangedInteractions(false);
 
         g_vr_body->MFDMaskComponent()->SetCollisionResponseToChannel(
             WIDGET_INTERACTION_TRACE_CHANNEL, SDK::ECollisionResponse::ECR_Ignore
         );
         g_vr_body->MFDMaskComponent()->Hide();
-        //g_vr_body->LaserDot()->SetLaserVisibility(false, false, 0.f);
-        //g_vr_body->EnableRangedInteractions(false);
 
-
-        if (g_vr_body->IsWeaponHolstered() && VRMFD::m_had_equipped_weapon) {
+        if (g_vr_body->IsWeaponHolstered() && VRMFD::m_had_equipped_weapon &&
+            VRWeaponDraw::can_draw(g_vr_body->HackerPawn()->COMP_HackerInventory)) {
             // use holster weapon button: show weapon
             SDK::FKey h_key_name{
                 .KeyName = SDK::UKismetStringLibrary::Conv_StringToName(L"H")
@@ -176,14 +193,32 @@ void VRMFD::hide_mfd(SDK::ACON_Hacker_C* ctrl, UWIDGET_PlayerHUD_C* neural_hud) 
             g_vr_body->HackerPawn()->InpActEvt_Real_ToggleEquip_K2Node_InputActionEvent_64(h_key_name);
         }
 
-        g_vr_body->HackerHardware()->SetWidgetVisibility(true);
-
         // The MFD handler presses virtual mouse buttons for the trigger and the grip. When the
         // MFD closes while one is held, the handler no longer runs to release it.
         if (SDK::UKismetSystemLibrary::IsValid(neural_hud)) {
             VRMFDPointer::release_buttons(neural_hud);
         }
         VRMFDInventory::restore();
+    }
+    catch (...) {
+        API::get()->log_error("[vr_mfd][close_mfd] Exception");
+    }
+}
+
+// Sets up the play UI on every entry into Citadel Station: after the MFD, the pause menu, an
+// interactable, a cinematic and a loaded save.
+void VRMFD::restore_play_ui(SDK::ACON_Hacker_C* ctrl) {
+    try {
+        if (g_vr_body == nullptr) {
+            API::get()->log_error("[vr_mfd][restore_play_ui] Invalid vr_body");
+            return;
+        }
+
+        // The wrist shows the hardware buttons all the time. The HUD starts with the Energy
+        // Shield, Sensaround and EnviroPak buttons collapsed, and the game collapses them again
+        // when the MFD closes (WIDGET_PlayerHUD.UpdateHardwareIcons).
+        g_vr_body->HackerHardware()->SetWidgetVisibility(true);
+
         // A keyboard key or mouse button switches the game to keyboard and mouse mode
         // (CON_Hacker's any-key handler), for example Escape closing the pause menu. The
         // per-tick SetIsUsingGamepad(true) runs only in the XInput callback, so without VR input
@@ -193,7 +228,7 @@ void VRMFD::hide_mfd(SDK::ACON_Hacker_C* ctrl, UWIDGET_PlayerHUD_C* neural_hud) 
         }
     }
     catch (...) {
-        API::get()->log_error("[plugin][hide_mfd] Exception");
+        API::get()->log_error("[vr_mfd][restore_play_ui] Exception");
     }
 }
 
