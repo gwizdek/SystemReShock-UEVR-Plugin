@@ -44,7 +44,7 @@ struct ThrownItem {
 // ITEM_HandheldExplosive_Base.ThrowExplosive. The plugin spawns the projectile with the item's
 // SpawnExplosive, which returns it, at the hand's motion controller instead of at the arms'
 // PropRoot socket, and gives it the controller's velocity instead of the camera's direction.
-// See documentation/grenades.md.
+// See documentation/explosives.md.
 class VRThrowableLaunch final
 {
 public:

@@ -3,7 +3,7 @@
 > **Status: draft, on hold. Nothing in this document is implemented yet.** Running the WMR room
 > setup again did not stop the jumps (see "What was tried"). When the work is merged, the parts
 > that still hold move into
-> `documentation/grenades.md` ("Controller tracking state") and this file is deleted.
+> `documentation/explosives.md` ("Controller tracking state") and this file is deleted.
 
 - **Branch:** `fix/hold-untracked-poses`
 - **Title:** `fix(vr): hold the last tracked pose when the runtime loses position tracking`
@@ -94,7 +94,7 @@ runtime's estimate, which is close to the real hand. The far jumps never reach U
 ### What else changes
 
 - **The throw:** `VRControllers` already marks an untracked hand. A throw from it is disarmed
-  instead (`grenades.md`, "VR throw: agreed behaviour"). This stays as it is.
+  instead (`explosives.md`, "The physical throw"). This stays as it is.
 - **The log:** one `[openxr_runtime][hold]` warning when a space starts and stops being held,
   with the distance. Not one per frame.
 - **The temporary diagnostic** (`log_jump`, `log_poses`, `kJumpMeters`, `kPosesEveryCalls` in
@@ -107,7 +107,7 @@ runtime's estimate, which is close to the real hand. The far jumps never reach U
   whether the space is held now. It runs under the existing SRW lock.
 - `openxr_runtime.hpp`: `LocatedSpace` gets `last_tracked_position` and `held`. The class
   comment says what the hook changes.
-- `documentation/grenades.md`, "Controller tracking state": describes the hold.
+- `documentation/explosives.md`, "Controller tracking state": describes the hold.
 
 Every function stays under 50 lines, as `architecture.md` says.
 

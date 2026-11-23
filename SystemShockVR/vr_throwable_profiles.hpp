@@ -38,7 +38,7 @@ struct SpawnedThrowable {
 // the game's animation, spawn the projectile at the hand, launch it with the hand's velocity.
 // A profile says which held item it is for and does what the game's own throw does only for
 // that item: the steps of its LaunchExplosiveFromCamera and ThrowExplosive overrides.
-// See documentation/grenades.md.
+// See documentation/explosives.md.
 //
 // To add a throwable, write its profile in vr_throwable_profiles.cpp and add it to kProfiles.
 // Grenades and proximity mines whose physical throw is off have no profile here; the aimed

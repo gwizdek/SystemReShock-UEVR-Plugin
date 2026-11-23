@@ -11,9 +11,9 @@ class UK2Node_IfThenElse;
 class UK2Node_VariableSet;
 
 // Builds one graph of the explosives handler component on top of FMenuGenGraph. It offers the
-// steps that offhand-explosives-bp-plan-handler.md is written in: read a variable, call a
-// function, combine Booleans, branch, return. Every failed link is counted in Errors, so the
-// generator can refuse to save a graph that is not what the plan says.
+// steps the graphs are made of: read a variable, call a function, combine Booleans, branch,
+// return. Every failed link is counted in Errors, so the generator can refuse to save a graph
+// that is not complete.
 class FExplosivesGraph
 {
 public:

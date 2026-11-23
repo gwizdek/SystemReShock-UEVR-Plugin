@@ -13,7 +13,7 @@ class UPrimitiveComponent;
 // capsule blocks PickupPhysicsBody. A grenade released behind the back or close to the body hit
 // the body's physics bodies and dropped at the feet. The projectile now ignores that channel
 // for kClearanceSeconds and then blocks it again, as the game does for enemy grenades with
-// PhysicsBody (EVENT_UpdateEnemyExplosiveCollisionResponse). See documentation/grenades.md.
+// PhysicsBody (EVENT_UpdateEnemyExplosiveCollisionResponse). See documentation/explosives.md.
 class ThrowBodyClearance final
 {
 public:
