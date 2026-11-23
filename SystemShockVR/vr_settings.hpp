@@ -6,7 +6,9 @@
 // the VR options page manages live in [general], [movement] and [cyberspace], keyed by the row's
 // SettingName. The menu recenter keys in [general] and the keys in [mines_grenades] have no
 // row; they are set in the file only.
-// The file is read once on first use. save() writes the changed values back and keeps
+// The file is read on first use, and again by reload, which the plugin runs when another tool
+// asks for it (UEVRPlugin::on_custom_event), for example a test
+// (tests\test-scripts\plugin_settings.py). save() writes the changed values back and keeps
 // everything else in the file as it is.
 class VRSettings final
 {
@@ -25,6 +27,10 @@ public:
     // Changes the value in memory only. save() writes the file.
     static void set(const std::string& section, const std::string& key, const std::string& value);
     static bool save();
+
+    // Reads the file again. A file that cannot be read keeps the values in memory and returns
+    // false.
+    static bool reload();
 
     // The values the plugin acts on, with their limits applied.
     static int look_sensitivity();      // [movement] 1..10, default 5

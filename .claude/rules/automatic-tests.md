@@ -26,6 +26,7 @@ The modules in `tests\test-scripts\`:
 | `hand_pointer.py` | Points the right hand at a screen pixel with the fewest poses. |
 | `hand_moves.py` | Moves a hand's motion controller to a world point in one pose after a 3-pose calibration per level; swings a hand for a physical throw. |
 | `plugin_flags.py` | Sets a plugin switch that has no ini key (for example the physical grenade throw) in the running plugin for the length of a test. |
+| `plugin_settings.py` | Sets keys of the mod's settings file (`system_reshock_vr_config.ini`) for the length of a test, makes the plugin read it, and puts the file back byte for byte (see "Mod settings" below). |
 | `mfd.py`, `mfd_actions.py` | MFD state, element positions, and clicks made of real input. |
 | `inventory.py` | The inventory grid in the MFD: items, free cells, where to point to pick up or drop an item, the equipped weapon. |
 | `test_saves.py` | Creates and deletes the per-feature test saves (see "Test saves" below). |
@@ -67,6 +68,29 @@ Each feature loads its own save, named **`test-save_{feature}`**, for example
 - Test saves never overwrite a player's save, but they appear in the player's Load menu.
 - Check the starting state the test needs after the load, and wait for it to settle: right after
   a load the game reports no equipped weapon and equips the saved one a moment later.
+
+## Mod settings
+
+A test changes the mod's own settings, for example the physical grenade throw, only with
+`plugin_settings.ini_values`:
+
+```python
+with ini_values({("explosives", "physical_grenade_throw"): "0"}, report):
+    ...
+```
+
+- It writes the keys into `system_reshock_vr_config.ini` and sends the UEVR custom event
+  `system_reshock_vr.reload_settings` through the UEVR MCP plugin
+  (`POST /api/plugins/custom_event`). The plugin reads the file again only on that event; it
+  does not watch the file.
+- It saves the file's bytes first and writes them back at the end, also after an error. A copy
+  of the original stays next to the file as `system_reshock_vr_config.ini.test-backup` while the
+  block runs. The next `ini_values` block puts back a copy that a killed run left;
+  `python tests\test-scripts\plugin_settings.py restore` does it without a test.
+- The restore is a check in the report: the file must equal the saved bytes.
+- Blocks do not nest. Put every key the test needs into one block.
+- Do not press Apply on the VR options page inside a block. The plugin then writes its copy of
+  the settings, test values included.
 
 ## Display
 

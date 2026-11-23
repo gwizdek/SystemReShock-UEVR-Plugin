@@ -129,6 +129,9 @@ void load_mod_utility_classes() {
 // them, only counts past this part of its range there.
 constexpr float kMenuStickDeadzone = 0.75f * 0x7FFF;
 
+// The UEVR custom event that makes the plugin read its ini again (on_custom_event).
+constexpr std::string_view kReloadSettingsEvent = "system_reshock_vr.reload_settings";
+
 // Used on the title screen and in every pause menu, cyberspace's included.
 void apply_menu_stick_deadzone(XINPUT_STATE* state) {
     if (std::abs(state->Gamepad.sThumbLX) < kMenuStickDeadzone) {
@@ -1793,7 +1796,26 @@ void UEVRPlugin::handle_ads() {
     }
 }
 
-// Applies the values the VR options page saved. Called after the player pressed Apply there.
+// Commands that other tools send with UEVR's dispatch_custom_event, for example a test through
+// the UEVR MCP plugin (POST /api/plugins/custom_event). The MCP plugin dispatches on the game
+// thread. kReloadSettingsEvent reads the mod's ini again and applies it like Apply on the VR
+// options page.
+void UEVRPlugin::on_custom_event(const char* event_name, const char* event_data) {
+    try {
+        if (event_name == nullptr || std::string_view{ event_name } != kReloadSettingsEvent) {
+            return;
+        }
+        if (VRSettings::reload()) {
+            apply_vr_options_menu_settings();
+        }
+    }
+    catch (...) {
+        API::get()->log_error("[plugin][on_custom_event] Exception");
+    }
+}
+
+// Applies the values the VR options page saved. Called after the player pressed Apply there,
+// and after the settings file was read again.
 void UEVRPlugin::apply_vr_options_menu_settings() {
     m_ui_option_auto_ads_enabled = VRSettings::auto_ads();
     VRBody::apply_custom_vr_game_options(g_vr_body);

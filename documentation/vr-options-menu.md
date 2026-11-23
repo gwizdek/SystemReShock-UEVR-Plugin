@@ -458,9 +458,12 @@ also shows on a page that is already in the screen.
 binding lists (`s_sliders`, `s_toggles`) hold one line per row:
 
 - `IniSectionStore` is one section of `system_reshock_vr_config.ini` in the UEVR profile folder,
-  read and written through `VRSettings` (`vr_settings.cpp`). That class reads the file once on
-  first use and writes it back with the other sections and keys kept. A bool is written as `1`
-  or `0`. The file looks like this:
+  read and written through `VRSettings` (`vr_settings.cpp`). That class reads the file on
+  first use and writes it back with the other sections and keys kept. It reads the file again
+  only when another tool sends the UEVR custom event `system_reshock_vr.reload_settings`, for
+  example a test through the UEVR MCP plugin (`POST /api/plugins/custom_event`):
+  `UEVRPlugin::on_custom_event` calls `VRSettings::reload` and then applies the values as after
+  Apply. A bool is written as `1` or `0`. The file looks like this:
 
   ```ini
   [general]
