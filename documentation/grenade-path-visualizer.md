@@ -93,7 +93,8 @@ grenades in general is described in `grenades.md`.
 ## When the path is shown
 
 The path is used only when `physical_grenade_throw` in `[explosives]` of
-`system_reshock_vr_config.ini` is `0`; the default is `1`. A held grenade then has no throwable
+`system_reshock_vr_config.ini` is `0`: Physical Grenade Throw is off on the VR options page.
+The default is `1`. A held grenade then has no throwable
 profile, and the aimed throw (below) throws it (`grenades.md`, "How the VR mod handles grenades
 now"). The player points the hand where the grenade should go. The path replaces the laser
 pointer and the crosshair as the aiming aid.

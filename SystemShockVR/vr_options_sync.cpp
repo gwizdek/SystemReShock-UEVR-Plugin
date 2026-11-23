@@ -42,9 +42,10 @@ using SelectorBinding = RowBinding<U_OPTION_VR_MultiSelector_C, int32>;
 IniSectionStore s_general{ VRSettings::kGeneral };
 IniSectionStore s_movement{ VRSettings::kMovement };
 IniSectionStore s_cyberspace{ VRSettings::kCyberspace };
+IniSectionStore s_explosives{ VRSettings::kExplosives };
 UevrSettingStore s_uevr;
 
-SettingStore* const s_stores[] = { &s_general, &s_movement, &s_cyberspace, &s_uevr };
+SettingStore* const s_stores[] = { &s_general, &s_movement, &s_cyberspace, &s_explosives, &s_uevr };
 
 // Every row of the page and where its value lives. A new row needs one line here.
 SliderBinding s_sliders[] = {
@@ -61,6 +62,8 @@ ToggleBinding s_toggles[] = {
     { &List::OPTION_VR_AutoAimDownSights, &s_general, false },
     { &List::OPTION_VR_SnapTurn, &s_uevr, false },
     { &List::OPTION_VR_CyberPitchSnapTurn, &s_cyberspace, false },
+    { &List::OPTION_VR_PhysicalGrenadeThrow, &s_explosives, false },
+    { &List::OPTION_VR_PhysicalMineThrow, &s_explosives, false },
 };
 
 // The value is the index of the choice.

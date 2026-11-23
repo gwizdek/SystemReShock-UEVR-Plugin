@@ -121,7 +121,7 @@ assets of the current pak, read with the bytecode exporter.
 | 16 | `COMP_Hotbar` | Only `PAWN_Hacker_Implant` has it, so the pseudospace pawn has no hotbar. `HotbarSlots` holds the grenade and mine managers, not the stacks. It broadcasts `OnAddedToHotbar` and `OnRemovedFromHotbar`. | The VR body reads the slot explosive from it and updates the slot on both events. |
 | 17 | `_BP_VRBody` `bPhysicalGrenadeThrow`, `bPhysicalMineThrow` | Nothing set or read them. | Done: deleted from `_BP_VRBody`, BridgeSDK regenerated. |
 | 18 | [vr_throwable_profiles.cpp](../../SystemShockVR/vr_throwable_profiles.cpp) `g_physical_grenade_throw`, `g_physical_mine_throw` | Removed. `ThrowableProfiles::physical_grenade_throw` and `physical_mine_throw` read `VRSettings` each time. The plugin window has no checkboxes for them. | Done. |
-| 19 | [vr_settings.cpp](../../SystemShockVR/vr_settings.cpp) | `physical_grenade_throw` (default 1) and `physical_mine_throw` (default 0) are in `[explosives]`, file only (`kFileOnlyKeys`). No release had the old `[mines_grenades]` keys, so nothing moves them. | Both keys get a row in the new group. |
+| 19 | [vr_settings.cpp](../../SystemShockVR/vr_settings.cpp) | `physical_grenade_throw` (default 1) and `physical_mine_throw` (default 0) are in `[explosives]`, set by the rows of the Explosives group. No release had the old `[mines_grenades]` keys, so nothing moves them. | Done. |
 | 20 | [vr_controllers.cpp](../../SystemShockVR/vr_controllers.cpp) | The release velocity, smoothing, speed hold and tracking state already work for both hands. | Used as they are. |
 | 21 | [vr_throwable_body_clearance.cpp](../../SystemShockVR/vr_throwable_body_clearance.cpp) | Works per projectile. A mine needs it: `ProximityMineProjectile.EVENT_OnProximityMineHit` ignores only the pawn and attaches the mine to anything else it hits, also the VR body mesh. | Used as it is, for every offhand throw. |
 | 22 | [grenades.md](../grenades.md) "Taking a grenade into a hand" | Describes a belly holster that only works with no weapon equipped. It is not implemented. | Replaced by the slot described here. |
@@ -538,7 +538,7 @@ stays small.
 
 ### VR options: the Explosives group
 
-**Where:** plugin and the AssetGen generator.
+**Where:** plugin and the AssetGen generator. Done.
 
 A new group header **Explosives** on the VR options page, after Cyberspace. Both rows are stored
 in `[explosives]` of `system_reshock_vr_config.ini`.
@@ -556,10 +556,9 @@ in `[explosives]` of `system_reshock_vr_config.ini`.
 - The offhand explosive is always on. The path has no setting of its own: it shows exactly when
   the aimed throw is used.
 
-Each row needs an entry in `ListEntries` in
-`tools/AssetGen/Source/AssetGen/Private/MenuGen/MenuGenModWidgets.cpp`, a run of
-`GenerateAssets.ps1 -Only Menu -Overwrite` and `Generate.ps1`, and a binding in
-`vr_options_sync.cpp` with a new `IniSectionStore` for `[explosives]`. The plugin reads the values
+The rows are entries in `ListEntries` in
+`tools/AssetGen/Source/AssetGen/Private/MenuGen/MenuGenModWidgets.cpp` and bindings in
+`vr_options_sync.cpp` with an `IniSectionStore` for `[explosives]`. The plugin reads the values
 when it uses them, so Apply needs no extra step.
 
 ## Work split

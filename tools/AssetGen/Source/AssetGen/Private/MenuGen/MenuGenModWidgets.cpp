@@ -340,6 +340,13 @@ TArray<FListEntry> ListEntries()
         Slider(TEXT("OPTION_VR_CyberCrosshairScale"), { TEXT("Crosshair Scale"),
             TEXT("In cyberspace, the size of the crosshair that follows the right controller, in percent of its normal size."),
             TEXT("crosshair_scale"), 50.f, 150.f, 100.f, 10.f, 0, TEXT("%") }),
+        Header(TEXT("WIDGET_ListCategoryHeader_Explosives"), TEXT("Explosives")),
+        Toggle(TEXT("OPTION_VR_PhysicalGrenadeThrow"), { TEXT("Physical Grenade Throw"),
+            TEXT("Throw grenades with a swing of your arm: the trigger arms the grenade while you hold the grip, and opening the hand throws it. Off: hold the trigger to see the throw path, and release it to throw along the controller."),
+            TEXT("physical_grenade_throw"), true }),
+        Toggle(TEXT("OPTION_VR_PhysicalMineThrow"), { TEXT("Physical Mine Throw"),
+            TEXT("Throw proximity mines with a swing of your arm, the same way as grenades. Off: hold the trigger to see the throw path, and release it to throw along the controller."),
+            TEXT("physical_mine_throw"), false }),
     };
 }
 

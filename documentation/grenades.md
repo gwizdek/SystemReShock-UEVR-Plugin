@@ -258,10 +258,9 @@ and the same spin as above.
 - `physical_grenade_throw` and `physical_mine_throw` in `[explosives]` of
   `system_reshock_vr_config.ini` choose the throw (`VRSettings`). With `1` the kind has a
   throwable profile and uses the physical throw; with `0` it has none and uses the aimed throw.
-  Grenades default to `1`, the proximity mine to `0`. Neither key has a row on the VR options
-  page yet. The plugin reads the file at its first use and again on the UEVR custom event
-  `system_reshock_vr.reload_settings` (see `vr-options-menu.md`); otherwise a change in the file
-  takes effect after the game restarts.
+  Grenades default to `1`, the proximity mine to `0`. The VR options page sets them with the
+  rows Physical Grenade Throw and Physical Mine Throw in the Explosives group; Apply takes effect
+  at once (see `vr-options-menu.md`).
 - With a throwable profile, `VRThrowable` mutes the right trigger and throws from the hand (see
   "VR throw: agreed behaviour"). Without one, the trigger runs the vanilla arm. A grenade is then
   thrown by the aimed throw (`grenade-path-visualizer.md`, "The aimed throw"), the proximity mine

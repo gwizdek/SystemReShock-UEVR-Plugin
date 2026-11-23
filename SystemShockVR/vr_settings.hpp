@@ -3,9 +3,9 @@
 #include <string>
 
 // The mod's settings file, system_reshock_vr_config.ini in the UEVR profile folder. The values
-// the VR options page manages live in [general], [movement] and [cyberspace], keyed by the row's
-// SettingName. The menu recenter keys in [general] and the keys in [explosives] have no row;
-// they are set in the file only.
+// the VR options page manages live in [general], [movement], [cyberspace] and [explosives],
+// keyed by the row's SettingName. The menu recenter keys in [general] have no row; they are set
+// in the file only.
 // The file is read on first use, and again by reload, which the plugin runs when another tool
 // asks for it (UEVRPlugin::on_custom_event), for example a test
 // (tests\test-scripts\plugin_settings.py). save() writes the changed values back and keeps

@@ -59,8 +59,6 @@ constexpr FileOnlyKey kFileOnlyKeys[] = {
     { VRSettings::kGeneral, "menu_recenter_angle", "25" },
     { VRSettings::kGeneral, "menu_recenter_delay", "2.5" },
     { VRSettings::kGeneral, "menu_recenter_duration", "0.1" },
-    { VRSettings::kExplosives, "physical_grenade_throw", "1" },
-    { VRSettings::kExplosives, "physical_mine_throw", "0" },
 };
 
 // Returns true when a key was added.
