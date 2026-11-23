@@ -9,8 +9,8 @@ class UK2Node_CallFunction;
 class USoundBase;
 struct FExplosivesRefs;
 
-// Member names of _BP_ExplosivesHandlerComponent, as offhand-explosives-bp-plan-handler.md lists
-// them. Other Blueprints and the plugin use these names, so keep them stable.
+// Member names of _BP_ExplosivesHandlerComponent (documentation\explosives.md, "The explosives
+// handler"). Other Blueprints and the plugin use these names, so keep them stable.
 namespace ExplosivesHandlerNames
 {
 // Variables

@@ -41,7 +41,7 @@ class UITEM_ExplosiveBase_C;
 //   sees it. The trigger press arms it through the hand's explosives handler, the release throws
 //   it with VROffhandExplosive::throw_item, which also empties the hand.
 //
-// See documentation/grenade-path-visualizer.md.
+// See documentation/explosives.md, "The aimed throw" and "The predicted path".
 class VRAimedThrow final
 {
 public:

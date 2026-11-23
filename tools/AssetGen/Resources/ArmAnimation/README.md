@@ -5,7 +5,7 @@ arm animations, on the VR rig's skeleton `_CH_Hacker_Rig_Skeleton` (chunk 10):
 
 | Asset in `/Game/Mods/VRBody/HandAnimations/` | What it is | Recording |
 |---|---|---|
-| `CHA_Hand_GrenadeArm_Left` | The game's grenade arm animation, mirrored from the right hand to the left hand, for a grenade held in the left hand (`documentation/pr/offhand-explosives.md`, "The arm animation in the left hand"). | `grenade_arm.json` |
+| `CHA_Hand_GrenadeArm_Left` | The game's grenade arm animation, mirrored from the right hand to the left hand, for a grenade held in the left hand (`documentation/explosives.md`, "Hand poses and animations"). | `grenade_arm.json` |
 | `CHA_Hand_ProxMineHold_Right` | The game's grip on the proximity mine, for the right hand. | `mine_hold.json` |
 | `CHA_Hand_ProxMineHold_Left` | The same grip, mirrored onto the left hand. | `mine_hold.json` |
 

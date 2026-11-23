@@ -28,7 +28,7 @@ class UNiagaraComponent;
 // WidthPerDistance) and lowers its alpha by BaseWidth / width, so a widened part is as bright as
 // before. Far away a thin ribbon is narrower than a pixel and breaks up, worse under DLSS, which
 // renders at a lower resolution.
-// See documentation/grenade-path-visualizer.md.
+// See documentation/explosives.md, "The aimed throw" and "The predicted path".
 class VRProjectileTrace final
 {
 public:

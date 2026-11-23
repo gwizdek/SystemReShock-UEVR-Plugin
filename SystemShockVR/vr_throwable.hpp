@@ -47,7 +47,7 @@ struct ThrowInputResult {
 //   its pose is an estimate: the item is disarmed instead and stays in the hand. Losing tracking
 //   while holding does nothing, so tracking can come back before the throw.
 //
-// See documentation/grenades.md.
+// See documentation/explosives.md.
 class VRThrowable final
 {
 public:

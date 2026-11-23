@@ -290,7 +290,7 @@ The content is one table in the generator (`ListEntries` in `MenuGenModWidgets.c
 The "Stored in" column is decided in the plugin, not in the Blueprint (see "Settings sync").
 The pitch rows are used by `CyberspacePitchSnap` and Crosshair Scale by `VRAvatar`, see
 `cyberspace-controls.md`. The Explosives rows choose between the physical and the aimed throw
-for grenades and for the proximity mine (`ThrowableProfiles`), see `grenades.md`.
+for grenades and for the proximity mine (`ThrowableProfiles`), see `explosives.md`.
 
 **`_OPTION_VR_Toggle`**, child of `WIDGET_Settings_BinaryToggle`, and **`_OPTION_VR_Slider`**,
 child of `WIDGET_Settings_Slider`. No tree, no own widgets. A row is its own store: instance

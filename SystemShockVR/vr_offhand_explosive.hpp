@@ -15,7 +15,7 @@ class U_BP_ExplosivesHandlerComponent_C;
 // here calls the game functions that act on the equipped handheld (HandlePrimaryAttack,
 // TryArmExplosive, ThrowExplosive) or touches the manager's fuse timers and ArmTimestamp.
 //
-// See documentation/pr/offhand-explosives.md.
+// See documentation/explosives.md, "The explosives handler".
 class VROffhandExplosive final
 {
 public:

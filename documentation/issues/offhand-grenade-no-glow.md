@@ -1,7 +1,7 @@
 # The grenade in the left hand does not glow
 
 > **Status: fixed.** Found while testing the offhand explosives (branch
-> `feature/offhand-explosives`, `documentation/pr/offhand-explosives-bp-plan-handler.md`). The
+> `feature/offhand-explosives`, `documentation/explosives.md`, "The explosives handler"). The
 > regenerated handler sets the missing value, and in the game the left grenade's band and top
 > light now glow like the right grenade's. Still open: the left grenade does not dim during the
 > Disable effect (see "Fix"), and the grenade's parts never move (see the last section).
