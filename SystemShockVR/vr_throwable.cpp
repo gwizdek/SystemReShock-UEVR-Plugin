@@ -71,8 +71,7 @@ VRThrowable::Held VRThrowable::held(const GameContext& context, VRHand hand) {
         const ThrowableProfile* profile = ThrowableProfiles::find(explosive);
         return profile != nullptr ? Held{ explosive, profile, Source::Handler } : Held{};
     }
-    U_BP_HandInteractionComponent_C* interaction =
-        hand == VRHand::Left ? context.vr_body->HandInteractionLeft() : context.vr_body->HandInteractionRight();
+    U_BP_HandInteractionComponent_C* interaction = get_hand_interaction(context, hand);
     UITEM_WeaponBase_C* weapon = interaction != nullptr ? interaction->WeaponRef() : nullptr;
     const ThrowableProfile* profile = ThrowableProfiles::find(weapon);
     if (profile == nullptr) {

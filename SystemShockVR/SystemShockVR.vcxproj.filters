@@ -605,6 +605,9 @@
     <ClCompile Include="vr_throwable_launch.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="vr_game_context.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="vr_offhand_explosive.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
