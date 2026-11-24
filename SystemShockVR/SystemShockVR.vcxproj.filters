@@ -222,6 +222,9 @@
     <ClInclude Include="vr_throwable_launch.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="vr_game_context.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="vr_offhand_explosive.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>

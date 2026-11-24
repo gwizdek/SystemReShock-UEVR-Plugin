@@ -51,10 +51,10 @@ struct ThrowInputResult {
 class VRThrowable final
 {
 public:
-    static ThrowInputResult handle_input(const ThrowContext& context, VRHand hand, const ThrowButtons& buttons);
+    static ThrowInputResult handle_input(const GameContext& context, VRHand hand, const ThrowButtons& buttons);
 
     // Called once per engine tick, after VRControllers::update.
-    static void handle_tick(const ThrowContext& context);
+    static void handle_tick(const GameContext& context);
 
     // Forgets every hand's state, for example after a level change.
     static void reset();
@@ -63,7 +63,7 @@ public:
     // once, and keep_hot moves ArmTimestamp to now every tick, so the fuse beep stays slow and
     // the thrown projectile gets its full DetonationTimer. The aimed throw uses them too.
     static void stop_game_fuse(SDK::UITEM_HandheldExplosive_Base_C* item);
-    static void keep_hot(const ThrowContext& context, SDK::UITEM_HandheldExplosive_Base_C* item);
+    static void keep_hot(const GameContext& context, SDK::UITEM_HandheldExplosive_Base_C* item);
 
 private:
     enum class Phase { Idle, Arming, Armed, Disarming };
@@ -94,21 +94,21 @@ private:
         Source source{ Source::Equipped };
     };
 
-    static Held held(const ThrowContext& context, VRHand hand);
+    static Held held(const GameContext& context, VRHand hand);
     static HandState& state(VRHand hand);
-    static float play_time(const ThrowContext& context);
-    static void update_hand(const ThrowContext& context, VRHand hand);
-    static void update_equipped(const ThrowContext& context, VRHand hand, const Held& held);
-    static void use_trigger(const ThrowContext& context, VRHand hand, const ThrowButtons& buttons, const Held& held);
-    static void start_arming(const ThrowContext& context, VRHand hand, const Held& held);
-    static void disarm(const ThrowContext& context, VRHand hand, const Held& held);
-    static void update_disarming(const ThrowContext& context, VRHand hand, const Held& held, bool armed);
-    static bool is_arm_animation_running(const ThrowContext& context, SDK::UITEM_HandheldExplosive_Base_C* item);
-    static void finish_disarm(const ThrowContext& context, VRHand hand, const Held& held);
-    static bool use_grip_release(const ThrowContext& context, VRHand hand, const Held& held);
-    static ReleaseMotion release_motion(const ThrowContext& context, VRHand hand);
-    static void finish_release(const ThrowContext& context, VRHand hand, const Held& held, const ReleaseMotion& motion);
-    static void throw_from_hand(const ThrowContext& context, VRHand hand, const Held& held, const ReleaseMotion& motion);
+    static float play_time(const GameContext& context);
+    static void update_hand(const GameContext& context, VRHand hand);
+    static void update_equipped(const GameContext& context, VRHand hand, const Held& held);
+    static void use_trigger(const GameContext& context, VRHand hand, const ThrowButtons& buttons, const Held& held);
+    static void start_arming(const GameContext& context, VRHand hand, const Held& held);
+    static void disarm(const GameContext& context, VRHand hand, const Held& held);
+    static void update_disarming(const GameContext& context, VRHand hand, const Held& held, bool armed);
+    static bool is_arm_animation_running(const GameContext& context, SDK::UITEM_HandheldExplosive_Base_C* item);
+    static void finish_disarm(const GameContext& context, VRHand hand, const Held& held);
+    static bool use_grip_release(const GameContext& context, VRHand hand, const Held& held);
+    static ReleaseMotion release_motion(const GameContext& context, VRHand hand);
+    static void finish_release(const GameContext& context, VRHand hand, const Held& held, const ReleaseMotion& motion);
+    static void throw_from_hand(const GameContext& context, VRHand hand, const Held& held, const ReleaseMotion& motion);
 
     static HandState s_left;
     static HandState s_right;

@@ -4,10 +4,9 @@
 
 #include "SDK/Engine_classes.hpp"
 #include "vr_controllers.hpp"
+#include "vr_game_context.hpp"
 
 namespace SDK {
-class APAWN_Hacker_Simple_C;
-class A_BP_VRBody_C;
 class UITEM_HandheldExplosive_Base_C;
 class UITEM_ConsumableBase_C;
 class UITEM_ExplosiveBase_C;
@@ -15,13 +14,6 @@ class AExplosiveProjectile_Base_C;
 }
 
 struct ThrowableProfile;
-
-// What the throw code needs from the plugin each call.
-struct ThrowContext {
-    SDK::UWorld* world{ nullptr };
-    SDK::APAWN_Hacker_Simple_C* pawn{ nullptr };
-    SDK::A_BP_VRBody_C* vr_body{ nullptr };
-};
 
 // One release: what is thrown, from which hand, and how fast.
 struct ThrowRelease {
@@ -51,12 +43,12 @@ public:
     // Throws the armed item of the equipped handheld (the main hand): the handheld's own steps,
     // then launch. Returns the projectile, or nullptr when the game spawned none.
     // The caller then calls finish_throw, when the hand may draw the next item.
-    static SDK::AExplosiveProjectile_Base_C* throw_item(const ThrowContext& context, const ThrowRelease& release);
+    static SDK::AExplosiveProjectile_Base_C* throw_item(const GameContext& context, const ThrowRelease& release);
 
     // The steps every throw shares, after the item left the bag: spawns its projectile at the
     // hand, sets the damage of release.item's weapon mode and launches it. Returns the
     // projectile, or nullptr when the game spawned none.
-    static SDK::AExplosiveProjectile_Base_C* launch(const ThrowContext& context, const ThrowRelease& release,
+    static SDK::AExplosiveProjectile_Base_C* launch(const GameContext& context, const ThrowRelease& release,
                                                     const ThrownItem& thrown);
 
     // Takes one item of the stack out of its bag with RemoveItemCount, as ThrowExplosive does.
@@ -69,21 +61,21 @@ public:
 
     // Where a projectile thrown from this hand starts: the hand's motion controller, moved out
     // of walls. Empty when the VR body has no controller component.
-    static std::optional<SDK::FVector> hand_spawn_location(const ThrowContext& context, VRHand hand);
+    static std::optional<SDK::FVector> hand_spawn_location(const GameContext& context, VRHand hand);
 
     // Disarms the armed item in the hand with the game's TryDisarmExplosive. The item stays in
     // the inventory. Returns false when the game did not disarm it.
-    static bool disarm(const ThrowContext& context, SDK::UITEM_HandheldExplosive_Base_C* item);
+    static bool disarm(const GameContext& context, SDK::UITEM_HandheldExplosive_Base_C* item);
 
 private:
-    static void log_throw(const ThrowContext& context, const ThrowRelease& release, float speed);
-    static void prepare_hands(const ThrowContext& context, const ThrowRelease& release);
+    static void log_throw(const GameContext& context, const ThrowRelease& release, float speed);
+    static void prepare_hands(const GameContext& context, const ThrowRelease& release);
     static ThrownItem take_armed_item(SDK::UITEM_HandheldExplosive_Base_C* item);
-    static SDK::AExplosiveProjectile_Base_C* spawn_at_hand(const ThrowContext& context, SDK::UITEM_ExplosiveBase_C* removed,
+    static SDK::AExplosiveProjectile_Base_C* spawn_at_hand(const GameContext& context, SDK::UITEM_ExplosiveBase_C* removed,
                                                            const ThrowRelease& release);
     static SDK::FRotator spawn_rotation(const ThrowableProfile& profile, const SDK::USceneComponent& controller);
     static void apply_damage_settings(SDK::UITEM_HandheldExplosive_Base_C* item, SDK::AExplosiveProjectile_Base_C* projectile);
     static SDK::UPrimitiveComponent* physics_component(SDK::AExplosiveProjectile_Base_C* projectile);
     static void set_velocity(SDK::UPrimitiveComponent* body, const ThrowRelease& release);
-    static SDK::FVector clear_of_walls(const ThrowContext& context, const SDK::FVector& target);
+    static SDK::FVector clear_of_walls(const GameContext& context, const SDK::FVector& target);
 };

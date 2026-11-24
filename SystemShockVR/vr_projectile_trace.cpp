@@ -29,7 +29,7 @@ E_ENUM_VRHand bp_hand(VRHand hand) {
 
 } // namespace
 
-void VRProjectileTrace::handle_tick(const ThrowContext& context) {
+void VRProjectileTrace::handle_tick(const GameContext& context) {
     try {
         update_hand(context, VRHand::Left);
         update_hand(context, VRHand::Right);
@@ -39,7 +39,7 @@ void VRProjectileTrace::handle_tick(const ThrowContext& context) {
     }
 }
 
-void VRProjectileTrace::stop(const ThrowContext& context) {
+void VRProjectileTrace::stop(const GameContext& context) {
     stop_hand(context, VRHand::Left);
     stop_hand(context, VRHand::Right);
 }
@@ -49,7 +49,7 @@ void VRProjectileTrace::reset() {
     s_active_right = false;
 }
 
-void VRProjectileTrace::update_hand(const ThrowContext& context, VRHand hand) {
+void VRProjectileTrace::update_hand(const GameContext& context, VRHand hand) {
     const std::optional<VRAimedThrow::Launch> launch = VRAimedThrow::hot_launch(context, hand);
     UNiagaraComponent* hand_trail = launch ? trail(context, hand) : nullptr;
     if (hand_trail == nullptr) {
@@ -65,13 +65,13 @@ void VRProjectileTrace::update_hand(const ThrowContext& context, VRHand hand) {
 
 // StartProjectileTrace shows the trail and reinitializes its system, so every path starts with
 // one fresh beam.
-void VRProjectileTrace::start(const ThrowContext& context, VRHand hand) {
+void VRProjectileTrace::start(const GameContext& context, VRHand hand) {
     active(hand) = true;
     context.vr_body->StartProjectileTrace(bp_hand(hand));
     API::get()->log_warn("[vr_projectile_trace][start] %s hand's throw path shown", VRControllers::hand_name(hand));
 }
 
-void VRProjectileTrace::stop_hand(const ThrowContext& context, VRHand hand) {
+void VRProjectileTrace::stop_hand(const GameContext& context, VRHand hand) {
     if (!active(hand)) {
         return;
     }
@@ -84,7 +84,7 @@ void VRProjectileTrace::stop_hand(const ThrowContext& context, VRHand hand) {
 
 // The head, from which the emitter measures each point's distance for its width. The trail
 // simulates in its own space, so the head goes there too.
-void VRProjectileTrace::apply_view_position(const ThrowContext& context, UNiagaraComponent* hand_trail) {
+void VRProjectileTrace::apply_view_position(const GameContext& context, UNiagaraComponent* hand_trail) {
     USceneComponent* head = context.vr_body->HMDComponent();
     if (head == nullptr) {
         return;
@@ -94,7 +94,7 @@ void VRProjectileTrace::apply_view_position(const ThrowContext& context, UNiagar
     hand_trail->SetVectorParameter(view_position_name(), local_head);
 }
 
-UNiagaraComponent* VRProjectileTrace::trail(const ThrowContext& context, VRHand hand) {
+UNiagaraComponent* VRProjectileTrace::trail(const GameContext& context, VRHand hand) {
     if (context.vr_body == nullptr) {
         return nullptr;
     }

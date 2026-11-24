@@ -217,6 +217,7 @@
     <ClInclude Include="openxr_minimal.hpp" />
     <ClInclude Include="openxr_runtime.hpp" />
     <ClInclude Include="vr_throwable_launch.hpp" />
+    <ClInclude Include="vr_game_context.hpp" />
     <ClInclude Include="vr_offhand_explosive.hpp" />
     <ClInclude Include="vr_throwable.hpp" />
     <ClInclude Include="vr_projectile_trace.hpp" />

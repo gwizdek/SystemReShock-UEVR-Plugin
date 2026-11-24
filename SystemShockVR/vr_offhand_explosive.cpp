@@ -12,17 +12,17 @@
 using namespace SDK;
 using namespace uevr;
 
-UITEM_HandheldExplosive_Base_C* VROffhandExplosive::held(const ThrowContext& context, VRHand hand) {
+UITEM_HandheldExplosive_Base_C* VROffhandExplosive::held(const GameContext& context, VRHand hand) {
     U_BP_ExplosivesHandlerComponent_C* explosives = handler(context, hand);
     return explosives != nullptr ? explosives->HeldExplosive() : nullptr;
 }
 
-bool VROffhandExplosive::is_armed(const ThrowContext& context, VRHand hand) {
+bool VROffhandExplosive::is_armed(const GameContext& context, VRHand hand) {
     U_BP_ExplosivesHandlerComponent_C* explosives = handler(context, hand);
     return explosives != nullptr && explosives->bHeldExplosiveArmed();
 }
 
-void VROffhandExplosive::set_armed(const ThrowContext& context, VRHand hand, bool armed) {
+void VROffhandExplosive::set_armed(const GameContext& context, VRHand hand, bool armed) {
     U_BP_ExplosivesHandlerComponent_C* explosives = handler(context, hand);
     if (explosives == nullptr) {
         return;
@@ -34,7 +34,7 @@ void VROffhandExplosive::set_armed(const ThrowContext& context, VRHand hand, boo
 
 // In the order of ThrowExplosive: one item of the stack the game would consume next leaves the
 // bag right before the spawn.
-AExplosiveProjectile_Base_C* VROffhandExplosive::throw_item(const ThrowContext& context, const ThrowRelease& release) {
+AExplosiveProjectile_Base_C* VROffhandExplosive::throw_item(const GameContext& context, const ThrowRelease& release) {
     UITEM_ConsumableBase_C* stack = nullptr;
     release.item->GetBestSlottedItemToConsume(&stack);
     UITEM_ExplosiveBase_C* removed = VRThrowableLaunch::take_one(stack);
@@ -51,7 +51,7 @@ AExplosiveProjectile_Base_C* VROffhandExplosive::throw_item(const ThrowContext& 
     return projectile;
 }
 
-void VROffhandExplosive::let_go(const ThrowContext& context, VRHand hand) {
+void VROffhandExplosive::let_go(const GameContext& context, VRHand hand) {
     U_BP_ExplosivesHandlerComponent_C* explosives = handler(context, hand);
     if (explosives == nullptr || explosives->HeldExplosive() == nullptr) {
         return;
@@ -60,7 +60,7 @@ void VROffhandExplosive::let_go(const ThrowContext& context, VRHand hand) {
     API::get()->log_warn("[vr_offhand_explosive][let_go] %s hand let go of its explosive", VRControllers::hand_name(hand));
 }
 
-void VROffhandExplosive::set_in_play(const ThrowContext& context, bool in_play) {
+void VROffhandExplosive::set_in_play(const GameContext& context, bool in_play) {
     if (!UKismetSystemLibrary::IsValid(context.vr_body)) {
         return;
     }
@@ -71,7 +71,7 @@ void VROffhandExplosive::set_in_play(const ThrowContext& context, bool in_play) 
     context.vr_body->SetExplosiveSlotEnabled(in_play);
 }
 
-U_BP_ExplosivesHandlerComponent_C* VROffhandExplosive::handler(const ThrowContext& context, VRHand hand) {
+U_BP_ExplosivesHandlerComponent_C* VROffhandExplosive::handler(const GameContext& context, VRHand hand) {
     if (!UKismetSystemLibrary::IsValid(context.vr_body)) {
         return nullptr;
     }

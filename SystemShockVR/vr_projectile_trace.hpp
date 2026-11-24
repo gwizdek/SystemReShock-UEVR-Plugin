@@ -33,21 +33,21 @@ class VRProjectileTrace final
 {
 public:
     // Called once per engine tick during play, after VRAimedThrow::handle_tick.
-    static void handle_tick(const ThrowContext& context);
+    static void handle_tick(const GameContext& context);
 
     // Hides every path that shows, for example when play stops for a menu.
-    static void stop(const ThrowContext& context);
+    static void stop(const GameContext& context);
 
     // Forgets the state without calling the VR body, for example after a level change, when the
     // VR body that drew the paths is gone.
     static void reset();
 
 private:
-    static void update_hand(const ThrowContext& context, VRHand hand);
-    static void start(const ThrowContext& context, VRHand hand);
-    static void stop_hand(const ThrowContext& context, VRHand hand);
-    static void apply_view_position(const ThrowContext& context, SDK::UNiagaraComponent* trail);
-    static SDK::UNiagaraComponent* trail(const ThrowContext& context, VRHand hand);
+    static void update_hand(const GameContext& context, VRHand hand);
+    static void start(const GameContext& context, VRHand hand);
+    static void stop_hand(const GameContext& context, VRHand hand);
+    static void apply_view_position(const GameContext& context, SDK::UNiagaraComponent* trail);
+    static SDK::UNiagaraComponent* trail(const GameContext& context, VRHand hand);
     static bool& active(VRHand hand);
 
     static bool s_active_left;
