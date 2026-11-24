@@ -110,10 +110,10 @@ public:
 	bool& IsGrabbingItem() { return BridgeProp_IsGrabbingItem().ref<bool>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_IsSnappedToInteractionSource() { static bridge::Prop Ref{ L"IsSnappedToInteractionSource" }; return Ref; }
 	bool& IsSnappedToInteractionSource() { return BridgeProp_IsSnappedToInteractionSource().ref<bool>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_ActiveWeaponInteractionSource() { static bridge::Prop Ref{ L"ActiveWeaponInteractionSource" }; return Ref; }
-	class U_BP_InteractionSourceComponent_C*& ActiveWeaponInteractionSource() { return BridgeProp_ActiveWeaponInteractionSource().ref<class U_BP_InteractionSourceComponent_C*>(this, BridgeClass()); }
-	static bridge::Prop& BridgeProp_IsChannelingWeaponSource() { static bridge::Prop Ref{ L"IsChannelingWeaponSource" }; return Ref; }
-	bool& IsChannelingWeaponSource() { return BridgeProp_IsChannelingWeaponSource().ref<bool>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_ActiveInteractionSource() { static bridge::Prop Ref{ L"ActiveInteractionSource" }; return Ref; }
+	class U_BP_InteractionSourceComponent_C*& ActiveInteractionSource() { return BridgeProp_ActiveInteractionSource().ref<class U_BP_InteractionSourceComponent_C*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_IsChannelingInteractionSource() { static bridge::Prop Ref{ L"IsChannelingInteractionSource" }; return Ref; }
+	bool& IsChannelingInteractionSource() { return BridgeProp_IsChannelingInteractionSource().ref<bool>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_Hand() { static bridge::Prop Ref{ L"Hand" }; return Ref; }
 	E_ENUM_VRHand& Hand() { return BridgeProp_Hand().ref<E_ENUM_VRHand>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_SnapStartLocation() { static bridge::Prop Ref{ L"SnapStartLocation" }; return Ref; }
@@ -218,11 +218,11 @@ public:
 		return BridgeCall.get_bool(2);
 	}
 
-	// Function HandleWeaponInteractionSources (BlueprintCallable, BlueprintEvent)
-	static bridge::Func& BridgeFunc_HandleWeaponInteractionSources() { static bridge::Func Ref{ L"HandleWeaponInteractionSources", {  } }; return Ref; }
-	void HandleWeaponInteractionSources()
+	// Function HandleInteractionSources (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_HandleInteractionSources() { static bridge::Func Ref{ L"HandleInteractionSources", {  } }; return Ref; }
+	void HandleInteractionSources()
 	{
-		bridge::Call BridgeCall(BridgeFunc_HandleWeaponInteractionSources(), bridge::as_uobject(this));
+		bridge::Call BridgeCall(BridgeFunc_HandleInteractionSources(), bridge::as_uobject(this));
 		BridgeCall.invoke();
 	}
 
@@ -421,8 +421,8 @@ public:
 			&BridgeProp_bIsMainHand(),
 			&BridgeProp_IsGrabbingItem(),
 			&BridgeProp_IsSnappedToInteractionSource(),
-			&BridgeProp_ActiveWeaponInteractionSource(),
-			&BridgeProp_IsChannelingWeaponSource(),
+			&BridgeProp_ActiveInteractionSource(),
+			&BridgeProp_IsChannelingInteractionSource(),
 			&BridgeProp_Hand(),
 			&BridgeProp_SnapStartLocation(),
 			&BridgeProp_HeldItemCategory(),
@@ -442,7 +442,7 @@ public:
 			&BridgeFunc_IsMainHand(),
 			&BridgeFunc_IsManuallyPointing(),
 			&BridgeFunc_IsReachingSocket(),
-			&BridgeFunc_HandleWeaponInteractionSources(),
+			&BridgeFunc_HandleInteractionSources(),
 			&BridgeFunc_GetGrabComponentNearMotionController(),
 			&BridgeFunc_TryRelease(),
 			&BridgeFunc_TryGrab(),

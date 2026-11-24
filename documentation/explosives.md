@@ -392,7 +392,7 @@ asks the handler (false without one). The hooks:
 | `TryRelease` | Calls `ExplosivesHandler.TryReturnToBackpack()` and returns. |
 | `HandleEventWeaponDrawn` | A weapon drawn into this hand lets go of the explosive first. For the other hand, the explosive's category stays. |
 | `HandleEventWeaponHolstered` | The explosive's category stays. |
-| `IsEmptyHand`, `HandleWeaponInteractionSources`, `HandleOverlappingInteractable`, `HandleOverlappingIndexFinger`, `HandleCollidingIndexFinger` | Treat a held explosive like a held weapon: no snapping to a handguard, no finger presses, no grabbing. |
+| `IsEmptyHand`, `HandleInteractionSources`, `HandleOverlappingInteractable`, `HandleOverlappingIndexFinger`, `HandleCollidingIndexFinger` | Treat a held explosive like a held weapon: no snapping to a handguard, no finger presses, no grabbing. |
 | Tick | Sets the hand pose (below). |
 
 `SetHeldItemCategory` broadcasts `OnHeldItemCategoryChanged`, and

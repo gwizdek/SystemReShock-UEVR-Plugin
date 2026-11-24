@@ -2320,7 +2320,7 @@ void UEVRPlugin::try_melee() {
             if (m_UEVR_process_damage.enabled()) {
                 API::get()->log_warn("[plugin][try_melee] Process Montage");
 
-                if (g_vr_body->IsTwoHandingWeapon()) {
+                if (g_vr_body->IsTwoHandingMeleeWeapon()) {
                     //API::get()->log_warn("[plugin][try_melee] Two handed swing");
                     g_vr_body->MeleeWeaponHandler()->WeaponItemRef()->GetPowerSwingToIdleMontage(ENUM_LeftRightCenter::NewEnumerator0, &montage);
                 }
