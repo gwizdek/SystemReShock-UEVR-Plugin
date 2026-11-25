@@ -1,7 +1,8 @@
 # PR draft: Interaction source types and generic names
 
-> **Status: done, not tested in the game.** The Blueprint changes are made, cooked and checked
-> in the bytecode. The repository steps are in the commit named below. Left: the "Test plan".
+> **Status: done and tested in the game.** The Blueprint changes are made, cooked and checked
+> in the bytecode. The repository steps are in the commit named below. Left from the "Test plan":
+> the pipe power swing with the other hand on a lever.
 > When the work is merged, this file is deleted.
 
 - **Branch:** `feature/quick-consumables`, before the quick consumables
