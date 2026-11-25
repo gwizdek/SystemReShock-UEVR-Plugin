@@ -22,7 +22,7 @@ it with the grip. The plugin keeps the 1 s trigger hold and then asks the source
 - **Full health or energy is checked by the plugin.** At 97 % or more of the maximum the use is
   refused. A mod Blueprint cannot read the attributes (see "The items").
 - **Allowed hands.** Every interaction source gets `AllowedHands`, an array of `_ENUM_VRHand`.
-  The medipatch takes the left hand only, the battery either hand.
+  Both quick slots take the left hand only, so the right hand keeps the weapon.
 - **Preferred battery.** A new VR option, Preferred Battery (Regular or ICad), says which battery
   the slot offers when the player has both. With only one kind, the slot offers that one.
 
@@ -179,7 +179,7 @@ In the branch for a busy hand, before it clears `ActiveInteractionSource`: when
 | Lever | [`Left`, `Right`] | The default of `_BP_InteractionSourceComponent`. |
 | Power station | [`Left`] | The class default of `_BP_PowerStationInteractionSourceComponent`. Its own `Hand == Left` check in `TryInteract` then has no use and goes: only the left hand ever gets the source. |
 | `MedipatchSource` | [`Left`] | The component in `_BP_VRBody`. |
-| `BatterySource` | [`Left`, `Right`] | The component in `_BP_VRBody`. |
+| `BatterySource` | [`Left`] | The component in `_BP_VRBody`. |
 
 The weapon handguard and the power station are now fixed to the left hand. With `MainHand` set
 to `Left`, the right hand could not reach a handguard. The VR body has no left-handed mode
@@ -234,7 +234,7 @@ Components, all under `VRBodyMesh`:
 | `MedipatchSlotMesh` | `SkeletalMeshComponent` | `MedipatchSlotSocket` | Mesh `DermalPatch_Rig` for the editor preview; `ShowStack` sets the mesh and the material in the game. Visible false. No collision. |
 | `MedipatchSource` | `_BP_QuickConsumableSourceComponent` | `MedipatchSlotSocket` | `Type` QuickMedipatch, `AllowedHands` [Left], `ItemClasses` [`PATCH_Medipatch_C`], `IsSnappable` true, `IsEnabled` false, `InteractionPose` see step 10. |
 | `BatterySlotMesh` | `SkeletalMeshComponent` | `BatterySlotSocket` | No mesh: the battery mesh is not in the Unreal project. `ShowStack` sets the mesh and the material in the game. Visible false. No collision. |
-| `BatterySource` | `_BP_QuickConsumableSourceComponent` | `BatterySlotSocket` | `Type` QuickBattery, `AllowedHands` [Left, Right], `ItemClasses` [`ITEM_BatteryPack_C`, `ITEM_ICadBattery_C`], `IsSnappable` true, `IsEnabled` false, `InteractionPose` see step 10. |
+| `BatterySource` | `_BP_QuickConsumableSourceComponent` | `BatterySlotSocket` | `Type` QuickBattery, `AllowedHands` [Left], `ItemClasses` [`ITEM_BatteryPack_C`, `ITEM_ICadBattery_C`], `IsSnappable` true, `IsEnabled` false, `InteractionPose` see step 10. |
 
 | Variable | Type | Default | What it is |
 |---|---|---|---|
@@ -277,7 +277,9 @@ each item:
 
 In the anim BP, add the `MedipatchHold` and `BatteryHold` pins to the blend-by-pose nodes and
 connect the animations. The right hand's `MedipatchHold` pin needs nothing: that hand never gets
-the pose.
+the pose. `CHA_Hand_BatteryHold_Right` is connected but not used while `BatterySource` allows
+only the left hand. Adding `Right` to its `AllowedHands` is then the only change needed to let
+the right hand hold the battery.
 
 ## Steps
 
@@ -399,16 +401,15 @@ The full test plan is in `quick-consumables.md`. The Blueprint part adds:
 
 - **No regression.** Rifle handguard, pipe two-handing, a lever and a power station work as
   before with the left hand.
-- **Allowed hand.** The right hand does not blend its pose towards a power station, a handguard
-  or the medipatch slot, and does not snap to them. Both hands snap to the battery slot and to a
-  lever.
+- **Allowed hand.** The right hand does not blend its pose towards a power station, a handguard,
+  the medipatch slot or the battery slot, and does not snap to them. Both hands snap to a lever.
 - **Empty hand only.** A hand that holds a grabbed item, an explosive or a handheld consumable of
   the game does not blend or snap to either slot.
 - **Release fix.** Snap the left hand to the medipatch, then pick a battery in the item selector,
   so the game puts it in the left hand. After the battery is used or holstered, the left hand
   snaps to the medipatch again.
-- **One hand per source.** Snap the right hand to the battery, then grip it twice with the left
-  hand: the left hand does not snap. The same with a lever.
+- **One hand per source.** Snap the right hand to a lever, then grip it twice with the left
+  hand: the left hand does not snap.
 - **Full.** At full health, and at 98 % of it, the medipatch trigger gives the refuse pulse and
   uses nothing. The same for the battery at full energy. Below 97 %, the use works.
 - **Bag change shows and hides.** With none of either: no slot shows. Pick up a medipatch: the

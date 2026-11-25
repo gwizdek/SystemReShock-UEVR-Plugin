@@ -1,14 +1,13 @@
 #include "uevr/API.hpp"
 
 #include "SDK/Engine_classes.hpp"
-#include "SDK/AttributeSystem_classes.hpp"
-#include "SDK/COMP_AttribManager_classes.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <vector>
 
 #include "vr_wrist_vitals.hpp"
+#include "vr_attributes.hpp"
 #include "plugin_utils.hpp"
 #include "vr_settings.hpp"
 
@@ -47,9 +46,6 @@ constexpr const wchar_t* kStyleAtlases[][2] = {
     { L"/Game/Mods/UI/WristVitals/T_WristVitalsRadialHealth.T_WristVitalsRadialHealth",
       L"/Game/Mods/UI/WristVitals/T_WristVitalsRadialEnergy.T_WristVitalsRadialEnergy" },
 };
-// The pawn's attributes the rings show, as the game's HUD reads them.
-constexpr const wchar_t* kHealthPath = L"/Game/Blueprints/Attributes/ATTRIB_Health.ATTRIB_Health";
-constexpr const wchar_t* kEnergyPath = L"/Game/Blueprints/Attributes/ATTRIB_Energy.ATTRIB_Energy";
 // The flipbooks have 25 frames: frame k lights 24 - k segments, frame 24 none.
 constexpr int kSegments = 24;
 
@@ -62,8 +58,6 @@ UTexture* g_logo = nullptr;
 UTexture* g_message = nullptr;
 // The style the material shows; -1 until the first tick sets it.
 int g_style = -1;
-UAttributeDef* g_health = nullptr;
-UAttributeDef* g_energy = nullptr;
 // Set when making the plane failed; the next level change tries again.
 bool g_failed = false;
 
@@ -159,8 +153,6 @@ bool create_screen(APAWN_Hacker_Implant_C* pawn, UStaticMeshComponent* reader) {
     g_blank = static_cast<UTexture*>(PluginUtils::load_object(kBlankScreenPath));
     g_logo = static_cast<UTexture*>(PluginUtils::load_object(kLogoPath));
     g_message = static_cast<UTexture*>(PluginUtils::load_object(kMessagePath));
-    g_health = static_cast<UAttributeDef*>(PluginUtils::load_object(kHealthPath));
-    g_energy = static_cast<UAttributeDef*>(PluginUtils::load_object(kEnergyPath));
     g_screen = screen;
     g_material = material;
     g_health_frame = -1;
@@ -250,17 +242,6 @@ void move_reader_screen_to_centre(APAWN_Hacker_Implant_C* pawn, UStaticMeshCompo
     show_in_centre(message.texture != nullptr ? message : reader_flipbook);
 }
 
-// The attribute's value over its maximum, as the HUD computes it; -1 when the pawn has no such
-// attribute yet.
-float ratio_of(APAWN_Hacker_Implant_C* pawn, UAttributeDef* attribute) {
-    UCOMP_AttribManager_C* manager = pawn->COMP_AttribManager;
-    if (!exists(manager) || !exists(attribute)) return -1.f;
-    UAttribInstance* instance = manager->GetAttribInstance(attribute);
-    if (!exists(instance)) return -1.f;
-    const float max = instance->GetMaxValue();
-    return max > 0.f ? instance->GetValue() / max : 0.f;
-}
-
 // Puts the flipbooks of the chosen Vital Bars Style on the material. Runs every tick, so Apply on
 // the options page shows at once; the material only changes when the style does.
 void apply_style() {
@@ -303,8 +284,8 @@ void VRWristVitals::update(APAWN_Hacker_Implant_C* pawn) {
         apply_style();
         // Every tick, so a new plane shows the pawn's values at once; the material only changes
         // when a frame does.
-        set_frame(L"HealthFrame", ratio_of(pawn, g_health), g_health_frame);
-        set_frame(L"EnergyFrame", ratio_of(pawn, g_energy), g_energy_frame);
+        set_frame(L"HealthFrame", VRAttributes::ratio(pawn, VRAttribute::Health), g_health_frame);
+        set_frame(L"EnergyFrame", VRAttributes::ratio(pawn, VRAttribute::Energy), g_energy_frame);
     }
     catch (...) {
         API::get()->log_error("[vr_wrist_vitals][update] Exception");
@@ -320,8 +301,6 @@ void VRWristVitals::reset() {
     g_style = -1;
     g_game_flipbook = nullptr;
     g_centre = {};
-    g_health = nullptr;
-    g_energy = nullptr;
     g_health_frame = -1;
     g_energy_frame = -1;
     g_failed = false;

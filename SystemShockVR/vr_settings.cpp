@@ -240,3 +240,8 @@ int VRSettings::vital_bars_style()
 {
     return std::clamp(static_cast<int>(std::lround(get_float(kGeneral, "vital_bars_style", 0.f))), 0, 1);
 }
+
+int VRSettings::preferred_battery()
+{
+    return std::clamp(static_cast<int>(std::lround(get_float(kGeneral, "preferred_battery", 0.f))), 0, 1);
+}

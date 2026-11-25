@@ -1341,7 +1341,7 @@ void UEVRPlugin::handle_game_state_change() {
             m_game_state.consume();
             API::get()->log_warn("[plugin][handle_game_state_change] New Game State: %s", GameStateName[m_game_state.get()]);
             VROffhandExplosive::set_in_play(game_context(), m_game_state.get() == GAME_STATE_CITADEL_STATION);
-            VRQuickConsumables::reset();
+            VRQuickConsumables::set_in_play(game_context(), m_game_state.get() == GAME_STATE_CITADEL_STATION);
             const UEVR_VRData* vr = API::get()->param()->vr;
             const UEVR_SDKData* sdk = API::get()->sdk();
 

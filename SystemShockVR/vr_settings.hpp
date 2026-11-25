@@ -44,6 +44,7 @@ public:
     static float pitch_snap_duration(); // [cyberspace] 0..1 seconds, default 0.7
     static int crosshair_scale();       // [cyberspace] 50..150 percent, default 100
     static int vital_bars_style();      // [general] 0 Worm, 1 Radial, default 0
+    static int preferred_battery();     // [general] 0 Regular, 1 ICad, default 0
     static bool physical_grenade_throw(); // [explosives] default on
     static bool physical_mine_throw();    // [explosives] default off
 };

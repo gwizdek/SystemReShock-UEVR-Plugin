@@ -69,6 +69,7 @@ ToggleBinding s_toggles[] = {
 // The value is the index of the choice.
 SelectorBinding s_selectors[] = {
     { &List::OPTION_VR_VitalBarsStyle, &s_general, 0 },
+    { &List::OPTION_VR_PreferredBattery, &s_general, 0 },
 };
 
 template <class Fn>

@@ -84,6 +84,10 @@ void VRBody::apply_custom_vr_game_options(A_BP_VRBody_C* vr_body) {
         movement->DefaultPlayerHeight() = height;
         movement->AdjustComponentsToPlayerHeight(height);
         API::get()->log_warn("[vr_body][apply_custom_vr_game_options] Player height %.0f applied", height);
+        // The battery slot offers the preferred kind when the inventory has both.
+        const bool prefer_icad = VRSettings::preferred_battery() == 1;
+        vr_body->SetPreferICadBattery(prefer_icad);
+        API::get()->log_warn("[vr_body][apply_custom_vr_game_options] Preferred battery %s applied", prefer_icad ? "ICad" : "Regular");
     }
     catch (...) {
         API::get()->log_error("[vr_body][apply_custom_vr_game_options] Exception");

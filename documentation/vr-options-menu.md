@@ -273,6 +273,7 @@ The content is one table in the generator (`ListEntries` in `MenuGenModWidgets.c
 | `OPTION_VR_PlayerHeight` | slider | Player Height | `player_height` | 165 to 185 cm, 1 | 175 | ini `[general]` |
 | `OPTION_VR_AutoAimDownSights` | toggle | Auto Aim Down Sights | `auto_ads` | | on | ini `[general]` |
 | `OPTION_VR_VitalBarsStyle` | choice | Vital Bars Style | `vital_bars_style` | WORM, RADIAL | WORM (0) | ini `[general]` |
+| `OPTION_VR_PreferredBattery` | choice | Preferred Battery | `preferred_battery` | REGULAR, ICAD | REGULAR (0) | ini `[general]` |
 | `WIDGET_ListCategoryHeader_Movement` | header | Movement | | | | |
 | `OPTION_VR_LookSensitivity` | slider | VR Look Sensitivity | `vr_look_sensitivity` | 1 to 10, 1 | 5 | ini `[movement]` |
 | `OPTION_VR_SnapTurn` | toggle | Snap Turn | `VR_SnapTurn` | | off | UEVR |
@@ -475,6 +476,7 @@ binding lists (`s_sliders`, `s_toggles`) hold one line per row:
   auto_ads = 1
   player_height = 175
   vital_bars_style = 0
+  preferred_battery = 0
   menu_recenter_angle = 25
   menu_recenter_delay = 2.5
   menu_recenter_duration = 0.1
@@ -525,7 +527,9 @@ The sync runs from `VROptionsMenu`:
   for cyberspace, `vital_bars_style()` (0 Worm, 1 Radial) for the wrist rings
   (`VRWristVitals`), and `physical_grenade_throw()` and `physical_mine_throw()` for the throw
   (`ThrowableProfiles`). These values are read when they are used, so Apply needs no extra step
-  for them.
+  for them. `preferred_battery()` (0 Regular, 1 ICad) is the exception: the VR body keeps the
+  order of its battery slot's item classes, so `VRBody::apply_custom_vr_game_options` passes it
+  to `SetPreferICadBattery` after Apply and after every VR body spawn.
 - A choice row's index goes through the store as a number. A page whose list has no such row,
   because the game started with an older pak and keeps the page classes until it restarts,
   skips that binding and logs it once.
@@ -540,7 +544,8 @@ The sync runs from `VROptionsMenu`:
   `apply_vr_options_menu_settings`. It sets `m_ui_option_auto_ads_enabled` from `auto_ads()` and
   calls `VRBody::apply_custom_vr_game_options`. That function also runs after every VR body
   spawn. It stores `player_height()` in the movement component's `DefaultPlayerHeight` and calls
-  `AdjustComponentsToPlayerHeight` with it. When auto ADS is turned off while the player aims,
+  `AdjustComponentsToPlayerHeight` with it, and calls `SetPreferICadBattery` with
+  `preferred_battery() == 1`. When auto ADS is turned off while the player aims,
   `handle_ads` releases the aim once.
 
 A new row needs an entry in the generator's `ListEntries`, a run of `GenerateAssets.ps1 -Only Menu -Overwrite`
