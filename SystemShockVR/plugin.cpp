@@ -93,6 +93,7 @@
 #include "vr_projectile_trace.hpp"
 #include "vr_aimed_throw.hpp"
 #include "vr_offhand_explosive.hpp"
+#include "vr_quick_consumables.hpp"
 #include "vr_throwable_tuning.hpp"
 #include "vr_minimap.hpp"
 #include "vr_wrist_vitals.hpp"
@@ -1024,6 +1025,13 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
 
         }
 
+        // Quick consumables: a hand snapped to the medipatch or the battery pack on the VR body
+        // uses one with a 1 s trigger hold. That trigger reaches neither the game nor the throws.
+        const bool right_quick_use = VRQuickConsumables::handle_trigger(game_context(), VRHand::Right,
+            m_gamepad_right_trigger.is_pressed() || m_gamepad_right_trigger.is_held());
+        const bool left_quick_use = VRQuickConsumables::handle_trigger(game_context(), VRHand::Left,
+            m_gamepad_left_trigger.is_pressed() || m_gamepad_left_trigger.is_held());
+
         // Physical throw: the trigger of the hand holding a grenade arms it while the grip is
         // held, and releasing the grip throws it. The game must not see that trigger.
         const ThrowInputResult right_throw = VRThrowable::handle_input(game_context(), VRHand::Right, {
@@ -1031,7 +1039,7 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
             .grip_released = m_gamepad_right_shoulder.is_released(),
             .trigger_pressed = m_gamepad_right_trigger.is_pressed(),
         });
-        if (right_throw.mute_trigger) {
+        if (right_throw.mute_trigger || right_quick_use) {
             m_gamepad_right_trigger.mute_state(state);
         }
         else {
@@ -1046,7 +1054,7 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
             .grip_released = m_gamepad_left_shoulder.is_released(),
             .trigger_pressed = m_gamepad_left_trigger.is_pressed(),
         });
-        if (!left_throw.mute_trigger) {
+        if (!left_throw.mute_trigger && !left_quick_use) {
             // Aimed throw: the press arms the held explosive, the release throws it.
             VRAimedThrow::handle_trigger(game_context(), VRHand::Left,
                 m_gamepad_left_trigger.is_pressed(), m_gamepad_left_trigger.is_released());
@@ -1102,10 +1110,11 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
         }
 
         // Left Trigger: holding it shows the expanded minimap, except while the left hand holds an
-        // explosive, which the trigger arms. The game's ADS binding must not see it; auto ADS
-        // calls the aim input events itself.
+        // explosive, which the trigger arms, or is snapped to a quick consumable, which the
+        // trigger uses. The game's ADS binding must not see it; auto ADS calls the aim input
+        // events itself.
         const bool left_holds_explosive = VROffhandExplosive::held(game_context(), VRHand::Left) != nullptr;
-        VRMinimap::set_expanded(!left_holds_explosive && (m_gamepad_left_trigger.is_pressed() || m_gamepad_left_trigger.is_held()));
+        VRMinimap::set_expanded(!left_holds_explosive && !left_quick_use && (m_gamepad_left_trigger.is_pressed() || m_gamepad_left_trigger.is_held()));
         m_gamepad_left_trigger.mute_state(state);
 
         // Right Shoulder
@@ -1332,6 +1341,7 @@ void UEVRPlugin::handle_game_state_change() {
             m_game_state.consume();
             API::get()->log_warn("[plugin][handle_game_state_change] New Game State: %s", GameStateName[m_game_state.get()]);
             VROffhandExplosive::set_in_play(game_context(), m_game_state.get() == GAME_STATE_CITADEL_STATION);
+            VRQuickConsumables::reset();
             const UEVR_VRData* vr = API::get()->param()->vr;
             const UEVR_SDKData* sdk = API::get()->sdk();
 
