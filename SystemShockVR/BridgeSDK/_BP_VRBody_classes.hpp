@@ -34,6 +34,7 @@ class U_BP_InteractablesHighlighter_C;
 class U_BP_InteractionSource_C;
 class U_BP_InteractionSourceComponent_C;
 class U_BP_MFDMaskComponent_C;
+class U_BP_QuickConsumableSourceComponent_C;
 class U_BP_VRMenu_C;
 class U_BP_VRMovementComponent_C;
 class U_CH_Hacker_Rig_Skeleton_AnimBlueprint_C;
@@ -45,6 +46,7 @@ class UCapsuleComponent;
 class UCOMP_HackerInventory_C;
 class UCOMP_Hotbar_C;
 class UCOMP_MoveControlManager_C;
+class UInventoryBag_C;
 class UITEM_HandheldExplosive_Base_C;
 class UITEM_WeaponBase_C;
 class UMaterialInstance;
@@ -74,6 +76,14 @@ public:
 	static class UClass* StaticClass() { return reinterpret_cast<class UClass*>(BridgeClass()); }
 	static A_BP_VRBody_C* GetDefaultObj() { return reinterpret_cast<A_BP_VRBody_C*>(BridgeClass()->get_class_default_object()); }
 
+	static bridge::Prop& BridgeProp_BatterySource() { static bridge::Prop Ref{ L"BatterySource" }; return Ref; }
+	class U_BP_QuickConsumableSourceComponent_C*& BatterySource() { return BridgeProp_BatterySource().ref<class U_BP_QuickConsumableSourceComponent_C*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_MedipatchSource() { static bridge::Prop Ref{ L"MedipatchSource" }; return Ref; }
+	class U_BP_QuickConsumableSourceComponent_C*& MedipatchSource() { return BridgeProp_MedipatchSource().ref<class U_BP_QuickConsumableSourceComponent_C*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_BatterySlotMesh() { static bridge::Prop Ref{ L"BatterySlotMesh" }; return Ref; }
+	class USkeletalMeshComponent*& BatterySlotMesh() { return BridgeProp_BatterySlotMesh().ref<class USkeletalMeshComponent*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_MedipatchSlotMesh() { static bridge::Prop Ref{ L"MedipatchSlotMesh" }; return Ref; }
+	class USkeletalMeshComponent*& MedipatchSlotMesh() { return BridgeProp_MedipatchSlotMesh().ref<class USkeletalMeshComponent*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_ExplosiveProjectileTraceRight() { static bridge::Prop Ref{ L"ExplosiveProjectileTraceRight" }; return Ref; }
 	class UNiagaraComponent*& ExplosiveProjectileTraceRight() { return BridgeProp_ExplosiveProjectileTraceRight().ref<class UNiagaraComponent*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_ExplosiveProjectileTraceLeft() { static bridge::Prop Ref{ L"ExplosiveProjectileTraceLeft" }; return Ref; }
@@ -220,6 +230,42 @@ public:
 	struct FTransform& SlotGrenadeOffset() { return BridgeProp_SlotGrenadeOffset().ref<struct FTransform>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_SlotPlaceholderMaterial() { static bridge::Prop Ref{ L"SlotPlaceholderMaterial" }; return Ref; }
 	class UMaterialInstance*& SlotPlaceholderMaterial() { return BridgeProp_SlotPlaceholderMaterial().ref<class UMaterialInstance*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_bQuickConsumablesEnabled() { static bridge::Prop Ref{ L"bQuickConsumablesEnabled" }; return Ref; }
+	bool& bQuickConsumablesEnabled() { return BridgeProp_bQuickConsumablesEnabled().ref<bool>(this, BridgeClass()); }
+
+	// Function SetPreferICadBattery (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_SetPreferICadBattery() { static bridge::Func Ref{ L"SetPreferICadBattery", { L"bPreferICad" } }; return Ref; }
+	void SetPreferICadBattery(bool bPreferICad)
+	{
+		bridge::Call BridgeCall(BridgeFunc_SetPreferICadBattery(), bridge::as_uobject(this));
+		BridgeCall.set_bool(0, bPreferICad);
+		BridgeCall.invoke();
+	}
+
+	// Function SetQuickConsumablesEnabled (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_SetQuickConsumablesEnabled() { static bridge::Func Ref{ L"SetQuickConsumablesEnabled", { L"bEnabled" } }; return Ref; }
+	void SetQuickConsumablesEnabled(bool bEnabled)
+	{
+		bridge::Call BridgeCall(BridgeFunc_SetQuickConsumablesEnabled(), bridge::as_uobject(this));
+		BridgeCall.set_bool(0, bEnabled);
+		BridgeCall.invoke();
+	}
+
+	// Function UpdateQuickConsumables (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_UpdateQuickConsumables() { static bridge::Func Ref{ L"UpdateQuickConsumables", {  } }; return Ref; }
+	void UpdateQuickConsumables()
+	{
+		bridge::Call BridgeCall(BridgeFunc_UpdateQuickConsumables(), bridge::as_uobject(this));
+		BridgeCall.invoke();
+	}
+
+	// Function InitializeQuickConsumables (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_InitializeQuickConsumables() { static bridge::Func Ref{ L"InitializeQuickConsumables", {  } }; return Ref; }
+	void InitializeQuickConsumables()
+	{
+		bridge::Call BridgeCall(BridgeFunc_InitializeQuickConsumables(), bridge::as_uobject(this));
+		BridgeCall.invoke();
+	}
 
 	// Function DestroyInteractionSourcesOfTypes (BlueprintCallable, BlueprintEvent)
 	static bridge::Func& BridgeFunc_DestroyInteractionSourcesOfTypes() { static bridge::Func Ref{ L"DestroyInteractionSourcesOfTypes", { L"Types" } }; return Ref; }
@@ -500,11 +546,11 @@ public:
 	}
 
 	// Function GetNearestInteractionSource (BlueprintCallable, BlueprintEvent)
-	static bridge::Func& BridgeFunc_GetNearestInteractionSource() { static bridge::Func Ref{ L"GetNearestInteractionSource", { L"MotionController", L"OutInteractionSource", L"Distance" } }; return Ref; }
-	void GetNearestInteractionSource(class UMotionControllerComponent* MotionController, class U_BP_InteractionSourceComponent_C** OutInteractionSource, float* Distance)
+	static bridge::Func& BridgeFunc_GetNearestInteractionSource() { static bridge::Func Ref{ L"GetNearestInteractionSource", { L"HandInteraction", L"OutInteractionSource", L"Distance" } }; return Ref; }
+	void GetNearestInteractionSource(class U_BP_HandInteractionComponent_C* HandInteraction, class U_BP_InteractionSourceComponent_C** OutInteractionSource, float* Distance)
 	{
 		bridge::Call BridgeCall(BridgeFunc_GetNearestInteractionSource(), bridge::as_uobject(this));
-		BridgeCall.set<class UMotionControllerComponent*>(0, MotionController);
+		BridgeCall.set<class U_BP_HandInteractionComponent_C*>(0, HandInteraction);
 		if (OutInteractionSource != nullptr) { BridgeCall.set<class U_BP_InteractionSourceComponent_C*>(1, *OutInteractionSource); }
 		if (Distance != nullptr) { BridgeCall.set<float>(2, *Distance); }
 		BridgeCall.invoke();
@@ -744,6 +790,16 @@ public:
 		BridgeCall.invoke();
 	}
 
+	// Function CustomEvent_BagChanged (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_CustomEvent_BagChanged() { static bridge::Func Ref{ L"CustomEvent_BagChanged", { L"Bag", L"SlotIndex" } }; return Ref; }
+	void CustomEvent_BagChanged(class UInventoryBag_C* Bag, int32 SlotIndex)
+	{
+		bridge::Call BridgeCall(BridgeFunc_CustomEvent_BagChanged(), bridge::as_uobject(this));
+		BridgeCall.set<class UInventoryBag_C*>(0, Bag);
+		BridgeCall.set<int32>(1, SlotIndex);
+		BridgeCall.invoke();
+	}
+
 	// Resolves the class and every property and function above, so no first use pays
 	// the lookup mid-game. Returns false when the class is not loaded yet or a name did
 	// not resolve; whatever is missing resolves on first use as usual.
@@ -753,6 +809,10 @@ public:
 		if (Cls == nullptr) { bridge::warm_skipped(BridgeClassPath); return false; }
 		bool Ok = true;
 		Ok &= bridge::warm(Cls, {
+			&BridgeProp_BatterySource(),
+			&BridgeProp_MedipatchSource(),
+			&BridgeProp_BatterySlotMesh(),
+			&BridgeProp_MedipatchSlotMesh(),
 			&BridgeProp_ExplosiveProjectileTraceRight(),
 			&BridgeProp_ExplosiveProjectileTraceLeft(),
 			&BridgeProp_ExplosivesHandlerLeft(),
@@ -826,8 +886,13 @@ public:
 			&BridgeProp_SlotMineOffset(),
 			&BridgeProp_SlotGrenadeOffset(),
 			&BridgeProp_SlotPlaceholderMaterial(),
+			&BridgeProp_bQuickConsumablesEnabled(),
 		});
 		Ok &= bridge::warm(Cls, {
+			&BridgeFunc_SetPreferICadBattery(),
+			&BridgeFunc_SetQuickConsumablesEnabled(),
+			&BridgeFunc_UpdateQuickConsumables(),
+			&BridgeFunc_InitializeQuickConsumables(),
 			&BridgeFunc_DestroyInteractionSourcesOfTypes(),
 			&BridgeFunc_GetInteractionSourcesOfTypes(),
 			&BridgeFunc_AddInteractionSource(),
@@ -880,6 +945,7 @@ public:
 			&BridgeFunc_ReceiveBeginPlay(),
 			&BridgeFunc_ReceiveEndPlay(),
 			&BridgeFunc_CustomEvent_HotbarChanged(),
+			&BridgeFunc_CustomEvent_BagChanged(),
 		});
 		return Ok;
 	}

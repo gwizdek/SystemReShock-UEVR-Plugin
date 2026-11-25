@@ -100,7 +100,7 @@ public:
 
     bool IsWeaponHolstered();                          // Blueprint function
     void SetADSZoneOffset(float ForwardOffset, float UpOffset, float HalfSize);
-    void GetNearestInteractionSource(class UMotionControllerComponent* MotionController,
+    void GetNearestInteractionSource(class U_BP_HandInteractionComponent_C* HandInteraction,
         class U_BP_InteractionSourceComponent_C** OutInteractionSource, float* Distance);
 };
 ```

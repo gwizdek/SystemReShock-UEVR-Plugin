@@ -11,6 +11,7 @@
 #include "../SDK/Engine_classes.hpp"
 #include "../SDK/Engine_structs.hpp"
 #include "_ENUM_InteractionSourceType_structs.hpp"
+#include "_ENUM_VRHand_structs.hpp"
 #include "_ENUM_VRHandPose_structs.hpp"
 
 namespace SDK
@@ -75,6 +76,8 @@ public:
 	float& CooldownTime() { return BridgeProp_CooldownTime().ref<float>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_CooldownTimer() { static bridge::Prop Ref{ L"CooldownTimer" }; return Ref; }
 	struct FTimerHandle& CooldownTimer() { return BridgeProp_CooldownTimer().ref<struct FTimerHandle>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AllowedHands() { static bridge::Prop Ref{ L"AllowedHands" }; return Ref; }
+	TArray<E_ENUM_VRHand>& AllowedHands() { return BridgeProp_AllowedHands().ref<TArray<E_ENUM_VRHand>>(this, BridgeClass()); }
 
 	// Function GetState (BlueprintCallable, BlueprintEvent)
 	static bridge::Func& BridgeFunc_GetState() { static bridge::Func Ref{ L"GetState", { L"IsEnabled", L"IsInteracting", L"IsSnapping" } }; return Ref; }
@@ -114,6 +117,17 @@ public:
 		if (InteractionPose != nullptr) { *InteractionPose = BridgeCall.get<E_ENUM_VRHandPose>(6); }
 		if (IsEnabled != nullptr) { *IsEnabled = BridgeCall.get_bool(7); }
 		if (Type != nullptr) { *Type = BridgeCall.get<E_ENUM_InteractionSourceType>(8); }
+	}
+
+	// Function IsHandAllowed (BlueprintCallable, BlueprintPure, BlueprintEvent)
+	static bridge::Func& BridgeFunc_IsHandAllowed() { static bridge::Func Ref{ L"IsHandAllowed", { L"Hand", L"Result" } }; return Ref; }
+	void IsHandAllowed(E_ENUM_VRHand Hand, bool* Result)
+	{
+		bridge::Call BridgeCall(BridgeFunc_IsHandAllowed(), bridge::as_uobject(this));
+		BridgeCall.set<E_ENUM_VRHand>(0, Hand);
+		if (Result != nullptr) { BridgeCall.set_bool(1, *Result); }
+		BridgeCall.invoke();
+		if (Result != nullptr) { *Result = BridgeCall.get_bool(1); }
 	}
 
 	// Function StopCooldown (BlueprintCallable, BlueprintEvent)
@@ -233,10 +247,12 @@ public:
 			&BridgeProp_IsCooldownActive(),
 			&BridgeProp_CooldownTime(),
 			&BridgeProp_CooldownTimer(),
+			&BridgeProp_AllowedHands(),
 		});
 		Ok &= bridge::warm(Cls, {
 			&BridgeFunc_GetState(),
 			&BridgeFunc_GetInteractionSourceParams(),
+			&BridgeFunc_IsHandAllowed(),
 			&BridgeFunc_StopCooldown(),
 			&BridgeFunc_StartCooldown(),
 			&BridgeFunc_TryInteract(),

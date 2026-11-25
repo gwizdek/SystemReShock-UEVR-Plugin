@@ -26,6 +26,7 @@
 #include "_BP_MeleeWeaponHandler_classes.hpp"
 #include "_BP_MFDMaskComponent_classes.hpp"
 #include "_BP_PowerStationInteractionSourceComponent_classes.hpp"
+#include "_BP_QuickConsumableSourceComponent_classes.hpp"
 #include "_BP_VRAvatar_classes.hpp"
 #include "_BP_VRBody_classes.hpp"
 #include "_BP_VRMeleeWeapon_classes.hpp"
@@ -95,6 +96,7 @@ inline bool BridgeWarmupAll()
 	Ok &= U_BP_LeverInteractionSourceComponent_C::BridgeWarmup();
 	Ok &= U_BP_MFDMaskComponent_C::BridgeWarmup();
 	Ok &= U_BP_PowerStationInteractionSourceComponent_C::BridgeWarmup();
+	Ok &= U_BP_QuickConsumableSourceComponent_C::BridgeWarmup();
 	Ok &= U_BP_VRMenu_C::BridgeWarmup();
 	Ok &= U_BP_VRMovementComponent_C::BridgeWarmup();
 	Ok &= U_CH_Hacker_Rig_Skeleton_AnimBlueprint_C::BridgeWarmup();

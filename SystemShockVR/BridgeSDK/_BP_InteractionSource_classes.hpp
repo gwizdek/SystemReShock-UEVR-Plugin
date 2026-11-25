@@ -10,6 +10,7 @@
 #include "../SDK/CoreUObject_classes.hpp"
 #include "../SDK/CoreUObject_structs.hpp"
 #include "_ENUM_InteractionSourceType_structs.hpp"
+#include "_ENUM_VRHand_structs.hpp"
 #include "_ENUM_VRHandPose_structs.hpp"
 
 namespace SDK
@@ -47,6 +48,8 @@ public:
 	bool& IsSnappable() { return BridgeProp_IsSnappable().ref<bool>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_IsEnabled() { static bridge::Prop Ref{ L"IsEnabled" }; return Ref; }
 	bool& IsEnabled() { return BridgeProp_IsEnabled().ref<bool>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_AllowedHands() { static bridge::Prop Ref{ L"AllowedHands" }; return Ref; }
+	TArray<E_ENUM_VRHand>& AllowedHands() { return BridgeProp_AllowedHands().ref<TArray<E_ENUM_VRHand>>(this, BridgeClass()); }
 
 	// Function Init (BlueprintCallable, BlueprintEvent)
 	static bridge::Func& BridgeFunc_Init() { static bridge::Func Ref{ L"Init", { L"Type", L"RelativeMCTransform", L"InteractionSourceTransform", L"WristTransform", L"InnerInteractionDistance", L"OuterInteractionDistance", L"InteractionPose", L"IsSnappable", L"IsEnabled" } }; return Ref; }
@@ -83,6 +86,7 @@ public:
 			&BridgeProp_InteractionPose(),
 			&BridgeProp_IsSnappable(),
 			&BridgeProp_IsEnabled(),
+			&BridgeProp_AllowedHands(),
 		});
 		Ok &= bridge::warm(Cls, {
 			&BridgeFunc_Init(),
