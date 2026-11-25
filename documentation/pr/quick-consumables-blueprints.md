@@ -141,7 +141,7 @@ change.
 |---|---|
 | `AllowedHands: array of _ENUM_VRHand` | Variable, instance editable, default [`Left`, `Right`]. The hands that may use this source. An empty array lets no hand use it. |
 | `IsHandAllowed(Hand: _ENUM_VRHand) -> Result: bool` | Pure, Const. `Contains(AllowedHands, Hand)`. |
-| `TrySnap` | Also refuses when `IsHandAllowed(InHandInteraction.Hand)` is false. |
+| `TrySnap` | Also refuses when `IsHandAllowed(InHandInteraction.Hand)` is false. A refusal only sets `Result` to false. It does not clear `IsSnapping` or `SnapStartLocation`: they belong to the hand that holds the source. Otherwise a second hand's refused grip would make the source forget the first hand, and the next grip would snap both. |
 | `InitInteractionSource` | Also copies `AllowedHands` from the `_BP_InteractionSource` object. |
 
 `_ENUM_VRHand` does not change. A value that means "both hands" in the enum would also show up in
@@ -156,9 +156,11 @@ source becomes left-hand only without editing the weapons.
 
 ### `_BP_VRBody.GetNearestInteractionSource`
 
-A new input `Hand: _ENUM_VRHand`. A source counts only when `IsHandAllowed(Hand)`: add it to the
-`AND` with `IsEnabled` and the two distances, which runs after the `IsValid` branch. So the other
-hand does not even blend its pose towards the source. `HandleInteractionSources` passes `Hand`.
+The input is `HandInteraction: _BP_HandInteractionComponent`, in place of the motion controller.
+The function measures the distance from that component, which sits on the motion controller with
+no offset. A source counts only when `IsHandAllowed(HandInteraction.Hand)` and `IsEnabled` are
+true, before the distances. So the other hand does not even blend its pose towards the source.
+`HandleInteractionSources` passes `self`.
 
 The `TrySnap` check is a second guard for a caller that does not go through
 `GetNearestInteractionSource`.
@@ -290,16 +292,18 @@ Each step can be cooked and tried in the game on its own.
    `TrySnap` check to `_BP_InteractionSourceComponent`, and the copy in
    `InitInteractionSource`. Add `AllowedHands` (default [`Left`]) to `_BP_InteractionSource`.
    Set `AllowedHands` [`Left`] on `_BP_PowerStationInteractionSourceComponent` and remove its own
-   hand check. Add the `Hand` input to `GetNearestInteractionSource` and pass `Hand` in
-   `HandleInteractionSources`.
+   hand check. Make the input of `GetNearestInteractionSource` the hand interaction
+   (`HandInteraction`) and pass `self` in `HandleInteractionSources`. In `TrySnap`, let a
+   refusal only set `Result` to false.
 2. **The release fix.** Add the `TryRelease` call to the busy-hand branch of
    `HandleInteractionSources`. Cook and check that handguards, levers and power stations work as
    before, now with the left hand only where the table says so.
 3. **Sockets.** Add `MedipatchSlotSocket` and `BatterySlotSocket` to `_CH_Hacker_Rig_Skeleton`.
    Preview `DermalPatch_Rig` on the medipatch socket in the skeleton editor. The battery mesh is
    not in the project, so the battery socket is placed by eye and tuned in the game (step 9).
-4. **Hand animations.** Copy the three hand animations (see "Hand animations and
-   `_CH_Hacker_Rig_Skeleton_AnimBlueprint`"). Nothing uses them yet.
+4. **Hand animations.** Copy the three hand animations, add the two `_ENUM_VRHandPose` entries
+   and the anim BP pins (see "Hand animations and `_CH_Hacker_Rig_Skeleton_AnimBlueprint`").
+   Nothing sets the poses yet.
 
 Save everything and close the editor.
 
@@ -334,17 +338,15 @@ You then open the editor, check the generated assets, and commit them in the Unr
 7. **The VR body.** Add the four components, `bQuickConsumablesEnabled`,
    `InitializeQuickConsumables`, `UpdateQuickConsumables`, `SetQuickConsumablesEnabled`,
    `SetPreferICadBattery` and `CustomEvent_BagChanged`. Bind and unbind in BeginPlay and
-   EndPlay. For now set `InteractionPose` to `AccessCard` on both sources: it is an existing hand
-   pose, so snapping can be tested before the new poses are wired.
+   EndPlay. Set `InteractionPose` to `MedipatchHold` and `BatteryHold`.
 8. **Compile, cook, deploy.** In the game, call `ShowCollisionSpheres(true)` on both sources
    (UEVR MCP) to see the spheres.
 9. **Tune.** Set `InteractionSourceTransform` (the sphere the hand must reach) and
    `WristTransform` (where the snapped wrist goes) on each source, and the mesh offsets, until
    the snapped hand holds the item. `OuterInteractionDistance` and `InnerInteractionDistance`
    start at the defaults, 8 and 5.
-10. **Hand poses.** Add the two `_ENUM_VRHandPose` entries, add the anim BP pins with the
-    animations from step 4, and set `InteractionPose` on the sources to `MedipatchHold` and
-    `BatteryHold`. This step can come after the plugin works with the placeholder pose.
+10. **Hand poses.** Edit the three animations from step 4 where the `CanGrab` copies do not fit
+    the item. This step can come after the plugin works.
 
 ### In the repository
 
@@ -404,6 +406,8 @@ The full test plan is in `quick-consumables.md`. The Blueprint part adds:
 - **Release fix.** Snap the left hand to the medipatch, then pick a battery in the item selector,
   so the game puts it in the left hand. After the battery is used or holstered, the left hand
   snaps to the medipatch again.
+- **One hand per source.** Snap the right hand to the battery, then grip it twice with the left
+  hand: the left hand does not snap. The same with a lever.
 - **Full.** At full health, and at 98 % of it, the medipatch trigger gives the refuse pulse and
   uses nothing. The same for the battery at full energy. Below 97 %, the use works.
 - **Bag change shows and hides.** With none of either: no slot shows. Pick up a medipatch: the
