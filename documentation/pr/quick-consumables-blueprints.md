@@ -206,13 +206,14 @@ Two new entries at the end, so the existing values stay: `MedipatchHold` (18) an
 |---|---|---|---|
 | `ItemClasses` | Array of class of `ITEM_ConsumableBase` | empty | The exact item classes this slot offers, the preferred one first. Instance editable. |
 | `SlotMesh` | `SkeletalMeshComponent` reference | None | The mesh that shows the item on the body. Set by the VR body. |
-| `ShownClass` | Class of `ITEM_ConsumableBase` | None | The class whose mesh `SlotMesh` shows now. |
+| `ShownClass` | Class (of `Object`) | None | The class whose mesh `SlotMesh` shows now. A plain class, because `GetObjectClass` returns one and the graph only compares it. |
 
 | Function | What it does |
 |---|---|
+| `GetInventory(Character: PAWN_SystemShockCharacter) -> Inventory: COMP_Inventory` | Const. Casts `Character` to `PAWN_Hacker_Simple` and returns its `COMP_HackerInventory`, or None when the cast fails. |
 | `FindStackOfClass(Inventory: COMP_Inventory, ItemClass: class) -> Stack: ITEM_ConsumableBase` | Const. For each valid bag in `Inventory.Bags` that is not the overflow bag: `FindItem(ItemClass, false, false)`. Returns the first item found, cast to `ITEM_ConsumableBase`, or None. |
 | `FindStack(Inventory: COMP_Inventory) -> Stack: ITEM_ConsumableBase` | Const. `FindStackOfClass` for each class in `ItemClasses`, in order; returns the first stack found. So a preferred class wins whenever the player has one, and the next class is used only when there is none. |
-| `CanUse(Character: PAWN_SystemShockCharacter) -> Result: bool` | Const. Cast `Character` to `PAWN_Hacker_Simple`; false when it fails. False when `COMP_HackerInventory.IsEquipmentDisabled`, or when `FindStack` finds nothing. Otherwise true. Full health or energy is the plugin's check. |
+| `CanUse(Character: PAWN_SystemShockCharacter) -> Result: bool` | Const. False when `GetInventory` gives None, when `IsEquipmentDisabled`, or when `FindStack` finds nothing. Otherwise true. Full health or energy is the plugin's check. |
 | `TryUse(Character: PAWN_SystemShockCharacter) -> Result: bool` | False when not `CanUse`. Otherwise `FindStack(...).UseConsumable(Character)` and true. |
 | `ShowStack(Stack: ITEM_ConsumableBase)` | When the class of `Stack` is not `ShownClass`: `SlotMesh.SetSkeletalMesh(Stack.GetDisplayMesh())`, then `SetMaterial` with `Stack.DisplayMeshMaterial` on every material slot, as `_BP_VRBody.ShowSlotMesh` does, and store the class in `ShownClass`. |
 | `UpdateSlot(Inventory: COMP_Inventory, Enabled: bool)` | `Stack = FindStack(Inventory)`, `Shown = Enabled AND IsValid(Stack)`. When shown, `ShowStack(Stack)`. Sets `IsEnabled` to `Shown` and `SlotMesh` visibility to `Shown`. When not shown, `IsSnapping` is true, `HandInteractionRef` is valid and its `ActiveInteractionSource` is this source: `HandInteractionRef.TryRelease()`. |
