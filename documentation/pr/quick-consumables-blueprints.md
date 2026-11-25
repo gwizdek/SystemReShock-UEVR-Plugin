@@ -21,8 +21,8 @@ it with the grip. The plugin keeps the 1 s trigger hold and then asks the source
   `_BP_ExplosivesHandlerComponent`. The other Blueprint changes are made by hand.
 - **Full health or energy is checked by the plugin.** At 97 % or more of the maximum the use is
   refused. A mod Blueprint cannot read the attributes (see "The items").
-- **Allowed hand.** Every interaction source gets `AllowedHand` (`Left`, `Right` or the new
-  `Both`). The medipatch takes the left hand only, the battery either hand.
+- **Allowed hands.** Every interaction source gets `AllowedHands`, an array of `_ENUM_VRHand`.
+  The medipatch takes the left hand only, the battery either hand.
 - **Preferred battery.** A new VR option, Preferred Battery (Regular or ICad), says which battery
   the slot offers when the player has both. With only one kind, the slot offers that one.
 
@@ -135,34 +135,22 @@ change.
 
 ## Target
 
-### `_ENUM_VRHand`
-
-A new entry at the end: `Both` (2). `Left` (0) and `Right` (1) keep their values.
-
-It does not change any behaviour, because no variable that exists today can hold `Both`:
-
-| Where a hand value is read | Why `Both` never gets there |
-|---|---|
-| `Select` nodes on a hand: `_BP_HandInteractionComponent` (`GetHandName`, the highlighter in `TryGrab`), `_BP_VRBody` (`GetProjectileTrace`, `IsTwoHandingMeleeWeapon` on `MainHand`), `_BP_InteractablesHighlighter` (log text) | The editor adds a `Both` pin to each. It stays unconnected and gives the default (None, empty text). The input is always a hand component's `Hand`, `MainHand`, or the plugin's `Left`/`Right`. |
-| `_BP_HandInteractionComponent`: weapon `OutHand == Hand` (`HandleEventWeaponDrawn`, `HandleEventWeaponHolstered`) | No weapon returns `Both` from `GetDefaultParams`. |
-| The plugin | `E_ENUM_VRHand` gets `Both = 2` after the BridgeSDK regeneration. The plugin passes only `Left` and `Right` (`vr_projectile_trace.cpp`), and has its own `VRHand`. |
-
-No Blueprint loops over the enum. No array is indexed by a hand. The only risk is a later
-mistake: the functions that take a hand (`ProjectileTrace`, `StartProjectileTrace`, ...) now
-offer `Both` in their dropdown, and with it they would select None.
-
 ### `_BP_InteractionSourceComponent`
 
 | Member | What it is |
 |---|---|
-| `AllowedHand: _ENUM_VRHand` | Variable, instance editable, default `Both`. The hand that may use this source. |
-| `IsHandAllowed(Hand: _ENUM_VRHand) -> Result: bool` | Pure, Const. `AllowedHand == Both OR AllowedHand == Hand`. |
+| `AllowedHands: array of _ENUM_VRHand` | Variable, instance editable, default [`Left`, `Right`]. The hands that may use this source. An empty array lets no hand use it. |
+| `IsHandAllowed(Hand: _ENUM_VRHand) -> Result: bool` | Pure, Const. `Contains(AllowedHands, Hand)`. |
 | `TrySnap` | Also refuses when `IsHandAllowed(InHandInteraction.Hand)` is false. |
-| `InitInteractionSource` | Also copies `AllowedHand` from the `_BP_InteractionSource` object. |
+| `InitInteractionSource` | Also copies `AllowedHands` from the `_BP_InteractionSource` object. |
+
+`_ENUM_VRHand` does not change. A value that means "both hands" in the enum would also show up in
+every function that takes one hand (`ProjectileTrace`, `GetProjectileTrace`, ...), where it means
+nothing. The array keeps the enum to real hands.
 
 ### `_BP_InteractionSource`
 
-A new variable `AllowedHand: _ENUM_VRHand`, default `Left`. The weapons' anim BPs hold
+A new variable `AllowedHands: array of _ENUM_VRHand`, default [`Left`]. The weapons' anim BPs hold
 instances of this class. They keep the class default unless they set their own, so every weapon
 source becomes left-hand only without editing the weapons.
 
@@ -181,15 +169,15 @@ In the branch for a busy hand, before it clears `ActiveInteractionSource`: when
 `IsSnappedToInteractionSource` is true and `ActiveInteractionSource` is valid, call
 `ActiveInteractionSource.TryRelease()`. This closes the gap described under "The hand".
 
-### Allowed hand of each source
+### Allowed hands of each source
 
-| Source | `AllowedHand` | Where it is set |
+| Source | `AllowedHands` | Where it is set |
 |---|---|---|
-| Weapon handguard (`GunOffhandGrip`, `MeleeOffhandGrip`) | `Left` | The default of `_BP_InteractionSource`, copied by `InitInteractionSource`. |
-| Lever | `Both` | The default of `_BP_InteractionSourceComponent`. |
-| Power station | `Left` | The class default of `_BP_PowerStationInteractionSourceComponent`. Its own `Hand == Left` check in `TryInteract` then has no use and goes: only the left hand ever gets the source. |
-| `MedipatchSource` | `Left` | The component in `_BP_VRBody`. |
-| `BatterySource` | `Both` | The component in `_BP_VRBody`. |
+| Weapon handguard (`GunOffhandGrip`, `MeleeOffhandGrip`) | [`Left`] | The default of `_BP_InteractionSource`, copied by `InitInteractionSource`. |
+| Lever | [`Left`, `Right`] | The default of `_BP_InteractionSourceComponent`. |
+| Power station | [`Left`] | The class default of `_BP_PowerStationInteractionSourceComponent`. Its own `Hand == Left` check in `TryInteract` then has no use and goes: only the left hand ever gets the source. |
+| `MedipatchSource` | [`Left`] | The component in `_BP_VRBody`. |
+| `BatterySource` | [`Left`, `Right`] | The component in `_BP_VRBody`. |
 
 The weapon handguard and the power station are now fixed to the left hand. With `MainHand` set
 to `Left`, the right hand could not reach a handguard. The VR body has no left-handed mode
@@ -241,9 +229,9 @@ Components, all under `VRBodyMesh`:
 | Component | Class | Socket | Settings |
 |---|---|---|---|
 | `MedipatchSlotMesh` | `SkeletalMeshComponent` | `MedipatchSlotSocket` | Mesh `DermalPatch_Rig` for the editor preview; `ShowStack` sets the mesh and the material in the game. Visible false. No collision. |
-| `MedipatchSource` | `_BP_QuickConsumableSourceComponent` | `MedipatchSlotSocket` | `Type` QuickMedipatch, `AllowedHand` Left, `ItemClasses` [`PATCH_Medipatch_C`], `IsSnappable` true, `IsEnabled` false, `InteractionPose` see step 10. |
+| `MedipatchSource` | `_BP_QuickConsumableSourceComponent` | `MedipatchSlotSocket` | `Type` QuickMedipatch, `AllowedHands` [Left], `ItemClasses` [`PATCH_Medipatch_C`], `IsSnappable` true, `IsEnabled` false, `InteractionPose` see step 10. |
 | `BatterySlotMesh` | `SkeletalMeshComponent` | `BatterySlotSocket` | No mesh: the battery mesh is not in the Unreal project. `ShowStack` sets the mesh and the material in the game. Visible false. No collision. |
-| `BatterySource` | `_BP_QuickConsumableSourceComponent` | `BatterySlotSocket` | `Type` QuickBattery, `AllowedHand` Both, `ItemClasses` [`ITEM_BatteryPack_C`, `ITEM_ICadBattery_C`], `IsSnappable` true, `IsEnabled` false, `InteractionPose` see step 10. |
+| `BatterySource` | `_BP_QuickConsumableSourceComponent` | `BatterySlotSocket` | `Type` QuickBattery, `AllowedHands` [Left, Right], `ItemClasses` [`ITEM_BatteryPack_C`, `ITEM_ICadBattery_C`], `IsSnappable` true, `IsEnabled` false, `InteractionPose` see step 10. |
 
 | Variable | Type | Default | What it is |
 |---|---|---|---|
@@ -298,13 +286,12 @@ last.
 
 Each step can be cooked and tried in the game on its own.
 
-1. **Allowed hand.** Add `Both` to `_ENUM_VRHand`. Add `AllowedHand`, `IsHandAllowed` and the
+1. **Allowed hands.** Add `AllowedHands` (default [`Left`, `Right`]), `IsHandAllowed` and the
    `TrySnap` check to `_BP_InteractionSourceComponent`, and the copy in
-   `InitInteractionSource`. Add `AllowedHand` (default `Left`) to `_BP_InteractionSource`. Set
-   `AllowedHand` `Left` on `_BP_PowerStationInteractionSourceComponent` and remove its own hand
-   check. Add the `Hand` input to `GetNearestInteractionSource` and pass `Hand` in
-   `HandleInteractionSources`. Use "Refresh All Nodes" and compile every Blueprint that has a
-   `Select` on a hand (see the table under `_ENUM_VRHand`).
+   `InitInteractionSource`. Add `AllowedHands` (default [`Left`]) to `_BP_InteractionSource`.
+   Set `AllowedHands` [`Left`] on `_BP_PowerStationInteractionSourceComponent` and remove its own
+   hand check. Add the `Hand` input to `GetNearestInteractionSource` and pass `Hand` in
+   `HandleInteractionSources`.
 2. **The release fix.** Add the `TryRelease` call to the busy-hand branch of
    `HandleInteractionSources`. Cook and check that handguards, levers and power stations work as
    before, now with the left hand only where the table says so.
@@ -364,8 +351,7 @@ You then open the editor, check the generated assets, and commit them in the Unr
 After round 3 is cooked:
 
 1. **BridgeSDK.** Regenerate the headers (`tools\UEVRBridgeGen\Generate.ps1`): the new class, the
-   new VR body members, `AllowedHand`, and the new entries of `_ENUM_VRHand` and
-   `_ENUM_VRHandPose`. Update the `GetNearestInteractionSource` example in
+   new VR body members, `AllowedHands`, and the new entries of `_ENUM_VRHandPose`. Update the `GetNearestInteractionSource` example in
    `tools\UEVRBridgeGen\README.md` to the new signature.
 2. **The plugin's quick use** (`vr_quick_consumables.cpp`):
    - `snapped_kind`: the hand's `ActiveInteractionSource` is a quick source when its class is
@@ -408,8 +394,8 @@ After round 3 is cooked:
 
 The full test plan is in `quick-consumables.md`. The Blueprint part adds:
 
-- **No regression from `Both`.** Rifle handguard, pipe two-handing, a lever and a power station
-  work as before with the left hand. The log shows no "Accessed None" from a `Select` on a hand.
+- **No regression.** Rifle handguard, pipe two-handing, a lever and a power station work as
+  before with the left hand.
 - **Allowed hand.** The right hand does not blend its pose towards a power station, a handguard
   or the medipatch slot, and does not snap to them. Both hands snap to the battery slot and to a
   lever.
