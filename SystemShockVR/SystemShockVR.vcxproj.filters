@@ -231,6 +231,9 @@
     <ClInclude Include="vr_attributes.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="vr_quick_consumable_effect.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="vr_quick_consumables.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -618,6 +621,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="vr_attributes.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="vr_quick_consumable_effect.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="vr_quick_consumables.cpp">

@@ -1025,12 +1025,13 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
 
         }
 
-        // Quick consumables: a hand snapped to the medipatch or the battery pack on the VR body
-        // uses one with a 1 s trigger hold. That trigger reaches neither the game nor the throws.
-        const bool right_quick_use = VRQuickConsumables::handle_trigger(game_context(), VRHand::Right,
-            m_gamepad_right_trigger.is_pressed() || m_gamepad_right_trigger.is_held());
-        const bool left_quick_use = VRQuickConsumables::handle_trigger(game_context(), VRHand::Left,
-            m_gamepad_left_trigger.is_pressed() || m_gamepad_left_trigger.is_held());
+        // Quick consumables: a hand snapped to the medipatch or the battery on the VR body uses
+        // one when its grip stays held for 1 s. That grip's release is not a grip gesture. The
+        // right hand's release gestures need a held weapon, so only the left result is used.
+        VRQuickConsumables::handle_grip(game_context(), VRHand::Right,
+            m_gamepad_right_shoulder.is_pressed() || m_gamepad_right_shoulder.is_held());
+        const bool left_quick_grip = VRQuickConsumables::handle_grip(game_context(), VRHand::Left,
+            m_gamepad_left_shoulder.is_pressed() || m_gamepad_left_shoulder.is_held());
 
         // Physical throw: the trigger of the hand holding a grenade arms it while the grip is
         // held, and releasing the grip throws it. The game must not see that trigger.
@@ -1039,7 +1040,7 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
             .grip_released = m_gamepad_right_shoulder.is_released(),
             .trigger_pressed = m_gamepad_right_trigger.is_pressed(),
         });
-        if (right_throw.mute_trigger || right_quick_use) {
+        if (right_throw.mute_trigger) {
             m_gamepad_right_trigger.mute_state(state);
         }
         else {
@@ -1054,7 +1055,7 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
             .grip_released = m_gamepad_left_shoulder.is_released(),
             .trigger_pressed = m_gamepad_left_trigger.is_pressed(),
         });
-        if (!left_throw.mute_trigger && !left_quick_use) {
+        if (!left_throw.mute_trigger) {
             // Aimed throw: the press arms the held explosive, the release throws it.
             VRAimedThrow::handle_trigger(game_context(), VRHand::Left,
                 m_gamepad_left_trigger.is_pressed(), m_gamepad_left_trigger.is_released());
@@ -1110,11 +1111,10 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
         }
 
         // Left Trigger: holding it shows the expanded minimap, except while the left hand holds an
-        // explosive, which the trigger arms, or is snapped to a quick consumable, which the
-        // trigger uses. The game's ADS binding must not see it; auto ADS calls the aim input
-        // events itself.
+        // explosive, which the trigger arms. The game's ADS binding must not see it; auto ADS
+        // calls the aim input events itself.
         const bool left_holds_explosive = VROffhandExplosive::held(game_context(), VRHand::Left) != nullptr;
-        VRMinimap::set_expanded(!left_holds_explosive && !left_quick_use && (m_gamepad_left_trigger.is_pressed() || m_gamepad_left_trigger.is_held()));
+        VRMinimap::set_expanded(!left_holds_explosive && (m_gamepad_left_trigger.is_pressed() || m_gamepad_left_trigger.is_held()));
         m_gamepad_left_trigger.mute_state(state);
 
         // Right Shoulder
@@ -1177,10 +1177,11 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
             g_vr_body->HandInteractionLeft()->SelectedPose() = E_ENUM_VRHandPose::NewEnumerator3;
 
             // toggle energy shield gesture, unless TryGrab has just taken an explosive from the
-            // body slot, which can be close to the right wrist
+            // body slot, which can be close to the right wrist, or snapped to a quick consumable
             if (
                 g_vr_body->HandInteractionLeft()->HeldGrabComponent() == nullptr &&
                 VROffhandExplosive::held(game_context(), VRHand::Left) == nullptr &&
+                !VRQuickConsumables::is_snapped(game_context(), VRHand::Left) &&
                 g_vr_body->HandInteractionLeft()->IsReachingSocket(UKismetStringLibrary::Conv_StringToName(L"RightInnerWristSocket"), 5.0f)
                 ) {
 
@@ -1206,8 +1207,10 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
                 g_vr_body->HackerPawn()->InpActEvt_Real_ToggleEquip_K2Node_InputActionEvent_64(h_key_name);
             }
 
-            // toggle VisionUnit gesture
+            // toggle VisionUnit gesture; not when the grip held a quick consumable, which the
+            // snapped hand does not count as held
             if (
+                !left_quick_grip &&
                 g_vr_body->HandInteractionLeft()->IsReachingBackpack() &&
                 g_vr_body->HandInteractionLeft()->HeldItemCategory() == E_ENUM_ItemCategory::NewEnumerator4 // None
                 ) {

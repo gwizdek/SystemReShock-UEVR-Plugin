@@ -220,6 +220,7 @@
     <ClInclude Include="vr_game_context.hpp" />
     <ClInclude Include="vr_offhand_explosive.hpp" />
     <ClInclude Include="vr_attributes.hpp" />
+    <ClInclude Include="vr_quick_consumable_effect.hpp" />
     <ClInclude Include="vr_quick_consumables.hpp" />
     <ClInclude Include="vr_throwable.hpp" />
     <ClInclude Include="vr_projectile_trace.hpp" />
@@ -355,6 +356,7 @@
     <ClCompile Include="vr_game_context.cpp" />
     <ClCompile Include="vr_offhand_explosive.cpp" />
     <ClCompile Include="vr_attributes.cpp" />
+    <ClCompile Include="vr_quick_consumable_effect.cpp" />
     <ClCompile Include="vr_quick_consumables.cpp" />
     <ClCompile Include="vr_throwable.cpp" />
     <ClCompile Include="vr_projectile_trace.cpp" />

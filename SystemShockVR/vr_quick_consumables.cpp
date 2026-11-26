@@ -10,6 +10,7 @@
 
 #include "uevr/API.hpp"
 #include "plugin_utils.hpp"
+#include "vr_quick_consumable_effect.hpp"
 
 using namespace SDK;
 using namespace uevr;
@@ -22,18 +23,20 @@ using Clock = std::chrono::steady_clock;
 constexpr float kRefusePulseGap = 0.15f;
 
 const QuickConsumableKind kKinds[] = {
-    { .name = "medipatch", .type = E_ENUM_InteractionSourceType::QuickMedipatch, .attribute = VRAttribute::Health },
-    { .name = "battery", .type = E_ENUM_InteractionSourceType::QuickBattery, .attribute = VRAttribute::Energy },
+    { .name = "medipatch", .type = E_ENUM_InteractionSourceType::QuickMedipatch, .attribute = VRAttribute::Health,
+      .use_effect = nullptr },
+    { .name = "battery", .type = E_ENUM_InteractionSourceType::QuickBattery, .attribute = VRAttribute::Energy,
+      .use_effect = L"/Game/Art/FirstPerson/Animations/BatteryPack/NS_BatteryHackerFX.NS_BatteryHackerFX" },
 };
 
-// What one hand does with its trigger while it is snapped to a quick consumable.
+// What one hand does with its grip while it is snapped to a quick consumable.
 struct HoldState {
     const QuickConsumableKind* kind{ nullptr };
     Clock::time_point start{};
     bool counting{ false };
-    // This press used an item or was refused. The next use needs a new trigger press.
+    // This hold used an item or was refused. The next use needs the grip released and held again.
     bool done{ false };
-    // The second pulse of a refused press is still to come.
+    // The second pulse of a refused hold is still to come.
     bool second_pulse_due{ false };
 };
 
@@ -53,7 +56,7 @@ void haptic_pulse(VRHand hand, float duration, float amplitude) {
     vr->trigger_haptic_vibration(0.0f, duration, 1.0f, amplitude, source);
 }
 
-// A refused press: one weak pulse now, the second one kRefusePulseGap later.
+// A refused hold: one weak pulse now, the second one kRefusePulseGap later.
 void start_refuse_pulses(HoldState& state, VRHand hand) {
     haptic_pulse(hand, 0.04f, 0.25f);
     state.start = Clock::now();
@@ -69,38 +72,47 @@ void play_second_refuse_pulse(HoldState& state, VRHand hand) {
 
 } // namespace
 
-bool VRQuickConsumables::handle_trigger(const GameContext& context, VRHand hand, bool trigger_down) {
+bool VRQuickConsumables::handle_grip(const GameContext& context, VRHand hand, bool grip_down) {
     HoldState& state = hold(hand);
     U_BP_QuickConsumableSourceComponent_C* source = snapped_source(context, hand);
     const QuickConsumableKind* kind = source != nullptr ? kind_of(source) : nullptr;
     if (kind == nullptr) {
+        // The hand may already have let go on the frame its grip is released.
+        const bool released_quick_grip = state.kind != nullptr && !grip_down;
         state = {};
-        return false;
+        return released_quick_grip;
     }
     play_second_refuse_pulse(state, hand);
-    if (!trigger_down || state.kind != kind) {
+    if (!grip_down || state.kind != kind) {
         state = { .kind = kind, .start = state.start, .second_pulse_due = state.second_pulse_due };
     }
-    if (!trigger_down || state.done) {
+    if (!grip_down || state.done) {
         return true;
     }
     if (!state.counting) {
-        if (!can_use(context, source, *kind)) {
-            state.done = true;
-            start_refuse_pulses(state, hand);
-            return true;
-        }
         state.counting = true;
         state.start = Clock::now();
-        haptic_pulse(hand, 0.05f, 0.3f);
         return true;
     }
     if (seconds_since(state.start) >= kHoldSeconds) {
         state.counting = false;
         state.done = true;
-        use(context, hand, source, *kind);
+        finish_hold(context, hand, source, *kind);
     }
     return true;
+}
+
+bool VRQuickConsumables::is_snapped(const GameContext& context, VRHand hand) {
+    return snapped_source(context, hand) != nullptr;
+}
+
+// After the hold: the use with one quick pulse, or two weak pulses when it is refused.
+void VRQuickConsumables::finish_hold(const GameContext& context, VRHand hand, U_BP_QuickConsumableSourceComponent_C* source, const QuickConsumableKind& kind) {
+    if (!can_use(context, source, kind)) {
+        start_refuse_pulses(hold(hand), hand);
+        return;
+    }
+    use(context, hand, source, kind);
 }
 
 void VRQuickConsumables::set_in_play(const GameContext& context, bool in_play) {
@@ -154,8 +166,10 @@ bool VRQuickConsumables::can_use(const GameContext& context, U_BP_QuickConsumabl
     return result;
 }
 
-// The source's TryUse calls the item's own UseConsumable: the effect, the sound and one item out
-// of the bag. The bag change then updates the slot, which lets the hand go after the last item.
+// The source's TryUse calls the item's own UseConsumable (the effect and one item out of the bag)
+// and plays the use sounds. The plugin adds the montage's visual effect, which a Blueprint cannot
+// move to the left hand. The bag change then updates the slot, which lets the hand go after the
+// last item.
 void VRQuickConsumables::use(const GameContext& context, VRHand hand, U_BP_QuickConsumableSourceComponent_C* source, const QuickConsumableKind& kind) {
     bool used = false;
     source->TryUse(context.pawn, &used);
@@ -163,6 +177,7 @@ void VRQuickConsumables::use(const GameContext& context, VRHand hand, U_BP_Quick
         API::get()->log_warn("[vr_quick_consumables][use] %s hand: the %s was not used", VRControllers::hand_name(hand), kind.name);
         return;
     }
-    haptic_pulse(hand, 0.15f, 1.0f);
+    haptic_pulse(hand, 0.08f, 0.7f);
+    VRQuickConsumableEffect::play(context, hand, kind.use_effect);
     API::get()->log_warn("[vr_quick_consumables][use] %s hand used a %s", VRControllers::hand_name(hand), kind.name);
 }
