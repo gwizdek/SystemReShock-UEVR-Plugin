@@ -16,6 +16,7 @@ class UCOMP_Inventory_C;
 class UITEM_ConsumableBase_C;
 class UObject;
 class USkeletalMeshComponent;
+class USoundBase;
 
 // BlueprintGeneratedClass /Game/Mods/VRBody/InteractionSources/_BP_QuickConsumableSourceComponent._BP_QuickConsumableSourceComponent_C
 class U_BP_QuickConsumableSourceComponent_C final : public U_BP_InteractionSourceComponent_C
@@ -38,6 +39,8 @@ public:
 	class USkeletalMeshComponent*& SlotMesh() { return BridgeProp_SlotMesh().ref<class USkeletalMeshComponent*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_ShownClass() { static bridge::Prop Ref{ L"ShownClass" }; return Ref; }
 	TSubclassOf<class UObject>& ShownClass() { return BridgeProp_ShownClass().ref<TSubclassOf<class UObject>>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_UseSounds() { static bridge::Prop Ref{ L"UseSounds" }; return Ref; }
+	TArray<class USoundBase*>& UseSounds() { return BridgeProp_UseSounds().ref<TArray<class USoundBase*>>(this, BridgeClass()); }
 
 	// Function SetItemClasses (BlueprintCallable, BlueprintEvent)
 	static bridge::Func& BridgeFunc_SetItemClasses() { static bridge::Func Ref{ L"SetItemClasses", { L"Classes", L"Inventory", L"Enabled" } }; return Ref; }
@@ -138,6 +141,7 @@ public:
 			&BridgeProp_ItemClasses(),
 			&BridgeProp_SlotMesh(),
 			&BridgeProp_ShownClass(),
+			&BridgeProp_UseSounds(),
 		});
 		Ok &= bridge::warm(Cls, {
 			&BridgeFunc_SetItemClasses(),

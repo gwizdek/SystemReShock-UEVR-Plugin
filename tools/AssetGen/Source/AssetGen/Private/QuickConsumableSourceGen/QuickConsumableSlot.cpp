@@ -18,6 +18,19 @@ using QuickConsumableBuild::PinOf;
 
 namespace QuickConsumableSlotDetail
 {
+// The patch and battery materials read their EmissiveStrength from the mesh's custom primitive
+// data at this index. The game's pawn sets it to 1 on its weapon mesh (SetEmissiveStrength); at
+// the default 0 the item's logo does not glow.
+constexpr int32 EmissiveStrengthIndex = 5;
+
+UK2Node_CallFunction* SetSlotEmissive(FExplosivesGraph& G)
+{
+    UK2Node_CallFunction* Node = G.On(G.Var(QCN::SlotMesh), UPrimitiveComponent::StaticClass(), TEXT("SetCustomPrimitiveDataFloat"));
+    G.SetDefault(Node, TEXT("DataIndex"), FString::FromInt(EmissiveStrengthIndex));
+    G.SetDefault(Node, TEXT("Value"), TEXT("1.0"));
+    return Node;
+}
+
 UK2Node_CallFunction* SetSlotVisible(FExplosivesGraph& G, bool bVisible)
 {
     UK2Node_CallFunction* Node = G.On(G.Var(QCN::SlotMesh), USceneComponent::StaticClass(), TEXT("SetVisibility"));
@@ -32,7 +45,8 @@ UK2Node_VariableSet* SetEnabled(FExplosivesGraph& G, bool bEnabled)
     return Node;
 }
 
-// The item's mesh, and its material on every slot of the mesh, as _BP_VRBody.ShowSlotMesh does.
+// The item's mesh with its glowing logo, and its material on every slot of the mesh, as
+// _BP_VRBody.ShowSlotMesh does.
 // Only when the class differs from the one shown: both batteries share a mesh but not a material.
 void BuildShowStack(FExplosivesGraph& G, const FQuickConsumableRefs& Refs)
 {
@@ -48,12 +62,14 @@ void BuildShowStack(FExplosivesGraph& G, const FQuickConsumableRefs& Refs)
     UK2Node_CallFunction* SetMesh = G.On(G.Var(QCN::SlotMesh), USkeletalMeshComponent::StaticClass(), TEXT("SetSkeletalMesh"));
     G.Link(G.Out(G.On(Stack, Refs.Consumable, TEXT("GetDisplayMesh")), TEXT("SkeletalMesh")), G.In(SetMesh, TEXT("NewMesh")));
     G.Exec(Changed->GetThenPin(), SetMesh);
+    UK2Node_CallFunction* Emissive = SetSlotEmissive(G);
+    G.Then(SetMesh, Emissive);
     UK2Node_CallFunction* Count = G.On(G.Var(QCN::SlotMesh), UPrimitiveComponent::StaticClass(), TEXT("GetNumMaterials"));
     UK2Node_CallFunction* Last = G.Library(UKismetMathLibrary::StaticClass(), TEXT("Subtract_IntInt"));
     G.Link(G.ReturnValue(Count), G.In(Last, TEXT("A")));
     G.SetDefault(Last, TEXT("B"), TEXT("1"));
     UK2Node_MacroInstance* Loop = QuickConsumableBuild::ForLoop(G, Refs, G.ReturnValue(Last));
-    G.Link(G.Out(SetMesh, UEdGraphSchema_K2::PN_Then), QuickConsumableBuild::ExecIn(Loop));
+    G.Link(G.Out(Emissive, UEdGraphSchema_K2::PN_Then), QuickConsumableBuild::ExecIn(Loop));
 
     UK2Node_CallFunction* SetMaterial = G.On(G.Var(QCN::SlotMesh), UPrimitiveComponent::StaticClass(), TEXT("SetMaterial"));
     G.Link(PinOf(Loop, TEXT("Index")), G.In(SetMaterial, TEXT("ElementIndex")));

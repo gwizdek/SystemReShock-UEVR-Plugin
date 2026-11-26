@@ -24,6 +24,13 @@ constexpr const TCHAR* Medipatch = TEXT("/Game/Blueprints/Inventory/Items/Patche
 constexpr const TCHAR* BatteryPack = TEXT("/Game/Blueprints/Inventory/Items/Batteries/ITEM_BatteryPack");
 constexpr const TCHAR* ICadBattery = TEXT("/Game/Blueprints/Inventory/Items/Batteries/ITEM_ICadBattery");
 
+// Stand-ins of the game's cues that the VR body puts into the sources' UseSounds.
+constexpr const TCHAR* UseSounds[] = {
+    TEXT("/Game/Sound/Interactable/Item/Interactable_Item_Dermal_Patch_Use_Cue"),
+    TEXT("/Game/Sound/Interactable/Item/Interactable_Item_Dermal_Patch_Apply_Cue"),
+    TEXT("/Game/Sound/Interactable/Item/BatteryPack/Interactable_Item_BatteryPack_Blue_Use_Cue"),
+};
+
 constexpr const TCHAR* StandardMacros = TEXT("/Engine/EditorBlueprintResources/StandardMacros.StandardMacros");
 } // namespace QuickConsumablePaths
 

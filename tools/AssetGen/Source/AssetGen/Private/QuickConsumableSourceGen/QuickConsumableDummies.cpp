@@ -9,6 +9,7 @@
 #include "MenuGen/MenuGenBlueprint.h"
 #include "MenuGen/MenuGenTypes.h"
 #include "QuickConsumableRefs.h"
+#include "Sound/SoundCue.h"
 
 using namespace MenuGenPins;
 namespace QCPaths = QuickConsumablePaths;
@@ -144,6 +145,27 @@ bool MakeItems(UClass* ItemBase, UClass* Character)
     return MakeEmpty(QCPaths::Medipatch, DermalPatch) != nullptr
         && MakeEmpty(QCPaths::ICadBattery, BatteryPack) != nullptr;
 }
+// An empty sound cue at the game's path, so the VR body can pick it. Kept when it exists.
+bool MakeSoundStandIn(const TCHAR* Path)
+{
+    if (AssetGenAsset::Exists(Path))
+    {
+        UE_LOG(LogAssetGen, Display, TEXT("Kept existing %s"), Path);
+        return true;
+    }
+    UPackage* Package = AssetGenAsset::NewPackage(Path);
+    USoundCue* Cue = NewObject<USoundCue>(Package, *AssetGenAsset::NameOf(Path), RF_Public | RF_Standalone);
+    return Cue != nullptr && AssetGenAsset::Save(Cue, {});
+}
+
+bool MakeSoundStandIns()
+{
+    for (const TCHAR* Path : QCPaths::UseSounds)
+    {
+        if (!MakeSoundStandIn(Path)) return false;
+    }
+    return true;
+}
 } // namespace QuickConsumableDummiesDetail
 
 bool QuickConsumableDummies::Generate()
@@ -153,5 +175,5 @@ bool QuickConsumableDummies::Generate()
     UClass* Character = FQuickConsumableRefs::LoadClass(QCPaths::Character);
     if (ItemBase == nullptr || Character == nullptr) return false;
     UClass* Bag = MakeBag(ItemBase);
-    return Bag != nullptr && CompleteInventory(Bag) && MakeItems(ItemBase, Character);
+    return Bag != nullptr && CompleteInventory(Bag) && MakeItems(ItemBase, Character) && MakeSoundStandIns();
 }

@@ -11,6 +11,7 @@
 #include "MenuGen/MenuGenGraph.h"
 #include "MenuGen/MenuGenTypes.h"
 #include "QuickConsumableRefs.h"
+#include "Sound/SoundBase.h"
 
 using namespace MenuGenPins;
 namespace QCN = QuickConsumableNames;
@@ -37,11 +38,14 @@ void AddConstFunction(FMenuGenBlueprint& BP, FName Name, const TArray<FMenuGenPa
 }
 
 // ShownClass is a plain class: GetObjectClass returns one, and the graph only compares it.
+// UseSounds are the cues the game's use montage plays when it consumes the item; the items' own
+// ConsumableSound is empty. The VR body sets them on each source.
 void AddVariables(FMenuGenBlueprint& BP, const FQuickConsumableRefs& Refs)
 {
     BP.AddVariable(QCN::ItemClasses, Array(ClassType(Refs.Consumable)), true);
     BP.AddVariable(QCN::SlotMesh, Object(USkeletalMeshComponent::StaticClass()));
     BP.AddVariable(QCN::ShownClass, ClassType(UObject::StaticClass()));
+    BP.AddVariable(QCN::UseSounds, Array(Object(USoundBase::StaticClass())), true);
 }
 
 void AddFunctions(FMenuGenBlueprint& BP, const FQuickConsumableRefs& Refs)

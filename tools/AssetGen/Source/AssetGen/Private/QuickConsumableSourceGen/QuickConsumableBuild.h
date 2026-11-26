@@ -18,6 +18,7 @@ namespace QuickConsumableNames
 constexpr const TCHAR* ItemClasses = TEXT("ItemClasses");
 constexpr const TCHAR* SlotMesh = TEXT("SlotMesh");
 constexpr const TCHAR* ShownClass = TEXT("ShownClass");
+constexpr const TCHAR* UseSounds = TEXT("UseSounds");
 
 // Variables of the parent class and of the hand
 constexpr const TCHAR* IsEnabled = TEXT("IsEnabled");

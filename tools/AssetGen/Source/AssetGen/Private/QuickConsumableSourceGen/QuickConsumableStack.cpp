@@ -7,6 +7,7 @@
 #include "K2Node_FunctionResult.h"
 #include "K2Node_IfThenElse.h"
 #include "K2Node_MacroInstance.h"
+#include "Kismet/GameplayStatics.h"
 #include "MenuGen/MenuGenBlueprint.h"
 #include "QuickConsumableRefs.h"
 
@@ -91,7 +92,19 @@ void BuildCanUse(FExplosivesGraph& G, const FQuickConsumableRefs& Refs)
     G.Then(Find, Return);
 }
 
-// CanUse, then the stack's own UseConsumable: the effect, the sound and one item out of the bag.
+// Each of UseSounds, attached to the slot mesh, as the game's use montage plays them at the hand.
+UK2Node_MacroInstance* PlayUseSounds(FExplosivesGraph& G, const FQuickConsumableRefs& Refs)
+{
+    UK2Node_MacroInstance* Loop = QuickConsumableBuild::ForEach(G, Refs, G.Var(QCN::UseSounds));
+    UK2Node_CallFunction* Spawn = G.Library(UGameplayStatics::StaticClass(), TEXT("SpawnSoundAttached"));
+    G.Link(PinOf(Loop, TEXT("Array Element")), G.In(Spawn, TEXT("Sound")));
+    G.Link(G.Var(QCN::SlotMesh), G.In(Spawn, TEXT("AttachToComponent")));
+    G.Exec(PinOf(Loop, TEXT("LoopBody")), Spawn);
+    return Loop;
+}
+
+// CanUse, then the stack's own UseConsumable (the effect and one item out of the bag), then the
+// use sounds.
 void BuildTryUse(FExplosivesGraph& G, const FQuickConsumableRefs& Refs)
 {
     UK2Node_CallFunction* Can = G.Own(QCN::CanUse);
@@ -107,7 +120,10 @@ void BuildTryUse(FExplosivesGraph& G, const FQuickConsumableRefs& Refs)
     G.Link(G.Out(Get, QCN::Inventory), G.In(Find, QCN::Inventory));
     UK2Node_CallFunction* Use = G.On(G.Out(Find, QCN::Stack), Refs.Consumable, TEXT("UseConsumable"));
     G.Link(G.Input(QCN::Character), G.In(Use, QCN::Character));
-    G.Chain(Allowed->GetThenPin(), { Get, Find, Use, G.ReturnBool(true) });
+    G.Chain(Allowed->GetThenPin(), { Get, Find, Use });
+    UK2Node_MacroInstance* Sounds = PlayUseSounds(G, Refs);
+    G.Link(G.Out(Use, UEdGraphSchema_K2::PN_Then), QuickConsumableBuild::ExecIn(Sounds));
+    G.Exec(PinOf(Sounds, TEXT("Completed")), G.ReturnBool(true));
 }
 } // namespace QuickConsumableStackDetail
 

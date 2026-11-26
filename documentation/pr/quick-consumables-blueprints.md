@@ -10,7 +10,7 @@
 
 A medipatch shows on the right upper arm and a battery on the left chest of the VR body, each
 only while the inventory has one. Each one is an interaction source, so an empty hand snaps to
-it with the grip. The plugin keeps the 1 s trigger hold and then asks the source to use one item.
+it with the grip. The plugin times the 1 s grip hold and then asks the source to use one item.
 
 - **The source does the use.** A new child class of `_BP_InteractionSourceComponent`,
   `_BP_QuickConsumableSourceComponent`, knows its item classes. It finds the stack, shows or
@@ -207,6 +207,7 @@ Two new entries at the end, so the existing values stay: `MedipatchHold` (18) an
 | `ItemClasses` | Array of class of `ITEM_ConsumableBase` | empty | The exact item classes this slot offers, the preferred one first. Instance editable. |
 | `SlotMesh` | `SkeletalMeshComponent` reference | None | The mesh that shows the item on the body. Set by the VR body. |
 | `ShownClass` | Class (of `Object`) | None | The class whose mesh `SlotMesh` shows now. A plain class, because `GetObjectClass` returns one and the graph only compares it. |
+| `UseSounds` | Array of `SoundBase` | empty | The cues `TryUse` plays at the slot: the ones the game's use montage plays when it consumes the item, because the items' `ConsumableSound` is empty. Instance editable. |
 
 | Function | What it does |
 |---|---|
@@ -214,10 +215,19 @@ Two new entries at the end, so the existing values stay: `MedipatchHold` (18) an
 | `FindStackOfClass(Inventory: COMP_Inventory, ItemClass: class) -> Stack: ITEM_ConsumableBase` | Const. For each valid bag in `Inventory.Bags` that is not the overflow bag: `FindItem(ItemClass, false, false)`. Returns the first item found, cast to `ITEM_ConsumableBase`, or None. |
 | `FindStack(Inventory: COMP_Inventory) -> Stack: ITEM_ConsumableBase` | Const. `FindStackOfClass` for each class in `ItemClasses`, in order; returns the first stack found. So a preferred class wins whenever the player has one, and the next class is used only when there is none. |
 | `CanUse(Character: PAWN_SystemShockCharacter) -> Result: bool` | Const. False when `GetInventory` gives None, when `IsEquipmentDisabled`, or when `FindStack` finds nothing. Otherwise true. Full health or energy is the plugin's check. |
-| `TryUse(Character: PAWN_SystemShockCharacter) -> Result: bool` | False when not `CanUse`. Otherwise `FindStack(...).UseConsumable(Character)` and true. |
-| `ShowStack(Stack: ITEM_ConsumableBase)` | When the class of `Stack` is not `ShownClass`: `SlotMesh.SetSkeletalMesh(Stack.GetDisplayMesh())`, then `SetMaterial` with `Stack.DisplayMeshMaterial` on every material slot, as `_BP_VRBody.ShowSlotMesh` does, and store the class in `ShownClass`. |
+| `TryUse(Character: PAWN_SystemShockCharacter) -> Result: bool` | False when not `CanUse`. Otherwise `FindStack(...).UseConsumable(Character)`, then `SpawnSoundAttached` for each of `UseSounds` on `SlotMesh`, and true. |
+| `ShowStack(Stack: ITEM_ConsumableBase)` | When the class of `Stack` is not `ShownClass`: `SlotMesh.SetSkeletalMesh(Stack.GetDisplayMesh())`, then `SetCustomPrimitiveDataFloat(5, 1.0)`, then `SetMaterial` with `Stack.DisplayMeshMaterial` on every material slot, as `_BP_VRBody.ShowSlotMesh` does, and store the class in `ShownClass`. |
 | `UpdateSlot(Inventory: COMP_Inventory, Enabled: bool)` | `Stack = FindStack(Inventory)`, `Shown = Enabled AND IsValid(Stack)`. When shown, `ShowStack(Stack)`. Sets `IsEnabled` to `Shown` and `SlotMesh` visibility to `Shown`. When not shown, `IsSnapping` is true, `HandInteractionRef` is valid and its `ActiveInteractionSource` is this source: `HandInteractionRef.TryRelease()`. |
 | `SetItemClasses(Classes: array, Inventory: COMP_Inventory, Enabled: bool)` | Sets `ItemClasses`, then `UpdateSlot`. The VR body calls it when the preferred battery changes. |
+
+The patch and battery materials read `EmissiveStrength` from the mesh's custom primitive data,
+index 5. The game's pawn sets it to 1 on its weapon mesh (`PAWN_Hacker_Simple.SetEmissiveStrength`);
+at the default 0 the item's logo, for example the medipatch's red logo, does not glow. So
+`ShowStack` sets it on `SlotMesh`.
+
+The generator also makes empty stand-ins of the three use sound cues at the game's paths under
+`/Game/Sound/Interactable/Item/`, in chunk 0, so the VR body can pick them. It keeps a stand-in
+that exists.
 
 `TryUse` does not call `UpdateSlot`: `UseConsumable` removes one item, the bag broadcasts the
 change, and the VR body updates the slots from that.
@@ -232,9 +242,9 @@ Components, all under `VRBodyMesh`:
 | Component | Class | Socket | Settings |
 |---|---|---|---|
 | `MedipatchSlotMesh` | `SkeletalMeshComponent` | `MedipatchSlotSocket` | Mesh `DermalPatch_Rig` for the editor preview; `ShowStack` sets the mesh and the material in the game. Visible false. No collision. |
-| `MedipatchSource` | `_BP_QuickConsumableSourceComponent` | `MedipatchSlotSocket` | `Type` QuickMedipatch, `AllowedHands` [Left], `ItemClasses` [`PATCH_Medipatch_C`], `IsSnappable` true, `IsEnabled` false, `InteractionPose` see step 10. |
+| `MedipatchSource` | `_BP_QuickConsumableSourceComponent` | `MedipatchSlotSocket` | `Type` QuickMedipatch, `AllowedHands` [Left], `ItemClasses` [`PATCH_Medipatch_C`], `UseSounds` [`Interactable_Item_Dermal_Patch_Use_Cue`, `Interactable_Item_Dermal_Patch_Apply_Cue`], `IsSnappable` true, `IsEnabled` false, `InteractionPose` see step 10. |
 | `BatterySlotMesh` | `SkeletalMeshComponent` | `BatterySlotSocket` | No mesh: the battery mesh is not in the Unreal project. `ShowStack` sets the mesh and the material in the game. Visible false. No collision. |
-| `BatterySource` | `_BP_QuickConsumableSourceComponent` | `BatterySlotSocket` | `Type` QuickBattery, `AllowedHands` [Left], `ItemClasses` [`ITEM_BatteryPack_C`, `ITEM_ICadBattery_C`], `IsSnappable` true, `IsEnabled` false, `InteractionPose` see step 10. |
+| `BatterySource` | `_BP_QuickConsumableSourceComponent` | `BatterySlotSocket` | `Type` QuickBattery, `AllowedHands` [Left], `ItemClasses` [`ITEM_BatteryPack_C`, `ITEM_ICadBattery_C`], `UseSounds` [`Interactable_Item_BatteryPack_Blue_Use_Cue`], `IsSnappable` true, `IsEnabled` false, `InteractionPose` see step 10. |
 
 | Variable | Type | Default | What it is |
 |---|---|---|---|
@@ -368,7 +378,7 @@ After round 3 is cooked:
      `kFullFraction` 0.97 or more the use is refused: 97 % and more counts as full, so 98 %
      refuses. The ratio ignores the medipatch's effect over time, so a second patch can be used
      while the first one heals, as in the game.
-   - On the trigger press: refused when the attribute is full or `source->CanUse(pawn)` is
+   - After the 1 s grip hold: refused when the attribute is full or `source->CanUse(pawn)` is
      false. Then a short refuse pulse (two weak pulses) and no hold; a new press asks again. No
      message is shown.
    - After the 1 s hold: `source->TryUse(pawn)`, and the use pulse on true.
@@ -410,7 +420,7 @@ The full test plan is in `quick-consumables.md`. The Blueprint part adds:
   snaps to the medipatch again.
 - **One hand per source.** Snap the right hand to a lever, then grip it twice with the left
   hand: the left hand does not snap.
-- **Full.** At full health, and at 98 % of it, the medipatch trigger gives the refuse pulse and
+- **Full.** At full health, and at 98 % of it, the 1 s medipatch hold gives the refuse pulse and
   uses nothing. The same for the battery at full energy. Below 97 %, the use works.
 - **Bag change shows and hides.** With none of either: no slot shows. Pick up a medipatch: the
   arm slot shows. Drop it in the MFD: it hides.
