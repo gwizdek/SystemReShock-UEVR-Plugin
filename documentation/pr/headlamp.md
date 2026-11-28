@@ -126,10 +126,11 @@ included. The right controller's forward vector does not.
   | Scale | 0.3 | Size of the lamp |
   | Light in front of the lamp | 1 | Where the light starts, cm in front of the lamp along the hand's forward axis |
   | Indicator strength | 1 | How much the lamp glows while the light is on |
+  | Blend curve | 10 | k in the ease-out of the weapon blend (see "The light"); near 0 the blend is linear |
 
   The plugin turns the light's shadows on, so a light that starts inside the hand or the lamp
   is covered by their shadow. That is why it starts a little in front of the lamp. The section also shows whether
-  the light is on and whether it hangs on the lamp or on the weapon.
+  the light is on and how far it turns toward the weapon.
 
 - The `LeftHand` bone turns exactly with the left controller while the hand is free: the
   left-hand IK copies `WristOffsetLeft`, which has no rotation of its own. So a fixed rotation
@@ -188,32 +189,49 @@ The infrared unit does not touch it. So the plugin switches the light itself, fo
 - **Free hand:** the plugin attaches `HeadlampLight` to `HeadlampMesh` with a fixed relative
   transform, so it starts at the lamp and points along the left controller's forward vector.
   The engine moves it with the hand; the plugin does nothing per tick.
-- **Left hand fully on a weapon grip:** the left hand can sit on a weapon's grip without the
-  grip button held, so the grip button and `IsSnappedToInteractionSource` do not tell. The hand
-  is on a grip when `HandInteractionLeft.InteractionPose` is a weapon grip pose and
-  `HandInteractionLeft.InteractionPoseWeight` is 1.0:
+- **Left hand near a weapon grip:** the light turns from the left controller's forward toward
+  `PlayerCamera`'s forward, by `HandInteractionLeft.InteractionPoseWeight`. It does so while
+  `HandInteractionLeft.IsChannelingInteractionSource` is true and the hand's
+  `ActiveInteractionSource.Type` is `GunOffhandGrip` or `MeleeOffhandGrip`.
 
-  | `E_ENUM_VRHandPose` | Value |
+  The hand's Blueprint (`HandleInteractionSources`) channels the nearest source as soon as the
+  hand is near it, with or without the grip button. It makes that source the hand's
+  `ActiveInteractionSource`, copies the source's pose into `InteractionPose` and raises
+  `InteractionPoseWeight` from 0 at the source's outer distance to 1 at its inner distance.
+  Snapped, the weight is 1. So the light points fully along the weapon once the hand is on the
+  grip: the gun's barrel with the shotgun's pitch, or the right controller for the pipe.
+
+  The rotation is `RLerp` between the `LeftHand` bone's rotation and `PlayerCamera`'s, with the
+  light's own roll on top. Its alpha is the pose weight w eased out:
+  `(1 - e^(-k w)) / (1 - e^(-k))`, with k the blend curve (default 10). The light turns most of
+  the way while the hand is still approaching (63 % at w = 0.1, 92 % at w = 0.25, 99 % at
+  w = 0.5) and the last part slowly near the grip. At weight 0 it equals the light's place on the hand. The light stays
+  attached to the hand.
+
+  The source's type tells a weapon grip; the pose does not. The weapons' grips use these poses
+  (their anim Blueprints' `CreateInteractionSources`), and `Grab` is also the hand's general
+  grab pose:
+
+  | Offhand grip pose (`E_ENUM_VRHandPose`) | Weapons |
   |---|---|
-  | `GenericGunGrip` | 7 |
-  | `AssaultRifleHandguard` | 8 |
-  | `LaserRapierGrip` | 10 |
-  | `PipeGrip` | 11 |
-  | `SkorpionRifleHandguard` | 13 |
+  | `Grab` (4) | Minipistol, Magnum |
+  | `AssaultRifleHandguard` (8) | Dusk rifle, shotgun, grenade launcher, ion rifle, plasma rifle, railgun |
+  | `SkorpionRifleHandguard` (13) | Skorpion, MagPulse |
+  | `PipeGrip` (11), melee grip | Pipe |
 
-  The plugin then attaches `HeadlampLight` to `PlayerCamera`, keeping its world location, with
-  no relative rotation. The light points along `PlayerCamera`'s forward vector: the gun's barrel
-  (with the shotgun's pitch), or the right controller for a melee weapon. At full weight the
-  left hand is held at the weapon's grip, so the lamp and the weapon move together and the light
-  stays at the lamp.
-- **Hand leaves the grip** (another pose, or a weight below 1.0 while the pose blends out): the
-  plugin attaches the light back to `HeadlampMesh` with the fixed transform. A holster changes
-  the pose too, so it needs no check of its own.
-- **When the plugin checks:** the hand's Blueprint blends the pose itself
-  (`SetInteractionPose`), with no event the plugin can hear. So the plugin reads the two fields
-  each tick while the light is on (`m_is_head_lamp_active`, which `prepare_pointers` already
-  reads each tick), and attaches the light only when the result changes. When the light turns
-  off, nothing is read; when it turns on, the first read places the light.
+  The laser rapier and the sparqbeam have no offhand grip.
+- **Hand leaves the grip** (another source, no source, or channeling ends): the plugin sets the
+  light's relative rotation back once, so it points along the left controller again. A holster
+  ends the channeling too.
+
+  Releasing the grip button while the hand is on the grip runs the hand's `TryRelease`, which
+  clears its `ActiveInteractionSource`; the hand's next tick channels the grip again. So the
+  blend keeps its last weight for up to 3 ticks without a weapon grip source before it ends.
+  Otherwise the light would point along the hand for one tick.
+- **When the plugin checks:** the hand's Blueprint changes the source and the weight itself,
+  with no event the plugin can hear, and both hands move. So while the light is on the plugin
+  reads the hand each tick, and while it blends it sets the light's rotation each tick. While
+  the light is off nothing is read.
 - The game's detection timer keeps using `PlayerCamera`. It does not need the light's place.
 
 ### Plugin structure
@@ -224,10 +242,10 @@ plugin window section into `vr_headlamp_tuning.{hpp,cpp}` (`VRHeadlampTuning`):
 | Function | What it does |
 |---|---|
 | `VRHeadlamp::initialize(context)` | After the VR body spawns: places the lamp and attaches `HeadlampLight` to the hand. |
-| `VRHeadlamp::update(context, neural_hud)` | Each tick: places the lamp again after a tuning change; switches the light when the vision unit's `IsActivated` changes, and applies the plugin's light settings again when the game set its own intensity; while the light is on, reads the left hand's pose and weight and moves the light between the hand and `PlayerCamera` when "on a weapon grip" changes. |
+| `VRHeadlamp::update(context, neural_hud)` | Each tick: places the lamp again after a tuning change; switches the light when the vision unit's `IsActivated` changes, and applies the plugin's light settings again when the game set its own intensity; while the light is on and the left hand channels a weapon grip, turns the light toward `PlayerCamera` by the pose weight. |
 | `VRHeadlamp::tuning`, `request_lamp_update` | The values the plugin window changes. |
 | `VRHeadlamp::set_dimmed(context, dimmed)` | The item selector's short light (attenuation radius 1, back to 4000). |
-| `VRHeadlamp::is_on`, `light_mount_name` | For the item selector and the plugin window. |
+| `VRHeadlamp::is_on`, `weapon_blend` | For the item selector and the plugin window. |
 | `VRHeadlampTuning::draw()` | The plugin window's "Headlamp tuning" section. |
 | `PickupGlint::stop(mesh, name)` (`pickup_glint.{hpp,cpp}`) | Stops the pickup glint on a mesh. `VRHeadlamp::initialize` calls it for the lamp, the level change for the access card. |
 
@@ -269,17 +287,14 @@ Run it with the editor closed: `tools\AssetGen\GenerateAssets.ps1 -RebuildGen -O
 - **No glint:** neither the lamp nor the access card shows the pickup's sweeping glint.
 - **Point around:** the light follows the left controller only; the right hand's weapon does not
   move it.
-- **Two-handed gun:** snap the left hand to the assault rifle's handguard: the light points along
-  the barrel. Release: it follows the left controller again.
+- **Two-handed gun:** move the left hand toward the assault rifle's handguard: the light turns
+  gradually toward the barrel and points along it once the hand is on the handguard. Move away:
+  it turns back to the left controller.
 - **Shotgun:** snapped, the light points along the barrel, 15 degrees above the right
   controller's forward.
-- **Melee two-handing** (pipe, laser rapier): snapped, the light points along the right
-  controller.
-- **Hand on the grip without the grip button:** move the left hand onto the assault rifle's
-  handguard without pressing the grip: once the hand is fully on it, the light points along the
-  barrel.
-- **Pose blending:** while the hand moves onto or off the grip, the light stays on the left
-  controller's forward; it switches only at full weight.
+- **Melee two-handing** (pipe): on the grip, the light points along the right controller.
+- **Minipistol and magnum:** left hand on the grip, the light points along the barrel.
+- **Without the grip button:** the same as above, with the grip never pressed.
 - **Holster while on the grip:** the light goes back to the left controller's forward.
 - **Item selector:** the light dims while it is open and comes back on release.
 - **MFD and menus:** the lamp stays visible.

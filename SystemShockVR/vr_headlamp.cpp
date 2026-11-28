@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <atomic>
-#include <iterator>
+#include <cmath>
 
 #include "SDK/HARDWARE_VisionUnit_Base_classes.hpp"
 #include "SDK/PAWN_Hacker_Implant_classes.hpp"
@@ -10,7 +10,8 @@
 #include "SDK/WIDGET_PlayerHUD_classes.hpp"
 #include "BridgeSDK/_BP_VRBody_classes.hpp"
 #include "BridgeSDK/_BP_HandInteractionComponent_classes.hpp"
-#include "BridgeSDK/_ENUM_VRHandPose_structs.hpp"
+#include "BridgeSDK/_BP_InteractionSourceComponent_classes.hpp"
+#include "BridgeSDK/_ENUM_InteractionSourceType_structs.hpp"
 
 #include "uevr/API.hpp"
 #include "pickup_glint.hpp"
@@ -21,9 +22,6 @@ using namespace SDK;
 using namespace uevr;
 
 namespace {
-
-// Where the light hangs: on the lamp, or on PlayerCamera while the left hand is on a weapon grip.
-enum class LightMount { None, Lamp, Camera };
 
 struct LampTransform {
     FVector location;
@@ -47,20 +45,20 @@ constexpr float kAttenuationRadius = 4000.f;
 constexpr float kDimmedAttenuationRadius = 1.f;
 constexpr float kEnergyDrain = 0.1f;
 
-// The hand's pose blend counts as full from here, in case it stops just short of 1.0.
-constexpr float kFullPoseWeight = 0.999f;
-
-constexpr E_ENUM_VRHandPose kWeaponGripPoses[] = {
-    E_ENUM_VRHandPose::GenericGunGrip,
-    E_ENUM_VRHandPose::AssaultRifleHandguard,
-    E_ENUM_VRHandPose::LaserRapierGrip,
-    E_ENUM_VRHandPose::PipeGrip,
-    E_ENUM_VRHandPose::SkorpionRifleHandguard,
-};
-
 bool g_on = false;
 bool g_dimmed = false;
-LightMount g_mount = LightMount::None;
+// True while the light's direction blends toward the weapon (blend_light).
+bool g_blending = false;
+// The blend's weight for the plugin window, or a negative value while it does not blend.
+float g_blend_weight = -1.f;
+// Ticks in a row the blend kept its last weight because the hand had no weapon grip source.
+int g_grace_ticks = 0;
+
+// Releasing the grip button on a weapon grip runs the hand's TryRelease, which clears its
+// ActiveInteractionSource; the hand's next tick (HandleInteractionSources) channels the grip
+// again. The plugin's tick in between would turn the light to the hand for one tick, so the
+// blend keeps its last weight for up to this many ticks before it ends.
+constexpr int kGraceTicks = 3;
 
 // Written by the plugin window on the render thread, read here on the game thread.
 HeadlampTuning g_tuning{};
@@ -112,14 +110,26 @@ UITEM_HardwareBase_C* vision_unit(UWIDGET_PlayerHUD_C* neural_hud) {
     return button->HardwareItem;
 }
 
-bool is_on_weapon_grip(const GameContext& context) {
+// The left hand's pose weight while it channels a weapon's offhand grip, or a negative value.
+// The hand's Blueprint (HandleInteractionSources) channels the nearest source as soon as the
+// hand is near it, with or without the grip button, and raises the weight from 0 at the
+// source's outer distance to 1 at its inner distance; snapped, the weight is 1. The source's
+// type tells a weapon grip; the pose does not, since the minipistol and the magnum use the
+// hand's general Grab pose for their grip.
+float weapon_grip_weight(const GameContext& context) {
     U_BP_HandInteractionComponent_C* hand = get_hand_interaction(context, VRHand::Left);
-    if (!UKismetSystemLibrary::IsValid(hand)) {
-        return false;
+    if (!UKismetSystemLibrary::IsValid(hand) || !hand->IsChannelingInteractionSource()) {
+        return -1.f;
     }
-    const E_ENUM_VRHandPose pose = hand->InteractionPose();
-    const bool grip = std::find(std::begin(kWeaponGripPoses), std::end(kWeaponGripPoses), pose) != std::end(kWeaponGripPoses);
-    return grip && hand->InteractionPoseWeight() >= kFullPoseWeight;
+    U_BP_InteractionSourceComponent_C* source = hand->ActiveInteractionSource();
+    if (!UKismetSystemLibrary::IsValid(source)) {
+        return -1.f;
+    }
+    const E_ENUM_InteractionSourceType type = source->Type();
+    if (type != E_ENUM_InteractionSourceType::GunOffhandGrip && type != E_ENUM_InteractionSourceType::MeleeOffhandGrip) {
+        return -1.f;
+    }
+    return std::clamp(hand->InteractionPoseWeight(), 0.f, 1.f);
 }
 
 void apply_light_settings(USpotLightComponent* light) {
@@ -167,50 +177,78 @@ void mount_on_lamp(const GameContext& context, USpotLightComponent* light, const
     );
     const FVector location{ lamp.location.X + lamp.light_forward, lamp.location.Y, lamp.location.Z };
     light->K2_SetRelativeLocationAndRotation(location, kLightRotation, false, nullptr, true);
-    g_mount = LightMount::Lamp;
 }
 
-// Keeps the light where it is, in front of the lamp: on a full grip the left hand is held at the weapon,
-// so the lamp and the weapon move together.
-void mount_on_camera(const GameContext& context, USpotLightComponent* light) {
-    if (context.pawn == nullptr || !UKismetSystemLibrary::IsValid(context.pawn->PlayerCamera)) {
-        return;
+// Turns the light between the left hand's forward (weight 0) and PlayerCamera's (weight 1): the
+// weapon's barrel with its own pitch, or the right controller for the pipe. The light keeps its
+// place on the hand and its own roll.
+bool blend_light(const GameContext& context, USpotLightComponent* light, float weight) {
+    if (context.pawn == nullptr || !UKismetSystemLibrary::IsValid(context.pawn->PlayerCamera)
+        || !UKismetSystemLibrary::IsValid(context.vr_body)) {
+        return false;
     }
-    light->K2_AttachToComponent(
-        context.pawn->PlayerCamera,
-        UKismetStringLibrary::Conv_StringToName(L"None"),
-        EAttachmentRule::KeepWorld,
-        EAttachmentRule::KeepWorld,
-        EAttachmentRule::KeepWorld,
-        false
-    );
+    static const FName hand_bone = UKismetStringLibrary::Conv_StringToName(kHandBone);
+    const FRotator hand = context.vr_body->VRBodyMesh()->GetSocketRotation(hand_bone);
+    const FRotator weapon = context.pawn->PlayerCamera->K2_GetComponentRotation();
+    const FRotator blended = UKismetMathLibrary::RLerp(hand, weapon, weight, true);
+    light->K2_SetWorldRotation(UKismetMathLibrary::ComposeRotators(kLightRotation, blended), false, nullptr, true);
+    return true;
+}
+
+// The pose weight eased out: (1 - e^(-k w)) / (1 - e^(-k)), with k the tuning's blend curve.
+float ease_out(float weight) {
+    const float k = g_tuning.blend_curve;
+    if (k < 0.01f) {
+        return weight;
+    }
+    return (1.f - std::exp(-k * weight)) / (1.f - std::exp(-k));
+}
+
+void stop_blending(USpotLightComponent* light) {
     light->K2_SetRelativeRotation(kLightRotation, false, nullptr, true);
-    g_mount = LightMount::Camera;
+    g_blending = false;
+    g_blend_weight = -1.f;
+    g_grace_ticks = 0;
 }
 
+// The blend's weight this tick: the eased pose weight, the last weight for a few ticks while the
+// hand briefly has no weapon grip source (kGraceTicks), or a negative value.
+float blend_weight(const GameContext& context) {
+    const float pose_weight = weapon_grip_weight(context);
+    if (pose_weight >= 0.f) {
+        g_grace_ticks = 0;
+        return ease_out(pose_weight);
+    }
+    if (g_blending && ++g_grace_ticks <= kGraceTicks) {
+        return g_blend_weight;
+    }
+    return -1.f;
+}
+
+// Each tick while the light is on. While the left hand channels a weapon grip the direction
+// blends by its pose weight; when that ends, the light points along the hand again.
 void aim(const GameContext& context, USpotLightComponent* light) {
-    const LightMount wanted = is_on_weapon_grip(context) ? LightMount::Camera : LightMount::Lamp;
-    if (wanted == g_mount) {
+    const float weight = blend_weight(context);
+    const bool blending = weight >= 0.f && blend_light(context, light, weight);
+    if (blending != g_blending) {
+        API::get()->log_warn("[vr_headlamp][aim] %s", blending ? "blending toward the weapon" : "along the left hand");
+    }
+    if (!blending && g_blending) {
+        stop_blending(light);
         return;
     }
-    if (wanted == LightMount::Camera) {
-        mount_on_camera(context, light);
-    }
-    else {
-        mount_on_lamp(context, light, read_lamp_transform());
-    }
-    API::get()->log_warn("[vr_headlamp][aim] light on the %s", g_mount == LightMount::Camera ? "weapon" : "lamp");
+    g_blending = blending;
+    g_blend_weight = blending ? weight : -1.f;
 }
 
-// Places the lamp, and the light when it hangs on the lamp.
+// Places the lamp, and the light in front of it.
 void apply_lamp_transform(const GameContext& context) {
     const LampTransform lamp = read_lamp_transform();
     if (UStaticMeshComponent* mesh = lamp_mesh(context)) {
         mesh->K2_SetRelativeLocationAndRotation(lamp.location, lamp.rotation, false, nullptr, true);
         mesh->SetRelativeScale3D({ lamp.scale, lamp.scale, lamp.scale });
     }
-    USpotLightComponent* light = headlamp_light(context);
-    if (light != nullptr && g_mount != LightMount::Camera) {
+    if (USpotLightComponent* light = headlamp_light(context)) {
         mount_on_lamp(context, light, lamp);
     }
     set_indicator(context, g_on);
@@ -224,7 +262,9 @@ void apply_lamp_transform(const GameContext& context) {
 void VRHeadlamp::initialize(const GameContext& context) {
     g_on = false;
     g_dimmed = false;
-    g_mount = LightMount::None;
+    g_blending = false;
+    g_blend_weight = -1.f;
+    g_grace_ticks = 0;
     g_lamp_update_requested = false;
     try {
         apply_lamp_transform(context);
@@ -256,6 +296,9 @@ void VRHeadlamp::update(const GameContext& context, UWIDGET_PlayerHUD_C* neural_
         if (g_on) {
             aim(context, light);
         }
+        else if (g_blending) {
+            stop_blending(light);
+        }
     }
     catch (...) {
         API::get()->log_error("[vr_headlamp][update] Exception");
@@ -274,12 +317,8 @@ bool VRHeadlamp::is_on() {
     return g_on;
 }
 
-const char* VRHeadlamp::light_mount_name() {
-    switch (g_mount) {
-    case LightMount::Lamp: return "lamp";
-    case LightMount::Camera: return "weapon";
-    default: return "none";
-    }
+float VRHeadlamp::weapon_blend() {
+    return g_blend_weight;
 }
 
 void VRHeadlamp::set_dimmed(const GameContext& context, bool dimmed) {

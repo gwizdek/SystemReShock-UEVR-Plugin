@@ -22,6 +22,10 @@ struct HeadlampTuning {
     // The lamp's glow (its blue arrow and stripes) while the light is on; off it is 0. The
     // material reads it from custom primitive data 5, where game pickups put 1.
     float indicator_strength{ 1.f };
+    // How fast the light turns toward the weapon as the left hand nears a grip: the hand's pose
+    // weight w becomes (1 - e^(-k w)) / (1 - e^(-k)), steep at first and flat near the grip.
+    // Near 0 it is linear.
+    float blend_curve{ 10.f };
 };
 
 // The headlamp on the back of the left hand (documentation/pr/headlamp.md).
@@ -34,8 +38,8 @@ struct HeadlampTuning {
 // lights it only for the headlamp, not for the infrared unit that replaces it. While on, it has
 // the plugin's settings (narrow cone, shadows, lower energy drain) and the lamp glows. The lamp's
 // pickup glint is stopped (PickupGlint). The light points along the left
-// controller, or along PlayerCamera (the weapon, with its own pitch) while the left hand is
-// fully on a weapon grip.
+// controller. While the left hand channels a weapon's offhand grip it turns toward PlayerCamera's
+// forward (the weapon, with its own pitch) by the hand's pose weight, fully on the grip.
 class VRHeadlamp final
 {
 public:
@@ -44,8 +48,8 @@ public:
     static void initialize(const GameContext& context);
 
     // Each tick: places the lamp again after the plugin window changed the tuning, switches the
-    // light with the vision unit, keeps its settings while it is on, and moves it between the
-    // lamp and PlayerCamera when the left hand reaches or leaves a weapon grip.
+    // light with the vision unit, keeps its settings while it is on, and turns it toward the
+    // weapon while the left hand channels a weapon grip.
     static void update(const GameContext& context, SDK::UWIDGET_PlayerHUD_C* neural_hud);
 
     // The values the plugin window changes. After a change it calls request_lamp_update, and
@@ -55,8 +59,9 @@ public:
 
     // True while the light is on.
     static bool is_on();
-    // "lamp", "weapon" or "none": where the light hangs. For the plugin window.
-    static const char* light_mount_name();
+    // How far the light turns toward the weapon, 0 to 1, or a negative value while the left hand
+    // is not near a weapon grip. For the plugin window.
+    static float weapon_blend();
 
     // While the item selector is open the light reaches almost nowhere, so it does not light up
     // the selector in front of the player.
