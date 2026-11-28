@@ -58,6 +58,7 @@ class UPrimitiveComponent;
 class USceneComponent;
 class USkeletalMeshComponent;
 class USphereComponent;
+class UStaticMeshComponent;
 class UWidgetComponent;
 class UWidgetInteractionComponent;
 
@@ -76,6 +77,8 @@ public:
 	static class UClass* StaticClass() { return reinterpret_cast<class UClass*>(BridgeClass()); }
 	static A_BP_VRBody_C* GetDefaultObj() { return reinterpret_cast<A_BP_VRBody_C*>(BridgeClass()->get_class_default_object()); }
 
+	static bridge::Prop& BridgeProp_HeadlampMesh() { static bridge::Prop Ref{ L"HeadlampMesh" }; return Ref; }
+	class UStaticMeshComponent*& HeadlampMesh() { return BridgeProp_HeadlampMesh().ref<class UStaticMeshComponent*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_BatterySource() { static bridge::Prop Ref{ L"BatterySource" }; return Ref; }
 	class U_BP_QuickConsumableSourceComponent_C*& BatterySource() { return BridgeProp_BatterySource().ref<class U_BP_QuickConsumableSourceComponent_C*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_MedipatchSource() { static bridge::Prop Ref{ L"MedipatchSource" }; return Ref; }
@@ -232,6 +235,14 @@ public:
 	class UMaterialInstance*& SlotPlaceholderMaterial() { return BridgeProp_SlotPlaceholderMaterial().ref<class UMaterialInstance*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_bQuickConsumablesEnabled() { static bridge::Prop Ref{ L"bQuickConsumablesEnabled" }; return Ref; }
 	bool& bQuickConsumablesEnabled() { return BridgeProp_bQuickConsumablesEnabled().ref<bool>(this, BridgeClass()); }
+
+	// Function UpdateHeadlamp (BlueprintCallable, BlueprintEvent)
+	static bridge::Func& BridgeFunc_UpdateHeadlamp() { static bridge::Func Ref{ L"UpdateHeadlamp", {  } }; return Ref; }
+	void UpdateHeadlamp()
+	{
+		bridge::Call BridgeCall(BridgeFunc_UpdateHeadlamp(), bridge::as_uobject(this));
+		BridgeCall.invoke();
+	}
 
 	// Function SetPreferICadBattery (BlueprintCallable, BlueprintEvent)
 	static bridge::Func& BridgeFunc_SetPreferICadBattery() { static bridge::Func Ref{ L"SetPreferICadBattery", { L"bPreferICad" } }; return Ref; }
@@ -809,6 +820,7 @@ public:
 		if (Cls == nullptr) { bridge::warm_skipped(BridgeClassPath); return false; }
 		bool Ok = true;
 		Ok &= bridge::warm(Cls, {
+			&BridgeProp_HeadlampMesh(),
 			&BridgeProp_BatterySource(),
 			&BridgeProp_MedipatchSource(),
 			&BridgeProp_BatterySlotMesh(),
@@ -889,6 +901,7 @@ public:
 			&BridgeProp_bQuickConsumablesEnabled(),
 		});
 		Ok &= bridge::warm(Cls, {
+			&BridgeFunc_UpdateHeadlamp(),
 			&BridgeFunc_SetPreferICadBattery(),
 			&BridgeFunc_SetQuickConsumablesEnabled(),
 			&BridgeFunc_UpdateQuickConsumables(),

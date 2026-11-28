@@ -159,7 +159,6 @@ private:
     MemoBoolean m_is_ads_active{ false };
     MemoBoolean m_UEVR_process_damage{ false };
     MemoBoolean m_is_using_laptop{ false };
-    MemoBoolean m_is_head_lamp_active{ false };
 
     // pull gun mechanics
     MemoBoolean m_is_right_hand_reaching_backpack{ false };
@@ -233,9 +232,6 @@ public:
     // What VRThrowable needs this call: the world, the Hacker pawn (nullptr for other pawns)
     // and the VR body.
     GameContext game_context();
-    void handle_head_lamp();
-    void apply_head_lamp_settings();
-    void set_head_lamp_brightness(float value);
  
     // Input handlers
     void handle_xinput(XINPUT_STATE* state, const UEVR_VRData* vr);

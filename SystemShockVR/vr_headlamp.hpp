@@ -1,0 +1,64 @@
+#pragma once
+
+#include "vr_game_context.hpp"
+
+namespace SDK {
+class UWIDGET_PlayerHUD_C;
+}
+
+// The lamp's place on the LeftHand bone, whose axes are the left controller's (X forward, Y right,
+// Z up), and where the light starts. The plugin window changes these while testing
+// (vr_headlamp_tuning); nothing is saved, the next start uses these defaults.
+struct HeadlampTuning {
+    // cm from the LeftHand bone.
+    float location[3]{ 9.1f, -2.3f, -3.1f };
+    // Pitch, yaw, roll in degrees.
+    float rotation[3]{ -8.f, -84.f, 0.f };
+    float scale{ 0.3f };
+    // How far in front of the lamp the light starts, in cm along the hand's forward axis. The
+    // plugin turns the light's shadows on, so a light inside the hand or the lamp would be
+    // covered by their shadow.
+    float light_forward{ 1.f };
+    // The lamp's glow (its blue arrow and stripes) while the light is on; off it is 0. The
+    // material reads it from custom primitive data 5, where game pickups put 1.
+    float indicator_strength{ 1.f };
+};
+
+// The headlamp on the back of the left hand (documentation/pr/headlamp.md).
+//
+// The lamp is the VR body's HeadlampMesh, on the LeftHand bone. _BP_VRBody.UpdateHeadlamp shows
+// it while a vision unit of either version is in the inventory. The plugin places it as
+// HeadlampTuning says and moves the game's HeadlampLight (PAWN_Hacker_Implant) onto it.
+//
+// The light is on while the installed vision unit is switched on, with either version: the game
+// lights it only for the headlamp, not for the infrared unit that replaces it. While on, it has
+// the plugin's settings (narrow cone, shadows, lower energy drain) and the lamp glows. The lamp's
+// pickup glint is stopped (PickupGlint). The light points along the left
+// controller, or along PlayerCamera (the weapon, with its own pitch) while the left hand is
+// fully on a weapon grip.
+class VRHeadlamp final
+{
+public:
+    // After the VR body is made: places the lamp and puts the light on it. When the vision unit
+    // is on, the next update applies the light's settings again.
+    static void initialize(const GameContext& context);
+
+    // Each tick: places the lamp again after the plugin window changed the tuning, switches the
+    // light with the vision unit, keeps its settings while it is on, and moves it between the
+    // lamp and PlayerCamera when the left hand reaches or leaves a weapon grip.
+    static void update(const GameContext& context, SDK::UWIDGET_PlayerHUD_C* neural_hud);
+
+    // The values the plugin window changes. After a change it calls request_lamp_update, and
+    // the next update places the lamp on the game thread.
+    static HeadlampTuning& tuning();
+    static void request_lamp_update();
+
+    // True while the light is on.
+    static bool is_on();
+    // "lamp", "weapon" or "none": where the light hangs. For the plugin window.
+    static const char* light_mount_name();
+
+    // While the item selector is open the light reaches almost nowhere, so it does not light up
+    // the selector in front of the player.
+    static void set_dimmed(const GameContext& context, bool dimmed);
+};
