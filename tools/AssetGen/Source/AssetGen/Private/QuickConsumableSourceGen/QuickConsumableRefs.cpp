@@ -1,6 +1,6 @@
 #include "QuickConsumableRefs.h"
 
-#include "AssetGen/AssetGenAsset.h"
+#include "AssetGen/AssetGenDummy.h"
 #include "AssetGenLog.h"
 #include "Engine/Blueprint.h"
 
@@ -26,13 +26,7 @@ UEdGraph* FindMacro(const TCHAR* LibraryPath, FName Name)
 
 UClass* FQuickConsumableRefs::LoadClass(const TCHAR* PackagePath)
 {
-    const FString ClassPath = AssetGenAsset::ObjectPath(PackagePath) + TEXT("_C");
-    UClass* Class = LoadObject<UClass>(nullptr, *ClassPath);
-    if (Class == nullptr)
-    {
-        UE_LOG(LogAssetGen, Error, TEXT("Cannot load class %s"), *ClassPath);
-    }
-    return Class;
+    return AssetGenDummy::LoadClass(PackagePath);
 }
 
 bool FQuickConsumableRefs::Load()

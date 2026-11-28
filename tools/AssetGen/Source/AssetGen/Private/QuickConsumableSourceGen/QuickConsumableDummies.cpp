@@ -1,12 +1,10 @@
 #include "QuickConsumableDummies.h"
 
 #include "AssetGen/AssetGenAsset.h"
+#include "AssetGen/AssetGenDummy.h"
 #include "AssetGenLog.h"
-#include "Engine/Blueprint.h"
 #include "Engine/SkeletalMesh.h"
-#include "Kismet2/BlueprintEditorUtils.h"
 #include "Materials/MaterialInterface.h"
-#include "MenuGen/MenuGenBlueprint.h"
 #include "MenuGen/MenuGenTypes.h"
 #include "QuickConsumableRefs.h"
 #include "Sound/SoundCue.h"
@@ -16,135 +14,54 @@ namespace QCPaths = QuickConsumablePaths;
 
 namespace QuickConsumableDummiesDetail
 {
-// One dummy Blueprint being completed. bChanged says whether it must be compiled and saved.
-struct FDummy
-{
-    TSharedPtr<FMenuGenBlueprint> BP;
-    bool bChanged = false;
-
-    UClass* Class() const { return BP->Class(); }
-    UBlueprint* Blueprint() const { return BP->Blueprint(); }
-};
-
-FMenuGenParam DummyParam(const TCHAR* Name, const FEdGraphPinType& Type)
-{
-    return FMenuGenParam{ FName(Name), Type };
-}
-
-FEdGraphPinType ClassOf(UClass* MetaClass)
-{
-    FEdGraphPinType Type = Simple(UEdGraphSchema_K2::PC_Class);
-    Type.PinSubCategoryObject = MetaClass;
-    return Type;
-}
-
-TOptional<FDummy> LoadOrCreate(const TCHAR* Path, UClass* Parent)
-{
-    FDummy Dummy;
-    if (AssetGenAsset::Exists(Path))
-    {
-        Dummy.BP = FMenuGenBlueprint::Load(Path);
-    }
-    else if (Parent != nullptr)
-    {
-        Dummy.BP = FMenuGenBlueprint::Create(Path, Parent, false);
-        Dummy.bChanged = true;
-    }
-    if (!Dummy.BP.IsValid())
-    {
-        return {};
-    }
-    return Dummy;
-}
-
-bool HasFunctionGraph(UBlueprint* Blueprint, FName Name)
-{
-    return Blueprint->FunctionGraphs.ContainsByPredicate([Name](UEdGraph* Graph) { return Graph->GetFName() == Name; });
-}
-
-void EnsureVariable(FDummy& Dummy, const TCHAR* Name, const FEdGraphPinType& Type)
-{
-    if (FBlueprintEditorUtils::FindNewVariableIndex(Dummy.Blueprint(), Name) != INDEX_NONE) return;
-    Dummy.BP->AddVariable(Name, Type);
-    Dummy.bChanged = true;
-}
-
-void EnsureDispatcher(FDummy& Dummy, const TCHAR* Name, const TArray<FMenuGenParam>& Params)
-{
-    if (FBlueprintEditorUtils::FindNewVariableIndex(Dummy.Blueprint(), Name) != INDEX_NONE) return;
-    Dummy.BP->AddDispatcher(Name, Params);
-    Dummy.bChanged = true;
-}
-
-void EnsureFunction(FDummy& Dummy, const TCHAR* Name, const TArray<FMenuGenParam>& Inputs, const TArray<FMenuGenParam>& Outputs, bool bPure)
-{
-    if (HasFunctionGraph(Dummy.Blueprint(), Name)) return;
-    Dummy.BP->AddFunction(Name, Inputs, Outputs, bPure);
-    Dummy.bChanged = true;
-}
-
-bool Finish(FDummy& Dummy)
-{
-    if (!Dummy.bChanged)
-    {
-        UE_LOG(LogAssetGen, Display, TEXT("%s has every member"), *Dummy.Blueprint()->GetName());
-        return true;
-    }
-    return Dummy.BP->Compile(TEXT("dummy")) && Dummy.BP->Save({});
-}
+using AssetGenDummy::Param;
 
 // InventoryBag: FindItem matches the exact class when AnyDerivedClass is false.
 UClass* MakeBag(UClass* ItemBase)
 {
-    TOptional<FDummy> Dummy = LoadOrCreate(QCPaths::Bag, UObject::StaticClass());
+    TOptional<FAssetGenDummy> Dummy = FAssetGenDummy::LoadOrCreate(QCPaths::Bag, UObject::StaticClass());
     if (!Dummy) return nullptr;
-    EnsureFunction(*Dummy, TEXT("FindItem"),
-        { DummyParam(TEXT("ItemClass"), ClassOf(ItemBase)), DummyParam(TEXT("RequireUnslottable"), Bool()), DummyParam(TEXT("AnyDerivedClass"), Bool()) },
-        { DummyParam(TEXT("FoundItem"), Object(ItemBase)) }, false);
-    EnsureFunction(*Dummy, TEXT("IsOverflowBag"), {}, { DummyParam(TEXT("Result"), Bool()) }, true);
-    return Finish(*Dummy) ? Dummy->Class() : nullptr;
+    Dummy->EnsureFunction(TEXT("FindItem"),
+        { Param(TEXT("ItemClass"), AssetGenDummy::ClassOf(ItemBase)), Param(TEXT("RequireUnslottable"), Bool()), Param(TEXT("AnyDerivedClass"), Bool()) },
+        { Param(TEXT("FoundItem"), Object(ItemBase)) }, false);
+    Dummy->EnsureFunction(TEXT("IsOverflowBag"), {}, { Param(TEXT("Result"), Bool()) }, true);
+    return Dummy->Finish() ? Dummy->Class() : nullptr;
 }
 
 // The hand-made COMP_Inventory dummy gets the bags, the bag change dispatcher and the equipment
 // check. It is never created here: COMP_HackerInventory is its child.
 bool CompleteInventory(UClass* Bag)
 {
-    TOptional<FDummy> Dummy = LoadOrCreate(QCPaths::Inventory, nullptr);
+    TOptional<FAssetGenDummy> Dummy = FAssetGenDummy::LoadOrCreate(QCPaths::Inventory, nullptr);
     if (!Dummy) return false;
-    EnsureVariable(*Dummy, TEXT("Bags"), Array(Object(Bag)));
-    EnsureDispatcher(*Dummy, TEXT("OnBagChanged"), { DummyParam(TEXT("Bag"), Object(Bag)), DummyParam(TEXT("SlotIndex"), Int()) });
-    EnsureFunction(*Dummy, TEXT("IsEquipmentDisabled"), {}, { DummyParam(TEXT("Result"), Bool()) }, true);
-    return Finish(*Dummy);
+    Dummy->EnsureVariable(TEXT("Bags"), Array(Object(Bag)));
+    Dummy->EnsureDispatcher(TEXT("OnBagChanged"), { Param(TEXT("Bag"), Object(Bag)), Param(TEXT("SlotIndex"), Int()) });
+    Dummy->EnsureFunction(TEXT("IsEquipmentDisabled"), {}, { Param(TEXT("Result"), Bool()) }, true);
+    return Dummy->Finish();
 }
 
 UClass* MakeConsumable(UClass* ItemBase, UClass* Character)
 {
-    TOptional<FDummy> Dummy = LoadOrCreate(QCPaths::Consumable, ItemBase);
+    TOptional<FAssetGenDummy> Dummy = FAssetGenDummy::LoadOrCreate(QCPaths::Consumable, ItemBase);
     if (!Dummy) return nullptr;
-    EnsureVariable(*Dummy, TEXT("DisplayMeshMaterial"), Object(UMaterialInterface::StaticClass()));
-    EnsureFunction(*Dummy, TEXT("UseConsumable"), { DummyParam(TEXT("Character"), Object(Character)) },
-        { DummyParam(TEXT("ConsumedItem"), Object(Dummy->Class())) }, false);
-    EnsureFunction(*Dummy, TEXT("GetDisplayMesh"), {}, { DummyParam(TEXT("SkeletalMesh"), Object(USkeletalMesh::StaticClass())) }, true);
-    return Finish(*Dummy) ? Dummy->Class() : nullptr;
+    Dummy->EnsureVariable(TEXT("DisplayMeshMaterial"), Object(UMaterialInterface::StaticClass()));
+    Dummy->EnsureFunction(TEXT("UseConsumable"), { Param(TEXT("Character"), Object(Character)) },
+        { Param(TEXT("ConsumedItem"), Object(Dummy->Class())) }, false);
+    Dummy->EnsureFunction(TEXT("GetDisplayMesh"), {}, { Param(TEXT("SkeletalMesh"), Object(USkeletalMesh::StaticClass())) }, true);
+    return Dummy->Finish() ? Dummy->Class() : nullptr;
 }
 
-// An item class with no members of its own. The VR body picks it in the sources' ItemClasses.
-UClass* MakeEmpty(const TCHAR* Path, UClass* Parent)
-{
-    if (Parent == nullptr) return nullptr;
-    TOptional<FDummy> Dummy = LoadOrCreate(Path, Parent);
-    if (!Dummy) return nullptr;
-    return Finish(*Dummy) ? Dummy->Class() : nullptr;
-}
-
+// The item classes the VR body picks in the sources' ItemClasses.
 bool MakeItems(UClass* ItemBase, UClass* Character)
 {
+    using AssetGenDummy::MakeEmpty;
     UClass* Consumable = MakeConsumable(ItemBase, Character);
     UClass* DermalPatch = MakeEmpty(QCPaths::DermalPatch, Consumable);
     UClass* BatteryPack = MakeEmpty(QCPaths::BatteryPack, Consumable);
     return MakeEmpty(QCPaths::Medipatch, DermalPatch) != nullptr
         && MakeEmpty(QCPaths::ICadBattery, BatteryPack) != nullptr;
 }
+
 // An empty sound cue at the game's path, so the VR body can pick it. Kept when it exists.
 bool MakeSoundStandIn(const TCHAR* Path)
 {
