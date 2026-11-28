@@ -215,6 +215,11 @@ bool VRSettings::physical_mine_throw()
     return get_bool(kExplosives, "physical_mine_throw", false);
 }
 
+bool VRSettings::log_controller_tracking()
+{
+    return get_bool(kDebug, "log_controller_tracking", false);
+}
+
 bool VRSettings::pitch_snap_turn()
 {
     return get_bool(kCyberspace, "pitch_snap_turn", true);

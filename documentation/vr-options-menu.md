@@ -540,6 +540,10 @@ The sync runs from `VROptionsMenu`:
   (`menu_auto_recenter.cpp`) reads them each time the title menu or a pause menu opens. The view
   recenters when the head stays more than the angle (degrees) away from the view's forward
   direction for the delay (seconds). The turn takes the duration (seconds); 0 is instant.
+- `[debug]` holds keys for tests and diagnosis. They have no row on the page and are not added
+  to the file: they are off until someone writes them. `log_controller_tracking = 1` logs each
+  change of a hand's tracking state (`[vr_controllers][set_tracking]`); tests turn it on with
+  `plugin_settings.ini_values`.
 - After a save, `consume_settings_change` returns true once, and `plugin.cpp` calls
   `apply_vr_options_menu_settings`. It sets `m_ui_option_auto_ads_enabled` from `auto_ads()` and
   calls `VRBody::apply_custom_vr_game_options`. That function also runs after every VR body

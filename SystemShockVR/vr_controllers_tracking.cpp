@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "uevr/API.hpp"
+#include "vr_settings.hpp"
 
 using namespace openxr;
 using namespace uevr;
@@ -136,14 +137,18 @@ const LocatedSpace* VRControllers::find(XrSpace space, const Spaces& spaces, std
     return nullptr;
 }
 
-// Logs each change, so the log shows when the runtime loses and finds a controller.
+// Logged only with [debug] log_controller_tracking on, which tests set: a controller put down or
+// out of view changes state often and would fill the log. The plugin window shows the current
+// state, and the throw logs it at the release.
 void VRControllers::set_tracking(VRHand hand, ControllerTrackingState tracking) {
     ControllerState& current = state(hand);
     if (current.tracking == tracking) {
         return;
     }
-    API::get()->log_warn("[vr_controllers][set_tracking] %s hand: %s -> %s",
-        hand_name(hand), tracking_name(current.tracking), tracking_name(tracking));
+    if (VRSettings::log_controller_tracking()) {
+        API::get()->log_warn("[vr_controllers][set_tracking] %s hand: %s -> %s",
+            hand_name(hand), tracking_name(current.tracking), tracking_name(tracking));
+    }
     current.tracking = tracking;
 }
 
