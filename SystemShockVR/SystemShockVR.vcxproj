@@ -217,7 +217,11 @@
     <ClInclude Include="openxr_minimal.hpp" />
     <ClInclude Include="openxr_runtime.hpp" />
     <ClInclude Include="vr_throwable_launch.hpp" />
+    <ClInclude Include="vr_game_context.hpp" />
     <ClInclude Include="vr_offhand_explosive.hpp" />
+    <ClInclude Include="vr_attributes.hpp" />
+    <ClInclude Include="vr_quick_consumable_effect.hpp" />
+    <ClInclude Include="vr_quick_consumables.hpp" />
     <ClInclude Include="vr_throwable.hpp" />
     <ClInclude Include="vr_projectile_trace.hpp" />
     <ClInclude Include="vr_aimed_throw.hpp" />
@@ -349,7 +353,11 @@
     <ClCompile Include="world_ui_layer.cpp" />
     <ClCompile Include="openxr_runtime.cpp" />
     <ClCompile Include="vr_throwable_launch.cpp" />
+    <ClCompile Include="vr_game_context.cpp" />
     <ClCompile Include="vr_offhand_explosive.cpp" />
+    <ClCompile Include="vr_attributes.cpp" />
+    <ClCompile Include="vr_quick_consumable_effect.cpp" />
+    <ClCompile Include="vr_quick_consumables.cpp" />
     <ClCompile Include="vr_throwable.cpp" />
     <ClCompile Include="vr_projectile_trace.cpp" />
     <ClCompile Include="vr_aimed_throw.cpp" />

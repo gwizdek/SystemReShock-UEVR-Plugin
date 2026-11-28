@@ -215,6 +215,11 @@ bool VRSettings::physical_mine_throw()
     return get_bool(kExplosives, "physical_mine_throw", false);
 }
 
+bool VRSettings::log_controller_tracking()
+{
+    return get_bool(kDebug, "log_controller_tracking", false);
+}
+
 bool VRSettings::pitch_snap_turn()
 {
     return get_bool(kCyberspace, "pitch_snap_turn", true);
@@ -239,4 +244,9 @@ int VRSettings::crosshair_scale()
 int VRSettings::vital_bars_style()
 {
     return std::clamp(static_cast<int>(std::lround(get_float(kGeneral, "vital_bars_style", 0.f))), 0, 1);
+}
+
+int VRSettings::preferred_battery()
+{
+    return std::clamp(static_cast<int>(std::lround(get_float(kGeneral, "preferred_battery", 0.f))), 0, 1);
 }

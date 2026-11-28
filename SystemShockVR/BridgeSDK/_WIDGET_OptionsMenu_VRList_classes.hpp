@@ -51,6 +51,8 @@ public:
 	class U_OPTION_VR_Toggle_C*& OPTION_VR_PhysicalMineThrow() { return BridgeProp_OPTION_VR_PhysicalMineThrow().ref<class U_OPTION_VR_Toggle_C*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_OPTION_VR_PlayerHeight() { static bridge::Prop Ref{ L"OPTION_VR_PlayerHeight" }; return Ref; }
 	class U_OPTION_VR_Slider_C*& OPTION_VR_PlayerHeight() { return BridgeProp_OPTION_VR_PlayerHeight().ref<class U_OPTION_VR_Slider_C*>(this, BridgeClass()); }
+	static bridge::Prop& BridgeProp_OPTION_VR_PreferredBattery() { static bridge::Prop Ref{ L"OPTION_VR_PreferredBattery" }; return Ref; }
+	class U_OPTION_VR_MultiSelector_C*& OPTION_VR_PreferredBattery() { return BridgeProp_OPTION_VR_PreferredBattery().ref<class U_OPTION_VR_MultiSelector_C*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_OPTION_VR_SnapTurn() { static bridge::Prop Ref{ L"OPTION_VR_SnapTurn" }; return Ref; }
 	class U_OPTION_VR_Toggle_C*& OPTION_VR_SnapTurn() { return BridgeProp_OPTION_VR_SnapTurn().ref<class U_OPTION_VR_Toggle_C*>(this, BridgeClass()); }
 	static bridge::Prop& BridgeProp_OPTION_VR_SnapTurnAngle() { static bridge::Prop Ref{ L"OPTION_VR_SnapTurnAngle" }; return Ref; }
@@ -99,6 +101,7 @@ public:
 			&BridgeProp_OPTION_VR_PhysicalGrenadeThrow(),
 			&BridgeProp_OPTION_VR_PhysicalMineThrow(),
 			&BridgeProp_OPTION_VR_PlayerHeight(),
+			&BridgeProp_OPTION_VR_PreferredBattery(),
 			&BridgeProp_OPTION_VR_SnapTurn(),
 			&BridgeProp_OPTION_VR_SnapTurnAngle(),
 			&BridgeProp_OPTION_VR_SnapTurnDeadzone(),

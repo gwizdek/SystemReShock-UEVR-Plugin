@@ -392,7 +392,7 @@ asks the handler (false without one). The hooks:
 | `TryRelease` | Calls `ExplosivesHandler.TryReturnToBackpack()` and returns. |
 | `HandleEventWeaponDrawn` | A weapon drawn into this hand lets go of the explosive first. For the other hand, the explosive's category stays. |
 | `HandleEventWeaponHolstered` | The explosive's category stays. |
-| `IsEmptyHand`, `HandleWeaponInteractionSources`, `HandleOverlappingInteractable`, `HandleOverlappingIndexFinger`, `HandleCollidingIndexFinger` | Treat a held explosive like a held weapon: no snapping to a handguard, no finger presses, no grabbing. |
+| `IsEmptyHand`, `HandleInteractionSources`, `HandleOverlappingInteractable`, `HandleOverlappingIndexFinger`, `HandleCollidingIndexFinger` | Treat a held explosive like a held weapon: no snapping to a handguard, no finger presses, no grabbing. |
 | Tick | Sets the hand pose (below). |
 
 `SetHeldItemCategory` broadcasts `OnHeldItemCategoryChanged`, and
@@ -778,9 +778,11 @@ give it to plugins, and it builds the OpenXR loader into `UEVRBackend.dll`. So t
    grip pose for that hand.
 
 When any step fails, or under OpenVR, the state is unknown. The log has a `[vr_controllers]` line
-for the hook, and a `[vr_controllers][set_tracking]` line each time a hand's state changes. The
-throw uses the state at the release; `[vr_throwable][release_motion]` logs it with the release
-speed.
+for the hook. A `[vr_controllers][set_tracking]` line for each change of a hand's state is
+written only with `log_controller_tracking = 1` in `[debug]` of `system_reshock_vr_config.ini`,
+which tests set; the changes come often while a controller is put down. The plugin window shows
+the current state. The throw uses the state at the release; `[vr_throwable][release_motion]`
+logs it with the release speed.
 
 ## Throw tuning in the plugin window
 

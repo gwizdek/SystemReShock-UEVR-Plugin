@@ -93,6 +93,7 @@
 #include "vr_projectile_trace.hpp"
 #include "vr_aimed_throw.hpp"
 #include "vr_offhand_explosive.hpp"
+#include "vr_quick_consumables.hpp"
 #include "vr_throwable_tuning.hpp"
 #include "vr_minimap.hpp"
 #include "vr_wrist_vitals.hpp"
@@ -368,15 +369,15 @@ void UEVRPlugin::on_pre_engine_tick(API::UGameEngine* engine, float delta) {
         VRMinimap::update(delta);
         VRControllers::update(g_vr_body, m_pawn.get(), delta);
         if (m_game_state.get() == GAME_STATE_CITADEL_STATION) {
-            VRThrowable::handle_tick(throw_context());
-            VRAimedThrow::handle_tick(throw_context());
-            VRProjectileTrace::handle_tick(throw_context());
+            VRThrowable::handle_tick(game_context());
+            VRAimedThrow::handle_tick(game_context());
+            VRProjectileTrace::handle_tick(game_context());
             if (PluginUtils::is_a<APAWN_Hacker_Implant_C>(m_pawn.get())) {
                 VRWristVitals::update(static_cast<APAWN_Hacker_Implant_C*>(m_pawn.get()));
             }
         }
         else {
-            VRProjectileTrace::stop(throw_context());
+            VRProjectileTrace::stop(game_context());
         }
         handle_cyberspace_look_pivot(vr);
         VRAvatar::update_aim(vr, delta);
@@ -1024,9 +1025,17 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
 
         }
 
+        // Quick consumables: a hand snapped to the medipatch or the battery on the VR body uses
+        // one when its grip stays held for 1 s. That grip's release is not a grip gesture. The
+        // right hand's release gestures need a held weapon, so only the left result is used.
+        VRQuickConsumables::handle_grip(game_context(), VRHand::Right,
+            m_gamepad_right_shoulder.is_pressed() || m_gamepad_right_shoulder.is_held());
+        const bool left_quick_grip = VRQuickConsumables::handle_grip(game_context(), VRHand::Left,
+            m_gamepad_left_shoulder.is_pressed() || m_gamepad_left_shoulder.is_held());
+
         // Physical throw: the trigger of the hand holding a grenade arms it while the grip is
         // held, and releasing the grip throws it. The game must not see that trigger.
-        const ThrowInputResult right_throw = VRThrowable::handle_input(throw_context(), VRHand::Right, {
+        const ThrowInputResult right_throw = VRThrowable::handle_input(game_context(), VRHand::Right, {
             .grip_down = m_gamepad_right_shoulder.is_pressed() || m_gamepad_right_shoulder.is_held(),
             .grip_released = m_gamepad_right_shoulder.is_released(),
             .trigger_pressed = m_gamepad_right_trigger.is_pressed(),
@@ -1036,19 +1045,19 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
         }
         else {
             // Aimed throw: the game arms the equipped item; the release throws it from the hand.
-            VRAimedThrow::handle_trigger(throw_context(), VRHand::Right,
+            VRAimedThrow::handle_trigger(game_context(), VRHand::Right,
                 m_gamepad_right_trigger.is_pressed(), m_gamepad_right_trigger.is_released());
         }
 
         // The left hand arms and throws the explosive it took from the body slot the same way.
-        const ThrowInputResult left_throw = VRThrowable::handle_input(throw_context(), VRHand::Left, {
+        const ThrowInputResult left_throw = VRThrowable::handle_input(game_context(), VRHand::Left, {
             .grip_down = m_gamepad_left_shoulder.is_pressed() || m_gamepad_left_shoulder.is_held(),
             .grip_released = m_gamepad_left_shoulder.is_released(),
             .trigger_pressed = m_gamepad_left_trigger.is_pressed(),
         });
         if (!left_throw.mute_trigger) {
             // Aimed throw: the press arms the held explosive, the release throws it.
-            VRAimedThrow::handle_trigger(throw_context(), VRHand::Left,
+            VRAimedThrow::handle_trigger(game_context(), VRHand::Left,
                 m_gamepad_left_trigger.is_pressed(), m_gamepad_left_trigger.is_released());
         }
 
@@ -1104,7 +1113,7 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
         // Left Trigger: holding it shows the expanded minimap, except while the left hand holds an
         // explosive, which the trigger arms. The game's ADS binding must not see it; auto ADS
         // calls the aim input events itself.
-        const bool left_holds_explosive = VROffhandExplosive::held(throw_context(), VRHand::Left) != nullptr;
+        const bool left_holds_explosive = VROffhandExplosive::held(game_context(), VRHand::Left) != nullptr;
         VRMinimap::set_expanded(!left_holds_explosive && (m_gamepad_left_trigger.is_pressed() || m_gamepad_left_trigger.is_held()));
         m_gamepad_left_trigger.mute_state(state);
 
@@ -1168,10 +1177,11 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
             g_vr_body->HandInteractionLeft()->SelectedPose() = E_ENUM_VRHandPose::NewEnumerator3;
 
             // toggle energy shield gesture, unless TryGrab has just taken an explosive from the
-            // body slot, which can be close to the right wrist
+            // body slot, which can be close to the right wrist, or snapped to a quick consumable
             if (
                 g_vr_body->HandInteractionLeft()->HeldGrabComponent() == nullptr &&
-                VROffhandExplosive::held(throw_context(), VRHand::Left) == nullptr &&
+                VROffhandExplosive::held(game_context(), VRHand::Left) == nullptr &&
+                !VRQuickConsumables::is_snapped(game_context(), VRHand::Left) &&
                 g_vr_body->HandInteractionLeft()->IsReachingSocket(UKismetStringLibrary::Conv_StringToName(L"RightInnerWristSocket"), 5.0f)
                 ) {
 
@@ -1197,8 +1207,10 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
                 g_vr_body->HackerPawn()->InpActEvt_Real_ToggleEquip_K2Node_InputActionEvent_64(h_key_name);
             }
 
-            // toggle VisionUnit gesture
+            // toggle VisionUnit gesture; not when the grip held a quick consumable, which the
+            // snapped hand does not count as held
             if (
+                !left_quick_grip &&
                 g_vr_body->HandInteractionLeft()->IsReachingBackpack() &&
                 g_vr_body->HandInteractionLeft()->HeldItemCategory() == E_ENUM_ItemCategory::NewEnumerator4 // None
                 ) {
@@ -1331,7 +1343,8 @@ void UEVRPlugin::handle_game_state_change() {
             // consumed first, so the options are applied once per change, even when one throws
             m_game_state.consume();
             API::get()->log_warn("[plugin][handle_game_state_change] New Game State: %s", GameStateName[m_game_state.get()]);
-            VROffhandExplosive::set_in_play(throw_context(), m_game_state.get() == GAME_STATE_CITADEL_STATION);
+            VROffhandExplosive::set_in_play(game_context(), m_game_state.get() == GAME_STATE_CITADEL_STATION);
+            VRQuickConsumables::set_in_play(game_context(), m_game_state.get() == GAME_STATE_CITADEL_STATION);
             const UEVR_VRData* vr = API::get()->param()->vr;
             const UEVR_SDKData* sdk = API::get()->sdk();
 
@@ -2320,7 +2333,7 @@ void UEVRPlugin::try_melee() {
             if (m_UEVR_process_damage.enabled()) {
                 API::get()->log_warn("[plugin][try_melee] Process Montage");
 
-                if (g_vr_body->IsTwoHandingWeapon()) {
+                if (g_vr_body->IsTwoHandingMeleeWeapon()) {
                     //API::get()->log_warn("[plugin][try_melee] Two handed swing");
                     g_vr_body->MeleeWeaponHandler()->WeaponItemRef()->GetPowerSwingToIdleMontage(ENUM_LeftRightCenter::NewEnumerator0, &montage);
                 }
@@ -2467,8 +2480,8 @@ void UEVRPlugin::handle_cyberspace_look_pivot(const UEVR_VRData* vr) {
     }
 }
 
-ThrowContext UEVRPlugin::throw_context() {
-    ThrowContext context{};
+GameContext UEVRPlugin::game_context() {
+    GameContext context{};
     context.world = m_world;
     if (PluginUtils::is_a<APAWN_Hacker_Simple_C>(m_pawn.get())) {
         context.pawn = static_cast<APAWN_Hacker_Simple_C*>(m_pawn.get());

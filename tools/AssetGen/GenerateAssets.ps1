@@ -16,6 +16,8 @@ project, then runs the ModAssetGen commandlet. It runs these generators, in this
   ArmAnimation the hands' grenade arm and mine hold animations (Resources\ArmAnimation\README.md)
   ExplosivesHandler  _BP_ExplosivesHandlerComponent (documentation\explosives.md)
   SlotPlaceholder  the explosive slot's placeholder material (documentation\explosives.md)
+  QuickConsumableSource  _BP_QuickConsumableSourceComponent and its inventory dummies
+                   (documentation\pr\quick-consumables-blueprints.md)
 
 Assets that already exist are kept unless -Overwrite is given. Close the Unreal editor
 before running this. Logs go to Intermediate\Generate\ next to this script.
@@ -43,7 +45,7 @@ Path to the config file. Defaults to assetgen.config.json next to this script.
 [CmdletBinding()]
 param(
     [switch]$RebuildGen,
-    [ValidateSet("Menu", "HudIcon", "ButtonAtlas", "CyberHud", "WorldUi", "WristVitals", "ProjectileTrace", "ArmAnimation", "ExplosivesHandler", "SlotPlaceholder")]
+    [ValidateSet("Menu", "HudIcon", "ButtonAtlas", "CyberHud", "WorldUi", "WristVitals", "ProjectileTrace", "ArmAnimation", "ExplosivesHandler", "SlotPlaceholder", "QuickConsumableSource")]
     [string[]]$Only,
     [switch]$Overwrite,
     [string]$ModRoot = "/Game/Mods/UI/Options",

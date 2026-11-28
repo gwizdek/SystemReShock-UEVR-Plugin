@@ -58,17 +58,17 @@ public:
     // Called from the input callback with the hand's trigger, before the game sees it. A press
     // arms the explosive the hand's explosives handler holds; a release throws the hand's hot
     // explosive.
-    static void handle_trigger(const ThrowContext& context, VRHand hand, bool pressed, bool released);
+    static void handle_trigger(const GameContext& context, VRHand hand, bool pressed, bool released);
 
     // Called once per engine tick during play.
-    static void handle_tick(const ThrowContext& context);
+    static void handle_tick(const GameContext& context);
 
     // Forgets a throw that waits for its montage, for example after a level change.
     static void reset();
 
     // The launch of the hand's grenade or mine while the aimed throw is on for it and the item
     // is hot (armed). Empty otherwise.
-    static std::optional<Launch> hot_launch(const ThrowContext& context, VRHand hand);
+    static std::optional<Launch> hot_launch(const GameContext& context, VRHand hand);
 
 private:
     struct HotExplosive {
@@ -81,16 +81,16 @@ private:
     };
 
     static const ThrowableProfile* aimed_profile(const SDK::UITEM_WeaponBase_C* weapon);
-    static std::optional<HotExplosive> hot_explosive(const ThrowContext& context, VRHand hand);
-    static std::optional<HotExplosive> hot_handler_explosive(const ThrowContext& context, VRHand hand);
-    static std::optional<HotExplosive> hot_equipped_explosive(const ThrowContext& context);
-    static VRHand holding_hand(const ThrowContext& context, const SDK::UITEM_HandheldExplosive_Base_C* item);
-    static void arm_handler_explosive(const ThrowContext& context, VRHand hand);
-    static std::optional<Launch> launch(const ThrowContext& context, const HotExplosive& explosive);
+    static std::optional<HotExplosive> hot_explosive(const GameContext& context, VRHand hand);
+    static std::optional<HotExplosive> hot_handler_explosive(const GameContext& context, VRHand hand);
+    static std::optional<HotExplosive> hot_equipped_explosive(const GameContext& context);
+    static VRHand holding_hand(const GameContext& context, const SDK::UITEM_HandheldExplosive_Base_C* item);
+    static void arm_handler_explosive(const GameContext& context, VRHand hand);
+    static std::optional<Launch> launch(const GameContext& context, const HotExplosive& explosive);
     static bool is_throwing(SDK::UITEM_HandheldExplosive_Base_C* item);
-    static void throw_explosive(const ThrowContext& context, const HotExplosive& explosive);
-    static void finish_when_montage_ends(const ThrowContext& context);
-    static void keep_hot(const ThrowContext& context, const HotExplosive& explosive);
+    static void throw_explosive(const GameContext& context, const HotExplosive& explosive);
+    static void finish_when_montage_ends(const GameContext& context);
+    static void keep_hot(const GameContext& context, const HotExplosive& explosive);
 
     // The equipped handheld whose throw montage still runs after the plugin threw its item.
     static SDK::UITEM_HandheldExplosive_Base_C* s_waiting_item;

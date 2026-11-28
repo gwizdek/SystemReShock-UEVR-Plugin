@@ -31,7 +31,9 @@ enum class E_ENUM_VRHandPose : uint8
 	GrenadeArmed = 15,
 	GrenadeDisarm = 16,
 	ProxMineHold = 17,
-	E_ENUM_VRHandPose_MAX = 18,
+	MedipatchHold = 18,
+	BatteryHold = 19,
+	E_ENUM_VRHandPose_MAX = 20,
 
 	// Internal enumerator names, as Dumper-7 spells them.
 	NewEnumerator6 = 0,
@@ -52,6 +54,8 @@ enum class E_ENUM_VRHandPose : uint8
 	NewEnumerator18 = 15,
 	NewEnumerator19 = 16,
 	NewEnumerator20 = 17,
+	NewEnumerator21 = 18,
+	NewEnumerator22 = 19,
 };
 
 }

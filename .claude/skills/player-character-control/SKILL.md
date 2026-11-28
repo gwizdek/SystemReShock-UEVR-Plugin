@@ -42,8 +42,10 @@ Steps 2 and 4 are clicks in the Mixed Reality Portal. Ask the user to do them.
    and sticks. Buttons still get through, so a press test alone does not show the problem.
 5. **Start the game** the normal way (the `/run-and-inject` skill or
    `scripts\run-and-inject.ps1`). The UEVR log must show
-   `[vr_controllers][ensure_hook] hooked xrLocateSpace of MixedRealityRuntime.dll` and both
-   hands `tracked`.
+   `[vr_controllers][ensure_hook] hooked xrLocateSpace of MixedRealityRuntime.dll`. The hands'
+   tracking changes are logged only with `log_controller_tracking = 1` in `[debug]` of the mod's
+   settings file (a test sets it with `plugin_settings.ini_values`); the plugin window always
+   shows both hands' state.
 6. **Get into the game:** `scripts\game\main-menu.ps1`, then
    `scripts\game\load-save.ps1 -Name QuickSave -Wait` (or another save; `-List` shows them).
 7. **Turn god mode on:** `pc.py god on`, so that enemies, falls and hazards cannot kill the player

@@ -222,7 +222,19 @@
     <ClInclude Include="vr_throwable_launch.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="vr_game_context.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="vr_offhand_explosive.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="vr_attributes.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="vr_quick_consumable_effect.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="vr_quick_consumables.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="vr_throwable.hpp">
@@ -602,7 +614,19 @@
     <ClCompile Include="vr_throwable_launch.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="vr_game_context.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="vr_offhand_explosive.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="vr_attributes.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="vr_quick_consumable_effect.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="vr_quick_consumables.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="vr_throwable.cpp">

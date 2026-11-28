@@ -69,7 +69,7 @@ FName none_name() {
 
 } // namespace
 
-AExplosiveProjectile_Base_C* VRThrowableLaunch::throw_item(const ThrowContext& context, const ThrowRelease& release) {
+AExplosiveProjectile_Base_C* VRThrowableLaunch::throw_item(const GameContext& context, const ThrowRelease& release) {
     UITEM_HandheldExplosive_Base_C* item = release.item;
     release.profile->on_released(item);
     prepare_hands(context, release);
@@ -86,7 +86,7 @@ AExplosiveProjectile_Base_C* VRThrowableLaunch::throw_item(const ThrowContext& c
     return projectile;
 }
 
-AExplosiveProjectile_Base_C* VRThrowableLaunch::launch(const ThrowContext& context, const ThrowRelease& release,
+AExplosiveProjectile_Base_C* VRThrowableLaunch::launch(const GameContext& context, const ThrowRelease& release,
                                                        const ThrownItem& thrown) {
     AExplosiveProjectile_Base_C* projectile = spawn_at_hand(context, thrown.removed, release);
     if (projectile == nullptr) {
@@ -112,7 +112,7 @@ void VRThrowableLaunch::finish_throw(UITEM_HandheldExplosive_Base_C* item) {
     item->EVENT_OnThrowFinished();
 }
 
-std::optional<FVector> VRThrowableLaunch::hand_spawn_location(const ThrowContext& context, VRHand hand) {
+std::optional<FVector> VRThrowableLaunch::hand_spawn_location(const GameContext& context, VRHand hand) {
     USceneComponent* controller = VRControllers::component(context.vr_body, hand);
     if (controller == nullptr) {
         return std::nullopt;
@@ -122,7 +122,7 @@ std::optional<FVector> VRThrowableLaunch::hand_spawn_location(const ThrowContext
 
 // The launch direction next to where the hand and the head point, to compare the throw with
 // what the player aimed at.
-void VRThrowableLaunch::log_throw(const ThrowContext& context, const ThrowRelease& release, float speed) {
+void VRThrowableLaunch::log_throw(const GameContext& context, const ThrowRelease& release, float speed) {
     const FVector direction = speed > 0.f ? release.velocity * (1.f / speed) : FVector{};
     const FRotator launch = UKismetMathLibrary::Conv_VectorToRotator(direction);
     USceneComponent* controller = VRControllers::component(context.vr_body, release.hand);
@@ -138,7 +138,7 @@ void VRThrowableLaunch::log_throw(const ThrowContext& context, const ThrowReleas
 // The most derived TryDisarmExplosive: the grenade manager's stops the fuse beep, the base's
 // clears the fuse, ArmTimestamp and the armed item, but only while the ready idle is set. It
 // leaves the ready idle, so the arms go back to their idle here.
-bool VRThrowableLaunch::disarm(const ThrowContext& context, UITEM_HandheldExplosive_Base_C* item) {
+bool VRThrowableLaunch::disarm(const GameContext& context, UITEM_HandheldExplosive_Base_C* item) {
     Params::ITEM_HandheldExplosive_Base_C_TryDisarmExplosive params{};
     if (!VirtualCall::call(item, "TryDisarmExplosive", params) || !params.Success) {
         return false;
@@ -149,7 +149,7 @@ bool VRThrowableLaunch::disarm(const ThrowContext& context, UITEM_HandheldExplos
 
 // ThrowExplosive before it takes the item: no fuse in the hand any more, no ready idle, the
 // display mesh hidden, waiting to holster, and for the last item the next weapon equipped.
-void VRThrowableLaunch::prepare_hands(const ThrowContext& context, const ThrowRelease& release) {
+void VRThrowableLaunch::prepare_hands(const GameContext& context, const ThrowRelease& release) {
     UITEM_HandheldExplosive_Base_C* item = release.item;
     UKismetSystemLibrary::K2_ClearAndInvalidateTimerHandle(item, item->FuseTimerHandle);
     clear_ready_idle(context.pawn);
@@ -200,7 +200,7 @@ UITEM_ExplosiveBase_C* VRThrowableLaunch::take_one(UITEM_ConsumableBase_C* stack
     return PluginUtils::is_a<UITEM_ExplosiveBase_C>(removed) ? static_cast<UITEM_ExplosiveBase_C*>(removed) : nullptr;
 }
 
-AExplosiveProjectile_Base_C* VRThrowableLaunch::spawn_at_hand(const ThrowContext& context, UITEM_ExplosiveBase_C* removed,
+AExplosiveProjectile_Base_C* VRThrowableLaunch::spawn_at_hand(const GameContext& context, UITEM_ExplosiveBase_C* removed,
                                                              const ThrowRelease& release) {
     USceneComponent* controller = VRControllers::component(context.vr_body, release.hand);
     const std::optional<FVector> location = hand_spawn_location(context, release.hand);
@@ -253,7 +253,7 @@ void VRThrowableLaunch::set_velocity(UPrimitiveComponent* body, const ThrowRelea
 // GetIdealSpawnTransform keeps the vanilla spawn point out of walls with a trace from the
 // head; this does the same for the hand, with a trace from the pawn's centre. The camera is
 // no start for it: the mod attaches it to the right hand or the weapon barrel.
-FVector VRThrowableLaunch::clear_of_walls(const ThrowContext& context, const FVector& target) {
+FVector VRThrowableLaunch::clear_of_walls(const GameContext& context, const FVector& target) {
     const FVector start = context.pawn->K2_GetActorLocation();
     FHitResult hit{};
     const bool blocked = UKismetSystemLibrary::LineTraceSingle(

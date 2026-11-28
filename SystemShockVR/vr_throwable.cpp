@@ -32,7 +32,7 @@ constexpr float kArmAnimationQueueTime = 0.25f;
 
 } // namespace
 
-ThrowInputResult VRThrowable::handle_input(const ThrowContext& context, VRHand hand, const ThrowButtons& buttons) {
+ThrowInputResult VRThrowable::handle_input(const GameContext& context, VRHand hand, const ThrowButtons& buttons) {
     const Held current = held(context, hand);
     if (current.item == nullptr) {
         state(hand) = {};
@@ -49,7 +49,7 @@ ThrowInputResult VRThrowable::handle_input(const ThrowContext& context, VRHand h
     return result;
 }
 
-void VRThrowable::handle_tick(const ThrowContext& context) {
+void VRThrowable::handle_tick(const GameContext& context) {
     ThrowBodyClearance::handle_tick(context.world);
     update_hand(context, VRHand::Left);
     update_hand(context, VRHand::Right);
@@ -63,7 +63,7 @@ void VRThrowable::reset() {
 
 // The throwable the hand holds: the explosive of the hand's explosives handler, else the
 // equipped weapon as the VR body's hand interaction knows it.
-VRThrowable::Held VRThrowable::held(const ThrowContext& context, VRHand hand) {
+VRThrowable::Held VRThrowable::held(const GameContext& context, VRHand hand) {
     if (context.vr_body == nullptr || context.pawn == nullptr) {
         return {};
     }
@@ -71,8 +71,7 @@ VRThrowable::Held VRThrowable::held(const ThrowContext& context, VRHand hand) {
         const ThrowableProfile* profile = ThrowableProfiles::find(explosive);
         return profile != nullptr ? Held{ explosive, profile, Source::Handler } : Held{};
     }
-    U_BP_HandInteractionComponent_C* interaction =
-        hand == VRHand::Left ? context.vr_body->HandInteractionLeft() : context.vr_body->HandInteractionRight();
+    U_BP_HandInteractionComponent_C* interaction = get_hand_interaction(context, hand);
     UITEM_WeaponBase_C* weapon = interaction != nullptr ? interaction->WeaponRef() : nullptr;
     const ThrowableProfile* profile = ThrowableProfiles::find(weapon);
     if (profile == nullptr) {
@@ -86,13 +85,13 @@ VRThrowable::HandState& VRThrowable::state(VRHand hand) {
 }
 
 // The clock of the game's arm timestamps, fuse timers and fuse beep.
-float VRThrowable::play_time(const ThrowContext& context) {
+float VRThrowable::play_time(const GameContext& context) {
     return UStreamingSaveGameFunctionLibrary::GetPlayTimeInSeconds(context.world);
 }
 
 // The handler's item has no arm animation to wait for: its phase follows the handler's armed
 // state, which the handler also clears when it lets go, for example when the type runs out.
-void VRThrowable::update_hand(const ThrowContext& context, VRHand hand) {
+void VRThrowable::update_hand(const GameContext& context, VRHand hand) {
     HandState& hand_state = state(hand);
     const Held current = held(context, hand);
     if (current.item == nullptr) {
@@ -107,7 +106,7 @@ void VRThrowable::update_hand(const ThrowContext& context, VRHand hand) {
     }
 }
 
-void VRThrowable::update_equipped(const ThrowContext& context, VRHand hand, const Held& current) {
+void VRThrowable::update_equipped(const GameContext& context, VRHand hand, const Held& current) {
     HandState& hand_state = state(hand);
     const bool armed = current.item->ArmTimestamp > 0.f;
     if (hand_state.phase == Phase::Arming) {
@@ -143,7 +142,7 @@ void VRThrowable::update_equipped(const ThrowContext& context, VRHand hand, cons
 
 // The first press with the grip held arms; a press while armed disarms. A press while the arm
 // animation runs does nothing: the game can only disarm an armed item.
-void VRThrowable::use_trigger(const ThrowContext& context, VRHand hand, const ThrowButtons& buttons, const Held& current) {
+void VRThrowable::use_trigger(const GameContext& context, VRHand hand, const ThrowButtons& buttons, const Held& current) {
     const Phase phase = state(hand).phase;
     if (phase == Phase::Idle && buttons.grip_down) {
         start_arming(context, hand, current);
@@ -156,7 +155,7 @@ void VRThrowable::use_trigger(const ThrowContext& context, VRHand hand, const Th
 // The handler arms its item at once. An equipped item gets the game's primary attack, as the
 // trigger would start it: HandlePrimaryAttack checks that the weapon is not obstructed and the
 // MFD closed, then queues the arm animation.
-void VRThrowable::start_arming(const ThrowContext& context, VRHand hand, const Held& current) {
+void VRThrowable::start_arming(const GameContext& context, VRHand hand, const Held& current) {
     HandState& hand_state = state(hand);
     if (current.source == Source::Handler) {
         VROffhandExplosive::set_armed(context, hand, true);
@@ -175,7 +174,7 @@ void VRThrowable::start_arming(const ThrowContext& context, VRHand hand, const H
 // plays its arm animation again, queued as Activate queues it, and is disarmed when the
 // animation ends (update_disarming). The arm message in the animation
 // (ReceiveAnimationMessage → TryArmExplosive) does nothing while the item is still armed.
-void VRThrowable::disarm(const ThrowContext& context, VRHand hand, const Held& current) {
+void VRThrowable::disarm(const GameContext& context, VRHand hand, const Held& current) {
     if (current.source == Source::Handler) {
         VROffhandExplosive::set_armed(context, hand, false);
         state(hand) = {};
@@ -193,7 +192,7 @@ void VRThrowable::disarm(const ThrowContext& context, VRHand hand, const Held& c
 
 // Disarms once the arm animation is neither playing nor waiting in the action queue, also when
 // the game did not queue it.
-void VRThrowable::update_disarming(const ThrowContext& context, VRHand hand, const Held& current, bool armed) {
+void VRThrowable::update_disarming(const GameContext& context, VRHand hand, const Held& current, bool armed) {
     if (!armed) {
         // The game disarmed it, for example when the weapon was switched.
         state(hand) = {};
@@ -205,7 +204,7 @@ void VRThrowable::update_disarming(const ThrowContext& context, VRHand hand, con
     }
 }
 
-bool VRThrowable::is_arm_animation_running(const ThrowContext& context, UITEM_HandheldExplosive_Base_C* item) {
+bool VRThrowable::is_arm_animation_running(const GameContext& context, UITEM_HandheldExplosive_Base_C* item) {
     UAnimMontage* montage = item->CachedArmExplosiveMontage;
     if (montage == nullptr) {
         return false;
@@ -219,7 +218,7 @@ bool VRThrowable::is_arm_animation_running(const ThrowContext& context, UITEM_Ha
 }
 
 // The hand stays armed when the game refuses, so the grenade can still be thrown.
-void VRThrowable::finish_disarm(const ThrowContext& context, VRHand hand, const Held& current) {
+void VRThrowable::finish_disarm(const GameContext& context, VRHand hand, const Held& current) {
     if (!VRThrowableLaunch::disarm(context, current.item)) {
         API::get()->log_error("[vr_throwable][finish_disarm] The game did not disarm the %s hand's %s",
             VRControllers::hand_name(hand), current.profile->name);
@@ -231,7 +230,7 @@ void VRThrowable::finish_disarm(const ThrowContext& context, VRHand hand, const 
 }
 
 // The hand's velocity is taken when the grip opens, also when the item is thrown only once armed.
-bool VRThrowable::use_grip_release(const ThrowContext& context, VRHand hand, const Held& current) {
+bool VRThrowable::use_grip_release(const GameContext& context, VRHand hand, const Held& current) {
     HandState& hand_state = state(hand);
     if (hand_state.phase == Phase::Idle) {
         return false;
@@ -254,7 +253,7 @@ bool VRThrowable::use_grip_release(const ThrowContext& context, VRHand hand, con
 
 // An untracked hand's motion is the runtime's estimate, which drifts. The item is disarmed and
 // stays in the hand, for the player to arm and throw again.
-void VRThrowable::finish_release(const ThrowContext& context, VRHand hand, const Held& current, const ReleaseMotion& motion) {
+void VRThrowable::finish_release(const GameContext& context, VRHand hand, const Held& current, const ReleaseMotion& motion) {
     if (motion.tracked) {
         throw_from_hand(context, hand, current, motion);
         return;
@@ -267,7 +266,7 @@ void VRThrowable::finish_release(const ThrowContext& context, VRHand hand, const
 
 // The pawn's velocity from its movement component, so a step of the player's real body does
 // not count.
-VRThrowable::ReleaseMotion VRThrowable::release_motion(const ThrowContext& context, VRHand hand) {
+VRThrowable::ReleaseMotion VRThrowable::release_motion(const GameContext& context, VRHand hand) {
     const ControllerState& controller = VRControllers::get(hand);
     const ReleaseMotion motion{
         .hand_velocity = controller.held_relative_velocity,
@@ -292,11 +291,11 @@ void VRThrowable::stop_game_fuse(UITEM_HandheldExplosive_Base_C* item) {
 // reaches the projectile's DetonationTimer, and stops after it. Kept at "armed just now", the
 // beep stays slow. The thrown projectile takes its fuse from ArmTimestamp (InitializeGrenade),
 // so it gets the full DetonationTimer from the throw.
-void VRThrowable::keep_hot(const ThrowContext& context, UITEM_HandheldExplosive_Base_C* item) {
+void VRThrowable::keep_hot(const GameContext& context, UITEM_HandheldExplosive_Base_C* item) {
     item->ArmTimestamp = play_time(context);
 }
 
-void VRThrowable::throw_from_hand(const ThrowContext& context, VRHand hand, const Held& current, const ReleaseMotion& motion) {
+void VRThrowable::throw_from_hand(const GameContext& context, VRHand hand, const Held& current, const ReleaseMotion& motion) {
     const ThrowRelease release{
         .profile = current.profile,
         .item = current.item,

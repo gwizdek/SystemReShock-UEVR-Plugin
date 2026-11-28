@@ -23,9 +23,14 @@ int32 FExplosivesGraph::Errors = 0;
 namespace
 {
 const FName ResultName(TEXT("Result"));
+const FExplosivesRefs NoExplosivesRefs;
 }
 
 FExplosivesGraph::FExplosivesGraph(UEdGraph* Graph, const FExplosivesRefs& InRefs) : Refs(InRefs), G(Graph)
+{
+}
+
+FExplosivesGraph::FExplosivesGraph(UEdGraph* Graph) : Refs(NoExplosivesRefs), G(Graph)
 {
 }
 
@@ -193,6 +198,12 @@ UEdGraphPin* FExplosivesGraph::BoolEquals(UEdGraphPin* A, UEdGraphPin* B)
 UEdGraphPin* FExplosivesGraph::IsCategory(UEdGraphPin* Category, int64 Value)
 {
     UEnum* Enum = Refs.Category;
+    if (Enum == nullptr)
+    {
+        UE_LOG(LogAssetGen, Error, TEXT("IsCategory needs the explosives references"));
+        ++Errors;
+        return nullptr;
+    }
     UK2Node_EnumLiteral* Literal = G.Make<UK2Node_EnumLiteral>([Enum](UK2Node_EnumLiteral* Node) { Node->Enum = Enum; });
     SetCategory(Literal, UK2Node_EnumLiteral::GetEnumInputPinName(), Value);
     UK2Node_CallFunction* Node = Library(UKismetMathLibrary::StaticClass(), TEXT("EqualEqual_ByteByte"));
@@ -280,6 +291,12 @@ void FExplosivesGraph::SetDefault(UEdGraphNode* Node, FName Pin, const FString& 
 
 void FExplosivesGraph::SetCategory(UEdGraphNode* Node, FName Pin, int64 Value)
 {
+    if (Refs.Category == nullptr)
+    {
+        UE_LOG(LogAssetGen, Error, TEXT("SetCategory needs the explosives references"));
+        ++Errors;
+        return;
+    }
     SetDefault(Node, Pin, Refs.Category->GetNameStringByValue(Value));
 }
 

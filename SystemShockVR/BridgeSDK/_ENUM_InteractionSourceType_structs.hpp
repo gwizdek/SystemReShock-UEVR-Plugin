@@ -13,15 +13,21 @@ namespace SDK
 // UserDefinedEnum /Game/Mods/VRBody/Enums/_ENUM_InteractionSourceType._ENUM_InteractionSourceType
 enum class E_ENUM_InteractionSourceType : uint8
 {
-	Grip = 0,
-	OffhandWeaponGrip = 1,
-	Trigger = 2,
-	E_ENUM_InteractionSourceType_MAX = 3,
+	GunOffhandGrip = 0,
+	MeleeOffhandGrip = 1,
+	PowerStation = 2,
+	Lever = 3,
+	QuickMedipatch = 4,
+	QuickBattery = 5,
+	E_ENUM_InteractionSourceType_MAX = 6,
 
 	// Internal enumerator names, as Dumper-7 spells them.
 	NewEnumerator0 = 0,
 	NewEnumerator2 = 1,
 	NewEnumerator1 = 2,
+	NewEnumerator3 = 3,
+	NewEnumerator4 = 4,
+	NewEnumerator5 = 5,
 };
 
 }

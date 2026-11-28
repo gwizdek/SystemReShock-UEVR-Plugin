@@ -49,7 +49,7 @@ void BuildCanTakeFromSlot(FMenuGenBlueprint& BP, const FExplosivesRefs& Refs)
     UK2Node_CallFunction* Shown = G.On(Body, Refs.VRBody, TEXT("IsExplosiveSlotShown"));
     UK2Node_IfThenElse* CanTake = G.Branch(G.AllOf({
         G.IsCategory(G.Member(Hand, Refs.Hand, TEXT("HeldItemCategory")), Category::None),
-        G.Not(G.Member(Hand, Refs.Hand, TEXT("IsChannelingWeaponSource"))),
+        G.Not(G.Member(Hand, Refs.Hand, TEXT("IsChannelingInteractionSource"))),
         G.Not(G.Member(Hand, Refs.Hand, TEXT("IsSnappedToInteractionSource"))),
         G.Out(Shown, N::Result),
         G.Out(Reaching, TEXT("ReturnValue")) }));

@@ -17,6 +17,8 @@ public:
     static constexpr const char* kMovement = "movement";
     static constexpr const char* kCyberspace = "cyberspace";
     static constexpr const char* kExplosives = "explosives";
+    // Keys for tests and diagnosis only; not in the file unless someone adds them.
+    static constexpr const char* kDebug = "debug";
 
     static bool has(const std::string& section, const std::string& key);
     static std::string get(const std::string& section, const std::string& key, const std::string& fallback);
@@ -44,6 +46,8 @@ public:
     static float pitch_snap_duration(); // [cyberspace] 0..1 seconds, default 0.7
     static int crosshair_scale();       // [cyberspace] 50..150 percent, default 100
     static int vital_bars_style();      // [general] 0 Worm, 1 Radial, default 0
+    static int preferred_battery();     // [general] 0 Regular, 1 ICad, default 0
     static bool physical_grenade_throw(); // [explosives] default on
     static bool physical_mine_throw();    // [explosives] default off
+    static bool log_controller_tracking(); // [debug] default off; tests turn it on
 };

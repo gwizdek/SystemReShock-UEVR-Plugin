@@ -9,6 +9,7 @@
 #include "Bridge.hpp"
 #include "../SDK/CoreUObject_structs.hpp"
 #include "../SDK/Engine_classes.hpp"
+#include "_ENUM_InteractionSourceType_structs.hpp"
 
 namespace SDK
 {
@@ -28,6 +29,18 @@ public:
 	static uevr::API::UClass* BridgeClass() { return BridgeClassRef().require(); }
 	static class UClass* StaticClass() { return reinterpret_cast<class UClass*>(BridgeClass()); }
 	static U_BFL_VRUtils_C* GetDefaultObj() { return reinterpret_cast<U_BFL_VRUtils_C*>(BridgeClass()->get_class_default_object()); }
+
+	// Function IsWeaponInteractionSourceType (BlueprintCallable, BlueprintPure, BlueprintEvent, Static)
+	static bridge::Func& BridgeFunc_IsWeaponInteractionSourceType() { static bridge::Func Ref{ L"IsWeaponInteractionSourceType", { L"Type", L"__WorldContext", L"Result" } }; return Ref; }
+	static void IsWeaponInteractionSourceType(E_ENUM_InteractionSourceType Type, class UObject* __WorldContext, bool* Result)
+	{
+		bridge::Call BridgeCall(BridgeFunc_IsWeaponInteractionSourceType(), BridgeClass()->get_class_default_object());
+		BridgeCall.set<E_ENUM_InteractionSourceType>(0, Type);
+		BridgeCall.set<class UObject*>(1, __WorldContext);
+		if (Result != nullptr) { BridgeCall.set_bool(2, *Result); }
+		BridgeCall.invoke();
+		if (Result != nullptr) { *Result = BridgeCall.get_bool(2); }
+	}
 
 	// Function GetEditorParams (BlueprintCallable, BlueprintEvent, Static)
 	static bridge::Func& BridgeFunc_GetEditorParams() { static bridge::Func Ref{ L"GetEditorParams", { L"__WorldContext", L"OutHandPitch" } }; return Ref; }
@@ -62,6 +75,7 @@ public:
 		if (Cls == nullptr) { bridge::warm_skipped(BridgeClassPath); return false; }
 		bool Ok = true;
 		Ok &= bridge::warm(Cls, {
+			&BridgeFunc_IsWeaponInteractionSourceType(),
 			&BridgeFunc_GetEditorParams(),
 			&BridgeFunc_OptionalMutateTransformForEditor(),
 		});

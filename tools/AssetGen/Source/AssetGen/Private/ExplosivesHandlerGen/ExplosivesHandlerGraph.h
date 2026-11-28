@@ -18,6 +18,9 @@ class FExplosivesGraph
 {
 public:
     FExplosivesGraph(UEdGraph* Graph, const FExplosivesRefs& InRefs);
+    // For a generator without the explosives' references, such as QuickConsumableSource.
+    // IsCategory, ReturnCategory and SetCategory then log an error.
+    explicit FExplosivesGraph(UEdGraph* Graph);
 
     const FExplosivesRefs& Refs;
     // Failed links and missing nodes since the generator started.
