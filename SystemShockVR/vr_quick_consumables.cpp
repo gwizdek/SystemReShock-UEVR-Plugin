@@ -50,22 +50,16 @@ float seconds_since(Clock::time_point start) {
     return std::chrono::duration<float>(Clock::now() - start).count();
 }
 
-void haptic_pulse(VRHand hand, float duration, float amplitude) {
-    const UEVR_VRData* vr = API::get()->param()->vr;
-    UEVR_InputSourceHandle source = hand == VRHand::Left ? vr->get_left_joystick_source() : vr->get_right_joystick_source();
-    vr->trigger_haptic_vibration(0.0f, duration, 1.0f, amplitude, source);
-}
-
 // A refused hold: one weak pulse now, the second one kRefusePulseGap later.
 void start_refuse_pulses(HoldState& state, VRHand hand) {
-    haptic_pulse(hand, 0.04f, 0.25f);
+    VRControllers::haptic_pulse(hand, 0.04f, 0.25f);
     state.start = Clock::now();
     state.second_pulse_due = true;
 }
 
 void play_second_refuse_pulse(HoldState& state, VRHand hand) {
     if (state.second_pulse_due && seconds_since(state.start) >= kRefusePulseGap) {
-        haptic_pulse(hand, 0.04f, 0.25f);
+        VRControllers::haptic_pulse(hand, 0.04f, 0.25f);
         state.second_pulse_due = false;
     }
 }
@@ -177,7 +171,7 @@ void VRQuickConsumables::use(const GameContext& context, VRHand hand, U_BP_Quick
         API::get()->log_warn("[vr_quick_consumables][use] %s hand: the %s was not used", VRControllers::hand_name(hand), kind.name);
         return;
     }
-    haptic_pulse(hand, 0.08f, 0.7f);
+    VRControllers::haptic_pulse(hand, 0.08f, 0.7f);
     VRQuickConsumableEffect::play(context, hand, kind.use_effect);
     API::get()->log_warn("[vr_quick_consumables][use] %s hand used a %s", VRControllers::hand_name(hand), kind.name);
 }

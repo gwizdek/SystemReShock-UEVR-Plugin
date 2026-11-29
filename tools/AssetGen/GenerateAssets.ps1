@@ -18,6 +18,9 @@ project, then runs the ModAssetGen commandlet. It runs these generators, in this
   SlotPlaceholder  the explosive slot's placeholder material (documentation\explosives.md)
   QuickConsumableSource  _BP_QuickConsumableSourceComponent and its inventory dummies
                    (documentation\pr\quick-consumables-blueprints.md)
+  HeadlampDummies  the dummies the VR body's headlamp needs: HARDWARE_VisionUnit_Base, its
+                   parents and HARDWARE_HeadLamp, COMP_Inventory.FindItem, an SM_HeadLantern stand-in
+                   (documentation\pr\headlamp.md)
 
 Assets that already exist are kept unless -Overwrite is given. Close the Unreal editor
 before running this. Logs go to Intermediate\Generate\ next to this script.
@@ -45,7 +48,7 @@ Path to the config file. Defaults to assetgen.config.json next to this script.
 [CmdletBinding()]
 param(
     [switch]$RebuildGen,
-    [ValidateSet("Menu", "HudIcon", "ButtonAtlas", "CyberHud", "WorldUi", "WristVitals", "ProjectileTrace", "ArmAnimation", "ExplosivesHandler", "SlotPlaceholder", "QuickConsumableSource")]
+    [ValidateSet("Menu", "HudIcon", "ButtonAtlas", "CyberHud", "WorldUi", "WristVitals", "ProjectileTrace", "ArmAnimation", "ExplosivesHandler", "SlotPlaceholder", "QuickConsumableSource", "HeadlampDummies")]
     [string[]]$Only,
     [switch]$Overwrite,
     [string]$ModRoot = "/Game/Mods/UI/Options",

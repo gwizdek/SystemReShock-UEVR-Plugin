@@ -5,6 +5,7 @@
 
 #include "SDK/HeadMountedDisplay_classes.hpp"
 #include "BridgeSDK/_BP_VRBody_classes.hpp"
+#include "uevr/API.hpp"
 
 using namespace SDK;
 
@@ -85,6 +86,12 @@ SpeedHold& VRControllers::speed_hold() {
 
 const char* VRControllers::hand_name(VRHand hand) {
     return hand == VRHand::Left ? "left" : "right";
+}
+
+void VRControllers::haptic_pulse(VRHand hand, float duration, float amplitude) {
+    const UEVR_VRData* vr = uevr::API::get()->param()->vr;
+    UEVR_InputSourceHandle source = hand == VRHand::Left ? vr->get_left_joystick_source() : vr->get_right_joystick_source();
+    vr->trigger_haptic_vibration(0.0f, duration, 1.0f, amplitude, source);
 }
 
 // The pawn's move since the tick before, in world units per second. Zero without a pawn and on

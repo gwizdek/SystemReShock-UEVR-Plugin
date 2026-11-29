@@ -55,9 +55,11 @@ under `Resources/` for its PNGs and the scripts that make them:
 | `ExplosivesHandler` | `ExplosivesHandlerGen/` | none | `_BP_ExplosivesHandlerComponent`, the Blueprint component that takes an explosive from the VR body's slot, holds and arms it in the offhand and lets go of it; its variables, functions and graphs, laid out for reading | `documentation/explosives.md` |
 | `SlotPlaceholder` | `SlotPlaceholderGen/` | none | `MI_ExplosiveSlotPlaceholder`, the dim blue glow that the explosive slot shows while the left hand holds an explosive: an instance of the game's `M_Pickup_Restoratives_Depth`, with a chunk-0 stand-in for that material | `documentation/explosives.md` |
 | `QuickConsumableSource` | `QuickConsumableSourceGen/` | none | `_BP_QuickConsumableSourceComponent`, the interaction source of a quick consumable slot on the VR body: it finds the stack in the inventory, shows its mesh, lets the hand go when the stack is gone and uses one item; its variables, functions and graphs, laid out for reading. First it makes the chunk-0 dummies of the game's inventory classes it needs (`InventoryBag`, `ITEM_ConsumableBase` and four item classes) and adds three members to the hand-made `COMP_Inventory` dummy. It keeps existing dummies, also with `-Overwrite`, and only adds missing members | `documentation/pr/quick-consumables-blueprints.md` |
+| `HeadlampDummies` | `HeadlampDummiesGen/` | none | The chunk-0 dummies the VR body's headlamp needs: `HARDWARE_VisionUnit_Base`, its parents `ITEM_UpgradeBase` and `ITEM_HardwareBase`, and its child `HARDWARE_HeadLamp` (empty), `FindItem` on the hand-made `COMP_Inventory` dummy, and `SM_HeadLantern`, a stand-in for the pickup's mesh made from the engine's cylinder at 10 cm. It keeps existing dummies, also with `-Overwrite`, and only adds missing members; `-Overwrite` makes the mesh stand-in again | `documentation/pr/headlamp.md` |
 
-`AssetGen/` holds the commandlet and what the generators share: the asset and material helpers
-and the dummy of the game's tint collection, which is made before any generator runs.
+`AssetGen/` holds the commandlet and what the generators share: the asset and material helpers,
+the helper for dummies of the game's Blueprint classes (`AssetGenDummy`), and the dummy of the
+game's tint collection, which is made before any generator runs.
 
 A new generator gets its own folder with a `Generate(const FAssetGenContext&)` function, one
 line in `Generators` in `AssetGen/ModAssetGenCommandlet.cpp`, and its name in the `-Only` list

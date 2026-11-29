@@ -106,6 +106,8 @@ public:
 
     // "left" or "right", for the log.
     static const char* hand_name(VRHand hand);
+    // One vibration of the hand's controller, amplitude 0 to 1.
+    static void haptic_pulse(VRHand hand, float duration, float amplitude);
     // "tracked", "not tracked" or "unknown", for the log and the plugin window.
     static const char* tracking_name(ControllerTrackingState state);
     // For the plugin window: what is hooked, or why the runtime's tracking state is not available.

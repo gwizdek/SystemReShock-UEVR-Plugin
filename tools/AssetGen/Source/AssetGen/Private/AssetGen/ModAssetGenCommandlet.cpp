@@ -8,6 +8,7 @@
 #include "ButtonAtlasGen/ButtonAtlasGen.h"
 #include "CyberHudGen/CyberHudGen.h"
 #include "ExplosivesHandlerGen/ExplosivesHandlerGen.h"
+#include "HeadlampDummiesGen/HeadlampDummiesGen.h"
 #include "HudIconGen/HudIconGen.h"
 #include "MenuGen/MenuGen.h"
 #include "Modules/ModuleManager.h"
@@ -40,6 +41,7 @@ TArray<FAssetGenerator> Generators(const FString& ModRoot)
         { TEXT("ExplosivesHandler"), &ExplosivesHandlerGen::Generate },
         { TEXT("SlotPlaceholder"), &SlotPlaceholderGen::Generate },
         { TEXT("QuickConsumableSource"), &QuickConsumableSourceGen::Generate },
+        { TEXT("HeadlampDummies"), &HeadlampDummiesGen::Generate },
     };
 }
 

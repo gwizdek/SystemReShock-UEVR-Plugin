@@ -222,6 +222,13 @@
     <ClInclude Include="vr_attributes.hpp" />
     <ClInclude Include="vr_quick_consumable_effect.hpp" />
     <ClInclude Include="vr_quick_consumables.hpp" />
+    <ClInclude Include="vr_headlamp.hpp" />
+    <ClInclude Include="pickup_glint.hpp" />
+    <ClInclude Include="vr_headlamp_tuning.hpp" />
+    <ClInclude Include="vr_headlamp_aim.hpp" />
+    <ClInclude Include="vr_headlamp_mounts.hpp" />
+    <ClInclude Include="vr_headlamp_beam.hpp" />
+    <ClInclude Include="vr_headlamp_mode_gesture.hpp" />
     <ClInclude Include="vr_throwable.hpp" />
     <ClInclude Include="vr_projectile_trace.hpp" />
     <ClInclude Include="vr_aimed_throw.hpp" />
@@ -358,6 +365,13 @@
     <ClCompile Include="vr_attributes.cpp" />
     <ClCompile Include="vr_quick_consumable_effect.cpp" />
     <ClCompile Include="vr_quick_consumables.cpp" />
+    <ClCompile Include="vr_headlamp.cpp" />
+    <ClCompile Include="pickup_glint.cpp" />
+    <ClCompile Include="vr_headlamp_tuning.cpp" />
+    <ClCompile Include="vr_headlamp_aim.cpp" />
+    <ClCompile Include="vr_headlamp_mounts.cpp" />
+    <ClCompile Include="vr_headlamp_beam.cpp" />
+    <ClCompile Include="vr_headlamp_mode_gesture.cpp" />
     <ClCompile Include="vr_throwable.cpp" />
     <ClCompile Include="vr_projectile_trace.cpp" />
     <ClCompile Include="vr_aimed_throw.cpp" />
