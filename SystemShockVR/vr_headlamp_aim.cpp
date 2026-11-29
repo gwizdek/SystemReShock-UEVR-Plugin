@@ -19,10 +19,9 @@ using namespace uevr;
 
 namespace {
 
-// True while the light hangs on PlayerCamera, while the left hand grips a weapon.
+// True while the light hangs on PlayerCamera, while the left hand reaches for a weapon's grip.
 bool g_on_weapon = false;
-// True while the light's direction blends toward the weapon (blend_light), and while it is on
-// the weapon, so the release grace keeps it pointing at the weapon.
+// True while the light's direction blends toward the weapon (blend_light).
 bool g_blending = false;
 // The blend's weight, or a negative value while it does not blend.
 float g_blend_weight = -1.f;
@@ -58,12 +57,6 @@ float weapon_grip_weight(const GameContext& context) {
     return std::clamp(hand->InteractionPoseWeight(), 0.f, 1.f);
 }
 
-// The left hand grips a weapon: its grip button snapped it to the weapon's offhand grip.
-bool is_gripping_weapon(const GameContext& context) {
-    U_BP_HandInteractionComponent_C* hand = get_hand_interaction(context, VRHand::Left);
-    return UKismetSystemLibrary::IsValid(hand) && hand->IsSnappedToInteractionSource() && has_weapon_grip_source(hand);
-}
-
 // The pose weight eased out: (1 - e^(-k w)) / (1 - e^(-k)), with k the tuning's blend curve.
 float ease_out(float weight, float k) {
     if (k < 0.01f) {
@@ -72,8 +65,8 @@ float ease_out(float weight, float k) {
     return (1.f - std::exp(-k * weight)) / (1.f - std::exp(-k));
 }
 
-// Turns the light between the left hand's forward (weight 0) and PlayerCamera's (weight 1). The
-// light keeps its place on the hand.
+// Turns the light between the left hand's forward (weight 0) and PlayerCamera's (weight 1),
+// wherever it hangs.
 bool blend_light(const GameContext& context, USpotLightComponent* light, float weight) {
     if (context.pawn == nullptr || !UKismetSystemLibrary::IsValid(context.pawn->PlayerCamera)
         || !UKismetSystemLibrary::IsValid(context.vr_body)) {
@@ -107,17 +100,12 @@ float blend_weight(const GameContext& context, const HeadlampTuning& tuning) {
     return -1.f;
 }
 
-// While the left hand grips a weapon the light hangs on PlayerCamera. The blend state stays at
-// weight 1, so after the release the light keeps pointing at the weapon from the hand.
-void hold_on_weapon(const GameContext& context, USpotLightComponent* light, const HeadlampTuning& tuning) {
-    if (g_on_weapon || !HeadlampMounts::on_weapon(context, light, tuning)) {
+void mount_on_weapon(const GameContext& context, USpotLightComponent* light, const HeadlampTuning& tuning) {
+    if (!HeadlampMounts::on_weapon(context, light, tuning)) {
         return;
     }
     g_on_weapon = true;
-    g_blending = true;
-    g_blend_weight = 1.f;
-    g_grace_ticks = 0;
-    API::get()->log_warn("[vr_headlamp_aim][hold_on_weapon] light on the weapon");
+    API::get()->log_warn("[vr_headlamp_aim][mount_on_weapon] light on the weapon");
 }
 
 void leave_weapon(const GameContext& context, USpotLightComponent* light, const HeadlampTuning& tuning) {
@@ -126,33 +114,26 @@ void leave_weapon(const GameContext& context, USpotLightComponent* light, const 
     API::get()->log_warn("[vr_headlamp_aim][leave_weapon] light back on the hand");
 }
 
-// Without a grip: while the left hand channels a weapon grip the direction blends by its pose
-// weight; when that ends, the light points along the hand again.
-void blend(const GameContext& context, USpotLightComponent* light, const HeadlampTuning& tuning) {
-    const float weight = blend_weight(context, tuning);
-    const bool blending = weight >= 0.f && blend_light(context, light, weight);
-    if (blending != g_blending) {
-        API::get()->log_warn("[vr_headlamp_aim][blend] %s", blending ? "blending toward the weapon" : "along the left hand");
-    }
-    if (!blending && g_blending) {
-        stop_blending(light);
-        return;
-    }
-    g_blending = blending;
-    g_blend_weight = blending ? weight : -1.f;
-}
-
 } // namespace
 
+// As soon as the left hand reaches for a weapon's grip (pose weight above 0) the light hangs on
+// PlayerCamera, and its direction blends from the hand's forward to the barrel's by the eased
+// weight; fully on the grip it points along the barrel. Below that it is on the hand again.
 void VRHeadlampAim::update(const GameContext& context, USpotLightComponent* light, const HeadlampTuning& tuning) {
-    if (is_gripping_weapon(context)) {
-        hold_on_weapon(context, light, tuning);
+    const float weight = blend_weight(context, tuning);
+    if (weight <= 0.f) {
+        leave(context, light, tuning);
         return;
     }
-    if (g_on_weapon) {
-        leave_weapon(context, light, tuning);
+    if (!g_on_weapon) {
+        mount_on_weapon(context, light, tuning);
     }
-    blend(context, light, tuning);
+    if (!blend_light(context, light, weight)) {
+        leave(context, light, tuning);
+        return;
+    }
+    g_blending = true;
+    g_blend_weight = weight;
 }
 
 void VRHeadlampAim::leave(const GameContext& context, USpotLightComponent* light, const HeadlampTuning& tuning) {

@@ -7,10 +7,10 @@ class USpotLightComponent;
 }
 struct HeadlampTuning;
 
-// Where the light points in the headlamp's hand mode (VRHeadlamp): along the left controller,
-// turning toward PlayerCamera's forward (the weapon) while the left hand channels a weapon's
-// offhand grip, by the hand's pose weight eased out, and on PlayerCamera while the hand grips the
-// weapon (HeadlampMounts::on_weapon).
+// Where the light points in the headlamp's hand mode (VRHeadlamp): along the left controller.
+// As soon as the left hand reaches for a weapon's offhand grip (it channels the grip and its pose
+// weight is above 0) the light hangs on PlayerCamera (HeadlampMounts::on_weapon) and turns from
+// the hand's forward to the barrel's by the pose weight eased out.
 class VRHeadlampAim final
 {
 public:
