@@ -126,11 +126,13 @@ included. The right controller's forward vector does not.
   | Scale | 0.3 | Size of the lamp |
   | Light in front of the lamp | 1 | Where the light starts, cm in front of the lamp along the hand's forward axis |
   | Indicator strength | 1 | How much the lamp glows while the light is on |
+  | Light in front of the weapon | 5 | Where the light starts while the left hand grips a weapon, cm in front of `PlayerCamera` |
+  | Light in front of the head | 5 | Where the light starts in head mode, cm in front of `HMDComponent` |
   | Blend curve | 10 | k in the ease-out of the weapon blend (see "The light"); near 0 the blend is linear |
 
   The plugin turns the light's shadows on, so a light that starts inside the hand or the lamp
   is covered by their shadow. That is why it starts a little in front of the lamp. The section also shows whether
-  the light is on and how far it turns toward the weapon.
+  the light is on, how far it turns toward the weapon, and whether it hangs on the weapon.
 
 - The `LeftHand` bone turns exactly with the left controller while the hand is free: the
   left-hand IK copies `WristOffsetLeft`, which has no rotation of its own. So a fixed rotation
@@ -220,36 +222,61 @@ The infrared unit does not touch it. So the plugin switches the light itself, fo
   | `PipeGrip` (11), melee grip | Pipe |
 
   The laser rapier and the sparqbeam have no offhand grip.
+- **Left hand gripping a weapon** (snapped with the grip button: `IsSnappedToInteractionSource`
+  and the same source types): the plugin attaches `HeadlampLight` to `PlayerCamera`, "Light in
+  front of the weapon" cm in front of it, with no rotation of its own besides its roll. So it
+  points along the barrel with the weapon's own pitch, or along the right controller for the
+  pipe, and the weapon's shadow does not cover it. On release it goes back to the hand at once,
+  pointing at the weapon, and the blend goes on from there.
 - **Hand leaves the grip** (another source, no source, or channeling ends): the plugin sets the
   light's relative rotation back once, so it points along the left controller again. A holster
   ends the channeling too.
 
   Releasing the grip button while the hand is on the grip runs the hand's `TryRelease`, which
   clears its `ActiveInteractionSource`; the hand's next tick channels the grip again. So the
-  blend keeps its last weight for up to 3 ticks without a weapon grip source before it ends.
-  Otherwise the light would point along the hand for one tick.
+  blend keeps its last weight (1 after a grip) for up to 3 ticks without a weapon grip source
+  before it ends. Otherwise the light would point along the hand for one tick.
 - **When the plugin checks:** the hand's Blueprint changes the source and the weight itself,
   with no event the plugin can hear, and both hands move. So while the light is on the plugin
   reads the hand each tick, and while it blends it sets the light's rotation each tick. While
   the light is off nothing is read.
 - The game's detection timer keeps using `PlayerCamera`. It does not need the light's place.
 
+### Head mode
+
+A second mode puts the light on the player's head; the lamp itself stays on the left hand.
+
+- **Where:** the light hangs on the VR body's `HMDComponent`, "Light in front of the head" cm
+  in front of it (default 5). UEVR moves `HMDComponent` with the headset (UObjectHook motion
+  controller state, hand 2, set in `VRBody::initialize_vr_body`), so the light points where the
+  player looks. `UEVRCameraAttachComponent` is where UEVR places its camera, and the headset's
+  rotation may be added only when rendering, so it may not turn with the head.
+- **Switching:** with the empty left hand at the backpack (`IsReachingBackpack`, no held item),
+  press the left grip and keep it held for 1 s. One quick pulse confirms the switch. The grip's
+  release then does not switch the vision unit. A shorter press keeps switching the vision unit
+  on its release, as before. Moving the hand away from the backpack during the hold cancels it.
+  The plugin window's "Switch hand / head" button does the same.
+- **In head mode** there is no weapon blend and no weapon mount; the light needs no update per
+  tick.
+- The mode stays through level changes and save loads. The next start begins in hand mode.
+
 ### Plugin structure
 
-The headlamp code moves out of `plugin.cpp` into `vr_headlamp.{hpp,cpp}` (`VRHeadlamp`), and its
-plugin window section into `vr_headlamp_tuning.{hpp,cpp}` (`VRHeadlampTuning`):
+The headlamp code moves out of `plugin.cpp` into these files:
 
-| Function | What it does |
-|---|---|
-| `VRHeadlamp::initialize(context)` | After the VR body spawns: places the lamp and attaches `HeadlampLight` to the hand. |
-| `VRHeadlamp::update(context, neural_hud)` | Each tick: places the lamp again after a tuning change; switches the light when the vision unit's `IsActivated` changes, and applies the plugin's light settings again when the game set its own intensity; while the light is on and the left hand channels a weapon grip, turns the light toward `PlayerCamera` by the pose weight. |
-| `VRHeadlamp::tuning`, `request_lamp_update` | The values the plugin window changes. |
-| `VRHeadlamp::set_dimmed(context, dimmed)` | The item selector's short light (attenuation radius 1, back to 4000). |
-| `VRHeadlamp::is_on`, `weapon_blend` | For the item selector and the plugin window. |
-| `VRHeadlampTuning::draw()` | The plugin window's "Headlamp tuning" section. |
-| `PickupGlint::stop(mesh, name)` (`pickup_glint.{hpp,cpp}`) | Stops the pickup glint on a mesh. `VRHeadlamp::initialize` calls it for the lamp, the level change for the access card. |
+| File | Class | What it does |
+|---|---|---|
+| `vr_headlamp.{hpp,cpp}` | `VRHeadlamp` | Switches the light from the vision unit's `IsActivated` with the plugin's settings and the lamp's glow; places the lamp; holds the mode and the tuning (`HeadlampTuning`). |
+| `vr_headlamp_aim.{hpp,cpp}` | `VRHeadlampAim` | Hand mode: the weapon blend, the weapon mount while gripped, and the release grace. |
+| `vr_headlamp_mounts.{hpp,cpp}` | `HeadlampMounts` | The light's places: on the hand, on `PlayerCamera`, on the head. |
+| `vr_headlamp_mode_gesture.{hpp,cpp}` | `VRHeadlampModeGesture` | The 1 s grip hold at the backpack that switches the mode. |
+| `vr_headlamp_tuning.{hpp,cpp}` | `VRHeadlampTuning` | The plugin window's "Headlamp tuning" section. |
+| `pickup_glint.{hpp,cpp}` | `PickupGlint` | Stops the pickup glint on a mesh: the lamp at its setup, the access card at the level change. |
 
-`plugin.cpp` keeps the calls: level change, item selector, tick, and the plugin window's section.
+`VRControllers::haptic_pulse` is shared by the quick consumables and the mode gesture.
+
+`plugin.cpp` keeps the calls: level change, item selector, tick, the left grip (mode gesture) and
+the plugin window's section.
 
 ## Blueprint changes
 
@@ -295,6 +322,9 @@ Run it with the editor closed: `tools\AssetGen\GenerateAssets.ps1 -RebuildGen -O
 - **Melee two-handing** (pipe): on the grip, the light points along the right controller.
 - **Minipistol and magnum:** left hand on the grip, the light points along the barrel.
 - **Without the grip button:** the same as above, with the grip never pressed.
+- **Grip the weapon:** press the grip on the handguard: the light jumps to a point in front of
+  the weapon and points along the barrel. Release: it goes back to the hand, still pointing at
+  the weapon, with no one-tick jump to the hand's forward.
 - **Holster while on the grip:** the light goes back to the left controller's forward.
 - **Item selector:** the light dims while it is open and comes back on release.
 - **MFD and menus:** the lamp stays visible.
@@ -303,5 +333,10 @@ Run it with the editor closed: `tools\AssetGen\GenerateAssets.ps1 -RebuildGen -O
   on starts night vision and lights the lamp, with the plugin's settings; off ends both.
 - **Infrared unit after a save load** with the unit switched on: the lamp is lit.
 - **Tuning:** change a value in the plugin window's "Headlamp tuning" section: the lamp moves at once.
+- **Head mode:** empty left hand at the backpack, hold the left grip 1 s: one pulse, the light
+  moves to the head and points where you look; the vision unit stays as it was. Again: back to
+  the hand. A short press there still switches the vision unit.
+- **Head mode and weapons:** in head mode a two-handed grip does not move the light.
+- **Head mode after a level change:** the light stays on the head.
 - **Enemies:** an enemy in front of the player still notices the light (not on the easiest
   difficulty).

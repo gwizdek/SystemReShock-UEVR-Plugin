@@ -22,11 +22,18 @@ struct HeadlampTuning {
     // The lamp's glow (its blue arrow and stripes) while the light is on; off it is 0. The
     // material reads it from custom primitive data 5, where game pickups put 1.
     float indicator_strength{ 1.f };
+    // How far in front of PlayerCamera the light starts while the left hand grips a weapon, in cm.
+    float weapon_forward{ 5.f };
+    // How far in front of the head (HMDComponent) the light starts in head mode, in cm.
+    float head_forward{ 5.f };
     // How fast the light turns toward the weapon as the left hand nears a grip: the hand's pose
     // weight w becomes (1 - e^(-k w)) / (1 - e^(-k)), steep at first and flat near the grip.
     // Near 0 it is linear.
     float blend_curve{ 10.f };
 };
+
+// Where the headlamp's light hangs. The lamp itself stays on the left hand in both modes.
+enum class HeadlampMode { Hand, Head };
 
 // The headlamp on the back of the left hand (documentation/pr/headlamp.md).
 //
@@ -39,7 +46,10 @@ struct HeadlampTuning {
 // the plugin's settings (narrow cone, shadows, lower energy drain) and the lamp glows. The lamp's
 // pickup glint is stopped (PickupGlint). The light points along the left
 // controller. While the left hand channels a weapon's offhand grip it turns toward PlayerCamera's
-// forward (the weapon, with its own pitch) by the hand's pose weight, fully on the grip.
+// forward (the weapon, with its own pitch) by the hand's pose weight. While the hand grips the
+// weapon (snapped with the grip button) the light hangs on PlayerCamera, a little in front of it
+// (VRHeadlampAim). In head mode the light hangs on the head instead and points where the player
+// looks; the gesture in VRHeadlampModeGesture switches the mode.
 class VRHeadlamp final
 {
 public:
@@ -49,8 +59,15 @@ public:
 
     // Each tick: places the lamp again after the plugin window changed the tuning, switches the
     // light with the vision unit, keeps its settings while it is on, and turns it toward the
-    // weapon while the left hand channels a weapon grip.
+    // weapon while the left hand channels a weapon grip, or hangs it on PlayerCamera while the
+    // hand grips the weapon.
     static void update(const GameContext& context, SDK::UWIDGET_PlayerHUD_C* neural_hud);
+
+    // Switches between hand and head mode at once. On the game thread (the gesture).
+    static void toggle_mode(const GameContext& context);
+    // The same from the plugin window; the next update switches.
+    static void request_mode_toggle();
+    static HeadlampMode mode();
 
     // The values the plugin window changes. After a change it calls request_lamp_update, and
     // the next update places the lamp on the game thread.
@@ -62,6 +79,8 @@ public:
     // How far the light turns toward the weapon, 0 to 1, or a negative value while the left hand
     // is not near a weapon grip. For the plugin window.
     static float weapon_blend();
+    // True while the light hangs on PlayerCamera. For the plugin window.
+    static bool is_on_weapon();
 
     // While the item selector is open the light reaches almost nowhere, so it does not light up
     // the selector in front of the player.

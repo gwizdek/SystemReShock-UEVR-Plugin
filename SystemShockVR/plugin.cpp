@@ -94,6 +94,7 @@
 #include "vr_offhand_explosive.hpp"
 #include "vr_quick_consumables.hpp"
 #include "vr_headlamp.hpp"
+#include "vr_headlamp_mode_gesture.hpp"
 #include "pickup_glint.hpp"
 #include "BridgeSDK/_BP_AccessCard_classes.hpp"
 #include "vr_throwable_tuning.hpp"
@@ -1031,6 +1032,14 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
         const bool left_quick_grip = VRQuickConsumables::handle_grip(game_context(), VRHand::Left,
             m_gamepad_left_shoulder.is_pressed() || m_gamepad_left_shoulder.is_held());
 
+        // Headlamp mode: the empty left hand at the backpack holding its grip for 1 s switches the
+        // light between the hand and the head. That grip's release does not switch the vision unit.
+        const bool headlamp_mode_grip = VRHeadlampModeGesture::handle(game_context(),
+            m_gamepad_left_shoulder.is_pressed() || m_gamepad_left_shoulder.is_held(),
+            !left_quick_grip &&
+            g_vr_body->HandInteractionLeft()->IsReachingBackpack() &&
+            g_vr_body->HandInteractionLeft()->HeldItemCategory() == E_ENUM_ItemCategory::NewEnumerator4); // None
+
         // Physical throw: the trigger of the hand holding a grenade arms it while the grip is
         // held, and releasing the grip throws it. The game must not see that trigger.
         const ThrowInputResult right_throw = VRThrowable::handle_input(game_context(), VRHand::Right, {
@@ -1206,9 +1215,10 @@ void UEVRPlugin::handle_citadel_station_xinput(XINPUT_STATE* state, const UEVR_V
             }
 
             // toggle VisionUnit gesture; not when the grip held a quick consumable, which the
-            // snapped hand does not count as held
+            // snapped hand does not count as held, and not after a hold switched the headlamp mode
             if (
                 !left_quick_grip &&
+                !headlamp_mode_grip &&
                 g_vr_body->HandInteractionLeft()->IsReachingBackpack() &&
                 g_vr_body->HandInteractionLeft()->HeldItemCategory() == E_ENUM_ItemCategory::NewEnumerator4 // None
                 ) {
