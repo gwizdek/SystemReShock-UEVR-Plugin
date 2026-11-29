@@ -1,4 +1,4 @@
-# SystemReShock UEVR Plugin v2.0
+# SystemReShock UEVR Plugin v2.1
 
 > [!NOTE]
 > Works with Steam and GOG full game versions (dosen't work with Steam demo version).  
