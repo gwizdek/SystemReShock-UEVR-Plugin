@@ -227,6 +227,7 @@
     <ClInclude Include="vr_headlamp_tuning.hpp" />
     <ClInclude Include="vr_headlamp_aim.hpp" />
     <ClInclude Include="vr_headlamp_mounts.hpp" />
+    <ClInclude Include="vr_headlamp_beam.hpp" />
     <ClInclude Include="vr_headlamp_mode_gesture.hpp" />
     <ClInclude Include="vr_throwable.hpp" />
     <ClInclude Include="vr_projectile_trace.hpp" />
@@ -369,6 +370,7 @@
     <ClCompile Include="vr_headlamp_tuning.cpp" />
     <ClCompile Include="vr_headlamp_aim.cpp" />
     <ClCompile Include="vr_headlamp_mounts.cpp" />
+    <ClCompile Include="vr_headlamp_beam.cpp" />
     <ClCompile Include="vr_headlamp_mode_gesture.cpp" />
     <ClCompile Include="vr_throwable.cpp" />
     <ClCompile Include="vr_projectile_trace.cpp" />

@@ -94,9 +94,10 @@ The weapon's direction includes its offset from the hand: the shotgun's anim BP
 `PlayerCamera` sits on the gun's own socket, so its forward vector follows the barrel, pitch
 included. The right controller's forward vector does not.
 
-### What the plugin does now (kept)
+### What the plugin does now
 
-`plugin.cpp` already tunes the light, and this PR keeps all of it:
+`plugin.cpp` already tunes the light. This PR keeps the shadows, the longer reach, the energy
+drain and the dimming, and changes the beam (see "The beam"):
 
 - `prepare_pointers` sets `m_is_head_lamp_active` from `HeadlampLight.Intensity != 0`.
 - `handle_head_lamp` calls `apply_head_lamp_settings` when the light turns on. That sets
@@ -177,7 +178,8 @@ The infrared unit does not touch it. So the plugin switches the light itself, fo
   (`WIDGET_HardwareButton_VisionUnit.HardwareItem`), which the game keeps up to date on every
   hardware bag change. This replaces today's `HeadlampLight.Intensity != 0` check, which never
   turns on with the infrared unit; it is the same one read per tick.
-- **On:** `apply_head_lamp_settings` as today; it already sets the intensity (5).
+- **On:** the plugin applies the beam (see "The beam") and applies it again when the game sets
+  its own intensity, for example the headlamp's 1500.
 - **Off:** intensity 0. The game does the same for the headlamp.
 - **Energy drain:** the 0.1 drain value goes to the installed vision unit of either version
   (`EnergyDrainModData` is on `HARDWARE_VisionUnit_Base`), not only to `HARDWARE_HeadLamp`.
@@ -185,6 +187,49 @@ The infrared unit does not touch it. So the plugin switches the light itself, fo
   does not change it.
 - **Enemies:** the game's detection timer (an enemy notices the light) belongs to
   `HARDWARE_HeadLamp`, so it does not run with the infrared unit.
+
+### The beam
+
+The game's light function `M_Headlamp_LightFunction` projects the cookie `T_HeadlampCookie`
+over the whole cone: a bright centre, two or three soft rings, and a dim spill that fades to
+black at the cone's edge. So the cone sets the beam's size and the cookie its shape.
+
+The Core pak replaces the game's cookie with `T_HeadlampCookie_Focused` from
+`tools/AssetGen/Resources/Headlamp/` (imported over `/Game/Art/FirstPerson/T_HeadlampCookie`): a
+smaller, full-white centre (about 16 % of the radius) over the game's rings at 30 %.
+`make_cookies.py` there makes it, and `T_HeadlampCookie_Spot` (centre about 9 %, rings at 15 %),
+from the game's cookie in the asset dump.
+
+- **Cookie on:** the plugin keeps the light function's fade distance at the game's 100000. The
+  shader fades the cookie toward `DisabledBrightness` (0.5) by
+  `saturate((FadeDistance - ViewDistance) / (0.2 * FadeDistance))`, so a fade distance of 0
+  hides the cookie everywhere and leaves a flat disc at half brightness.
+- **The game's cone:** inner 30, outer 35 degrees (half-angles from the axis). At 30 cm from a
+  wall the beam is about 40 cm wide; a 12 degree cone gives a dot of about 13 cm, which shows
+  only the cookie's centre.
+- **Range falloff, not inverse square:** brightness is `(1 - (d / 5000)^2)^10`, about 90 % at
+  5 m and 66 % at 10 m, intensity 2. With the inverse square falloff even 0.5 cd overexposes a
+  floor 1.2 m away in the game's exposure, while 10 m away gets 70 times less light: the short
+  range of the game's own setting (1500 unitless, about 2.4 cd, radius 1000).
+- Shadows on, volumetric scattering 0.1.
+
+All of these are `HeadlampBeam` values (`vr_headlamp_beam.hpp`) in the "Headlamp tuning"
+section, including a switch to the inverse square falloff in candela:
+
+| Value | Default |
+|---|---|
+| Inner cone, outer cone | 30, 35 degrees |
+| Cookie | on |
+| Inverse square falloff | off |
+| Intensity (range falloff, unitless) | 2 |
+| Intensity (inverse square, candela) | 0.5 |
+| Falloff exponent (range falloff) | 10 |
+| Attenuation radius | 5000 cm |
+| Volumetric scattering | 0.1 |
+
+`bUseInverseSquaredFalloff` has no setter. `HeadlampBeamLight` changes the intensity units
+(unitless for the range falloff, candela for inverse square) through the other value, which
+makes the engine recreate the light's render state with the new falloff.
 
 ### Aiming the light
 
@@ -266,6 +311,7 @@ The headlamp code moves out of `plugin.cpp` into these files:
 |---|---|---|
 | `vr_headlamp.{hpp,cpp}` | `VRHeadlamp` | Switches the light from the vision unit's `IsActivated` with the plugin's settings and the lamp's glow; places the lamp; holds the mode and the tuning (`HeadlampTuning`). |
 | `vr_headlamp_aim.{hpp,cpp}` | `VRHeadlampAim` | Hand mode: the weapon mount while the left hand reaches for a grip, the direction blend, and the release grace. |
+| `vr_headlamp_beam.{hpp,cpp}` | `HeadlampBeamLight` | Applies the beam (`HeadlampBeam`): cone, cookie, falloff, brightness, shadows, and the dimmed reach. |
 | `vr_headlamp_mounts.{hpp,cpp}` | `HeadlampMounts` | The light's places: on the hand, on `PlayerCamera`, on the head. |
 | `vr_headlamp_mode_gesture.{hpp,cpp}` | `VRHeadlampModeGesture` | The 1 s grip hold at the backpack that switches the mode. |
 | `vr_headlamp_tuning.{hpp,cpp}` | `VRHeadlampTuning` | The plugin window's "Headlamp tuning" section. |
@@ -307,9 +353,11 @@ Run it with the editor closed: `tools\AssetGen\GenerateAssets.ps1 -RebuildGen -O
 - **No headlamp:** no lamp on the hand.
 - **Pick up the headlamp:** the lamp shows on the back of the left hand, small, facing forward.
 - **Switch on** (HUD button or the gesture): the light starts at the lamp and lights where the
-  left controller points; the plugin's settings apply (narrow cone, shadows); the lamp's arrow
-  glows. Switch off: the arrow goes dark.
+  left controller points as a wide beam with the cookie's bright centre, rings and soft spill,
+  with shadows; the lamp's arrow glows. Switch off: the arrow goes dark.
 - **No glint:** neither the lamp nor the access card shows the pickup's sweeping glint.
+- **Close to a wall:** hold the hand 30 cm from a wall: the beam is about 40 cm wide with a
+  brighter centre and soft edges, not a small dot. At 5-10 m it still lights the walls.
 - **Point around:** the light follows the left controller only; the right hand's weapon does not
   move it.
 - **Two-handed gun:** move the left hand toward the assault rifle's handguard: as soon as the
@@ -330,6 +378,8 @@ Run it with the editor closed: `tools\AssetGen\GenerateAssets.ps1 -RebuildGen -O
   on starts night vision and lights the lamp, with the plugin's settings; off ends both.
 - **Infrared unit after a save load** with the unit switched on: the lamp is lit.
 - **Tuning:** change a value in the plugin window's "Headlamp tuning" section: the lamp moves at once.
+- **Beam tuning:** change a beam value in the same section with the light on: the beam
+  changes at once. The inverse square switch changes the falloff without a restart.
 - **Head mode:** empty left hand at the backpack, hold the left grip 1 s: one pulse, the light
   moves to the head and points where you look; the vision unit stays as it was. Again: back to
   the hand. A short press there still switches the vision unit.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "vr_game_context.hpp"
+#include "vr_headlamp_beam.hpp"
 
 namespace SDK {
 class UWIDGET_PlayerHUD_C;
@@ -31,6 +32,8 @@ struct HeadlampTuning {
     // weight w becomes (1 - e^(-k w)) / (1 - e^(-k)), steep at first and flat near the grip.
     // Near 0 it is linear.
     float blend_curve{ 10.f };
+    // The light's beam: cone, cookie, falloff, brightness.
+    HeadlampBeam beam{};
 };
 
 // Where the headlamp's light hangs. The lamp itself stays on the left hand in both modes.
@@ -44,7 +47,8 @@ enum class HeadlampMode { Hand, Head };
 //
 // The light is on while the installed vision unit is switched on, with either version: the game
 // lights it only for the headlamp, not for the infrared unit that replaces it. While on, it has
-// the plugin's settings (narrow cone, shadows, lower energy drain) and the lamp glows. The lamp's
+// the beam of HeadlampTuning::beam (the game's cone and cookie, a longer reach, shadows), a lower
+// energy drain, and the lamp glows. The lamp's
 // pickup glint is stopped (PickupGlint). The light points along the left
 // controller. As soon as the left hand reaches for a weapon's offhand grip the light hangs on
 // PlayerCamera, a little in front of it, and turns from the hand's forward to the barrel's (with
@@ -72,6 +76,8 @@ public:
     // the next update places the lamp on the game thread.
     static HeadlampTuning& tuning();
     static void request_lamp_update();
+    // After a change of HeadlampTuning::beam; the next update applies it while the light is on.
+    static void request_beam_update();
 
     // True while the light is on.
     static bool is_on();

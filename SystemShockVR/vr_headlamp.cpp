@@ -13,6 +13,7 @@
 #include "pickup_glint.hpp"
 #include "plugin_utils.hpp"
 #include "vr_headlamp_aim.hpp"
+#include "vr_headlamp_beam.hpp"
 #include "vr_headlamp_mounts.hpp"
 
 using namespace SDK;
@@ -23,11 +24,6 @@ namespace {
 // The custom primitive data index the lamp's material reads its glow from.
 constexpr int kEmissiveStrengthIndex = 5;
 
-// The plugin's light settings. The game's headlamp sets intensity 1500 with inverse squared
-// falloff; this light is narrower and reaches further.
-constexpr float kIntensity = 5.f;
-constexpr float kAttenuationRadius = 4000.f;
-constexpr float kDimmedAttenuationRadius = 1.f;
 constexpr float kEnergyDrain = 0.1f;
 
 bool g_on = false;
@@ -38,6 +34,7 @@ HeadlampMode g_mode = HeadlampMode::Hand;
 // Written by the plugin window on the render thread, read here on the game thread.
 HeadlampTuning g_tuning{};
 std::atomic<bool> g_lamp_update_requested{ false };
+std::atomic<bool> g_beam_update_requested{ false };
 std::atomic<bool> g_mode_toggle_requested{ false };
 
 USpotLightComponent* headlamp_light(const GameContext& context) {
@@ -77,15 +74,7 @@ UITEM_HardwareBase_C* vision_unit(UWIDGET_PlayerHUD_C* neural_hud) {
 }
 
 void apply_light_settings(USpotLightComponent* light) {
-    light->SetInnerConeAngle(2.f);
-    light->SetOuterConeAngle(12.f);
-    light->bUseInverseSquaredFalloff = false;
-    light->SetIntensity(kIntensity);
-    light->SetAttenuationRadius(g_dimmed ? kDimmedAttenuationRadius : kAttenuationRadius);
-    light->SetLightFunctionFadeDistance(0.f);
-    light->SetLightFalloffExponent(10.f);
-    light->SetVolumetricScatteringIntensity(0.1f);
-    light->SetCastShadows(true);
+    HeadlampBeamLight::apply(light, g_tuning.beam, g_dimmed);
 }
 
 void set_energy_drain(UITEM_HardwareBase_C* unit) {
@@ -153,8 +142,9 @@ void update_light(const GameContext& context, USpotLightComponent* light, UWIDGE
     if (on != g_on) {
         switch_light(context, light, unit, on);
     }
-    else if (on && light->Intensity != kIntensity) {
-        // The game set its own intensity again, for example the headlamp's 1500.
+    else if (on && (g_beam_update_requested.exchange(false) || light->Intensity != HeadlampBeamLight::intensity(g_tuning.beam))) {
+        // The plugin window changed the beam, or the game set its own intensity again, for
+        // example the headlamp's 1500.
         apply_light_settings(light);
     }
     if (g_mode == HeadlampMode::Head) {
@@ -226,6 +216,10 @@ void VRHeadlamp::request_lamp_update() {
     g_lamp_update_requested = true;
 }
 
+void VRHeadlamp::request_beam_update() {
+    g_beam_update_requested = true;
+}
+
 bool VRHeadlamp::is_on() {
     return g_on;
 }
@@ -242,6 +236,6 @@ void VRHeadlamp::set_dimmed(const GameContext& context, bool dimmed) {
     g_dimmed = dimmed;
     USpotLightComponent* light = headlamp_light(context);
     if (g_on && light != nullptr) {
-        light->SetAttenuationRadius(dimmed ? kDimmedAttenuationRadius : kAttenuationRadius);
+        HeadlampBeamLight::set_dimmed(light, g_tuning.beam, dimmed);
     }
 }
